@@ -413,6 +413,7 @@
     <string name="recovery_key_hint">Paste your recovery key here</string>
     <string name="recover">Recover</string>
     <string name="recovery_success">Message history recovered</string>
+    <string name="reset_recovery_encrypted_rooms_warning">You have encrypted rooms. Resetting recovery will make your old recovery key unusable and other devices may lose access to message history. Continue?</string>
 
     <string name="setup_recovery_title">Set up recovery</string>
     <string name="change_recovery_key_title">Change recovery key</string>

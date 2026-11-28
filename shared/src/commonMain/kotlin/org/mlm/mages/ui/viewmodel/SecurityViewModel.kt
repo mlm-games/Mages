@@ -106,6 +106,7 @@ class SecurityViewModel(
         refreshKeyStorageState(forceFetch = true)
         updateShareHistoryState()
         loadProfile()
+        viewModelScope.launch { refreshEncryptedRooms() }
     }
 
     private var recoveryStateSub: ULong? = null
@@ -125,6 +126,12 @@ class SecurityViewModel(
         loadAccountManagementUrl()
         refreshKeyStorageState(forceFetch = true)
         loadProfile()
+        refreshEncryptedRooms()
+    }
+
+    private suspend fun refreshEncryptedRooms() {
+        val hasEncrypted = runSafe { service.port.hasEncryptedRooms() } ?: false
+        updateState { copy(hasEncryptedRooms = hasEncrypted) }
     }
 
     private fun clearAccountScopedState() {

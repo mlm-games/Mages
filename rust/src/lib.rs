@@ -12,6 +12,7 @@ use matrix_sdk::authentication::oauth::registration::{
 };
 use matrix_sdk::config::RequestConfig;
 use matrix_sdk::reqwest::Url;
+use matrix_sdk::sliding_sync::VersionBuilder;
 use matrix_sdk::ruma::events::{AnySyncMessageLikeEvent, AnySyncStateEvent, AnySyncTimelineEvent};
 use matrix_sdk::ruma::room_version_rules::RoomVersionRules;
 use matrix_sdk::ruma::serde::Raw;
@@ -317,6 +318,17 @@ delegate! { unit;
     move_section(tag: String, index: u32);
     set_room_section(room_id: String, tag: Option<String>);
 }
+
+delegate! { result String;
+    send_message_delayed(room_id: String, body: String, formatted_body: Option<String>, delay_ms: u64);
+}
+delegate! { result bool; has_encrypted_rooms(); fetch_retention_configuration(); }
+delegate! { plain u64; total_unread_notifications(); }
+delegate! { plain (); wait_for_sync(); fetch_missing_global_profiles(); }
+delegate! { unit; update_delayed_event(delay_id: String, action: String); }
+
+#[cfg(not(target_family = "wasm"))]
+delegate! { unit; clear_search_index(); run_search_backfill(); }
 delegate! { result Vec<ImagePackSummary>; list_image_packs(room_id: String); list_all_image_packs(refresh: bool); }
 delegate! { result bool; can_edit_image_packs(room_id: String); publish_room_alias(room_id: String, alias: String); unpublish_room_alias(room_id: String, alias: String); }
 delegate! { result Vec<String>; suggest_image_shortcodes(bases: Vec<String>, taken: Vec<String>); }
@@ -920,6 +932,7 @@ impl Client {
                     SdkClient::builder().server_name_or_homeserver_url(server_name_or_url.clone())
                 }
                 .request_config(request_config(is_probe))
+                .sliding_sync_version_builder(VersionBuilder::Discover)
                 .with_encryption_settings(EncryptionSettings {
                     auto_enable_cross_signing: true,
                     auto_enable_backups: true,
@@ -950,6 +963,7 @@ impl Client {
                     SdkClient::builder().server_name_or_homeserver_url(server_name_or_url.clone())
                 }
                 .request_config(request_config(is_probe))
+                .sliding_sync_version_builder(VersionBuilder::Discover)
                 .with_encryption_settings(EncryptionSettings {
                     auto_enable_cross_signing: true,
                     auto_enable_backups: true,
@@ -1139,10 +1153,6 @@ impl Client {
 
                                 this.core.ensure_sync_service().await;
 
-                                if let Err(e) = this.core.sdk.event_cache().subscribe() {
-                                    warn!("event_cache.subscribe() failed after login: {e:?}");
-                                }
-
                                 this.ensure_send_queue_supervision();
 
                                 this.core
@@ -1219,10 +1229,6 @@ impl Client {
             .await;
 
         self.core.ensure_sync_service().await;
-
-        if let Err(e) = self.core.sdk.event_cache().subscribe() {
-            warn!("event_cache.subscribe() failed after login: {e:?}");
-        }
 
         self.ensure_send_queue_supervision();
 
@@ -1934,9 +1940,6 @@ impl Client {
         if prev == 0 {
             let _ = RT.block_on(async {
                 self.core.ensure_sync_service().await;
-                if let Err(e) = self.core.sdk.event_cache().subscribe() {
-                    warn!("event_cache.subscribe() failed: {e:?}");
-                }
                 if let Some(svc) = self
                     .core
                     .sync_service
@@ -4004,34 +4007,32 @@ fn map_sender_profile(
     }
 }
 
-fn extract_reactions(content: &TimelineItemContent, me: &str) -> Vec<ReactionSummary> {
+fn extract_reactions(item: &EventTimelineItem, me: &str) -> Vec<ReactionSummary> {
     use matrix_sdk_ui::timeline::EventSendState;
     let mut reactions = Vec::new();
-    if let Some(reactions_map) = content.reactions() {
-        for (key, senders) in reactions_map.iter() {
-            let live_senders: Vec<_> = senders
-                .iter()
-                .filter(|(_, info)| {
-                    !matches!(info.send_state, Some(EventSendState::SendingFailed { .. }))
-                })
-                .collect();
-            if live_senders.is_empty() {
-                continue;
-            }
-            let count = live_senders.len() as u32;
-            let me_reacted = live_senders.iter().any(|(sender, _)| sender.as_str() == me);
-            let user_ids: Vec<String> = live_senders
-                .iter()
-                .take(3)
-                .map(|(u, _)| u.to_string())
-                .collect();
-            reactions.push(ReactionSummary {
-                key: key.clone(),
-                count,
-                mine: me_reacted,
-                user_ids,
-            });
+    for (key, senders) in item.reactions().iter() {
+        let live_senders: Vec<_> = senders
+            .iter()
+            .filter(|(_, info)| {
+                !matches!(info.send_state, Some(EventSendState::SendingFailed { .. }))
+            })
+            .collect();
+        if live_senders.is_empty() {
+            continue;
         }
+        let count = live_senders.len() as u32;
+        let me_reacted = live_senders.iter().any(|(sender, _)| sender.as_str() == me);
+        let user_ids: Vec<String> = live_senders
+            .iter()
+            .take(3)
+            .map(|(u, _)| u.to_string())
+            .collect();
+        reactions.push(ReactionSummary {
+            key: key.clone(),
+            count,
+            mine: me_reacted,
+            user_ids,
+        });
     }
     reactions
 }
@@ -4521,7 +4522,7 @@ fn map_timeline_event(
     let (sender_display_name, sender_avatar_url) =
         map_sender_profile(ev.sender(), ev.sender_profile());
 
-    let reactions = extract_reactions(ev.content(), me);
+    let reactions = extract_reactions(ev, me);
 
     let shield = map_shield(ev);
     let send_failure = match send_state {

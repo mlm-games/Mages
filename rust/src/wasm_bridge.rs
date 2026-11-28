@@ -835,6 +835,7 @@ impl WasmClient {
             SdkClient::builder().server_name_or_homeserver_url(server_name_or_url)
         }
         .request_config(crate::request_config(is_probe))
+        .sliding_sync_version_builder(matrix_sdk::sliding_sync::VersionBuilder::Discover)
         .with_threading_support(ThreadingSupport::Enabled {
             with_subscriptions: false,
         });
@@ -1362,7 +1363,6 @@ impl WasmClient {
         };
         state.app_in_foreground.set(true);
         wasm_bindgen_futures::spawn_local(async move {
-            let _ = state.client().event_cache().subscribe();
             if let Some(svc) = state.ensure_sync_service().await {
                 let _ = svc.start().await;
             }

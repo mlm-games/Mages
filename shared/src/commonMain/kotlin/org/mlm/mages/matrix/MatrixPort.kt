@@ -1020,6 +1020,17 @@ interface MatrixPort {
         Result.failure(UnsupportedOperationException("Typed send is not supported by this MatrixPort implementation"))
     }
 
+    suspend fun sendDelayed(
+        roomId: String,
+        body: String,
+        delayMs: Long,
+    ): Result<String> = Result.failure(UnsupportedOperationException("Delayed send is not supported by this MatrixPort implementation"))
+
+    suspend fun updateDelayedEvent(
+        delayId: String,
+        action: String,
+    ): Result<Unit> = Result.failure(UnsupportedOperationException("Delayed events are not supported by this MatrixPort implementation"))
+
     suspend fun sendQueueSetEnabled(enabled: Boolean): Result<Unit>
 
     suspend fun sendExistingAttachment(
@@ -1186,11 +1197,23 @@ interface MatrixPort {
 
     suspend fun startSupervisedSync(observer: SyncObserver)
 
+    suspend fun waitForSync(): Result<Unit> = Result.success(Unit)
+
     suspend fun listMyDevices(): List<DeviceSummary>
 
     suspend fun isUserVerified(userId: String): Boolean
 
     suspend fun allUsersVerified(roomId: String): Boolean
+
+    suspend fun hasEncryptedRooms(): Boolean = false
+
+    suspend fun clearSearchIndex(): Result<Unit> =
+        Result.failure(UnsupportedOperationException("Search index is not supported by this MatrixPort implementation"))
+
+    suspend fun runSearchBackfill(): Result<Unit> =
+        Result.failure(UnsupportedOperationException("Search index is not supported by this MatrixPort implementation"))
+
+    suspend fun fetchRetentionConfiguration(): Boolean = false
 
     fun isForegrounded(): Boolean
 

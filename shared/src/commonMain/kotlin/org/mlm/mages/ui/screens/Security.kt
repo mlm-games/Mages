@@ -71,6 +71,7 @@ import org.mlm.mages.ui.components.common.MemberSuggestionGroup
 import org.mlm.mages.ui.components.common.MemberSuggestionList
 import org.mlm.mages.ui.components.common.rememberDirectoryMembers
 import org.mlm.mages.ui.components.QrLinkDeviceDialog
+import org.mlm.mages.ui.components.dialogs.ConfirmationDialog
 import org.mlm.mages.ui.components.sheets.EmojiPickerSheet
 import org.mlm.mages.ui.components.sheets.EnterRecoveryKeySheet
 import org.mlm.mages.ui.components.sheets.ReactionImagePickerSheet
@@ -118,6 +119,7 @@ fun SecurityScreen(
 
     var verifyUserId by remember { mutableStateOf("") }
     var showVerifyUserDialog by remember { mutableStateOf(false) }
+    var showResetWarning by remember { mutableStateOf(false) }
     var activeSheet by remember { mutableStateOf<SecuritySheet?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -158,6 +160,7 @@ fun SecurityScreen(
     LaunchedEffect(activeAccount?.id) {
         verifyUserId = ""
         showVerifyUserDialog = false
+        showResetWarning = false
         activeSheet = null
         viewModel.dismissRecoveryKey()
     }
@@ -371,7 +374,11 @@ fun SecurityScreen(
                 SecuritySheet.EnterRecoveryKey -> EnterRecoveryKeySheet(
                     viewModel = viewModel,
                     onResetRecovery = {
-                        activeSheet = SecuritySheet.SetupRecovery(isChange = true)
+                        if (state.hasEncryptedRooms) {
+                            showResetWarning = true
+                        } else {
+                            activeSheet = SecuritySheet.SetupRecovery(isChange = true)
+                        }
                     }
                 )
             }
@@ -388,6 +395,18 @@ fun SecurityScreen(
             onConfirm = viewModel::confirmQrGrant,
             onRetry = viewModel::openQrGrant,
             onCancel = viewModel::closeQrGrant,
+        )
+    }
+
+    if (showResetWarning) {
+        ConfirmationDialog(
+            title = stringResource(Res.string.change_recovery_key_title),
+            message = stringResource(Res.string.reset_recovery_encrypted_rooms_warning),
+            onConfirm = {
+                showResetWarning = false
+                activeSheet = SecuritySheet.SetupRecovery(isChange = true)
+            },
+            onDismiss = { showResetWarning = false },
         )
     }
 

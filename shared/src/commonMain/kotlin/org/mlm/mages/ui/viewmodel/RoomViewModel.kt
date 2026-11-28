@@ -969,6 +969,18 @@ class RoomViewModel(
             SlashCommand.Send("||${command.message}||"),
             replyToEventId,
         )
+        is SlashCommand.SendDelayed -> {
+            val result = service.port.sendDelayed(
+                currentState.roomId,
+                command.message,
+                command.delayMs,
+            )
+            result.onSuccess { delayId ->
+                _events.send(Event.ShowSuccess("Scheduled message: $delayId (cancel with /latercancel $delayId)"))
+            }
+            result.map { }
+        }
+        is SlashCommand.CancelDelayed -> service.port.updateDelayedEvent(command.delayId, "cancel")
         is SlashCommand.JoinRoom -> {
             val joined = service.port.joinByIdOrAlias(command.roomIdOrAlias)
             if (joined.isSuccess) {

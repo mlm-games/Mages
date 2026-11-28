@@ -226,6 +226,12 @@ fun DeveloperToolsRoute(onBack: () -> Unit) {
         onOptimizeStores = {
             scope.launch { service.portOrNull?.optimizeStores() }
         },
+        onClearSearchIndex = {
+            scope.launch {
+                val port = service.portOrNull ?: return@launch
+                if (port.clearSearchIndex().isSuccess) port.runSearchBackfill()
+            }
+        },
         onTogglePushRule = { kind, ruleId, enabled ->
             scope.launch {
                 val result = service.portOrNull?.setPushRuleEnabled(kind, ruleId, enabled)
@@ -264,6 +270,7 @@ fun DeveloperToolsScreen(
     onToggleTraceLogPack: (String, Boolean) -> Unit,
     onCopy: (String, Boolean) -> Unit,
     onOptimizeStores: () -> Unit,
+    onClearSearchIndex: () -> Unit,
     onTogglePushRule: (PushRuleKind, String, Boolean) -> Unit,
     onCrash: () -> Unit,
     onBack: () -> Unit,
@@ -369,6 +376,7 @@ fun DeveloperToolsScreen(
                     null,
                     onOptimizeStores,
                 )
+                ClickableInfoRow("Clear search index", null, onClearSearchIndex)
             }
             devSection(pushRulesTitle) {
                 pushRules.forEach { rule -> PushRuleRow(rule, onTogglePushRule) }

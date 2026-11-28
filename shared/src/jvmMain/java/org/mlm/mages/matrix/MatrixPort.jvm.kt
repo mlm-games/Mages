@@ -302,6 +302,19 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         }
     }
 
+    override suspend fun sendDelayed(
+        roomId: String,
+        body: String,
+        delayMs: Long,
+    ): Result<String> = withContext(matrixDispatcher) {
+        runWithFfiResult { withClient { it.sendMessageDelayed(roomId, body, null, delayMs.toULong()) } }
+    }
+
+    override suspend fun updateDelayedEvent(delayId: String, action: String): Result<Unit> =
+        withContext(matrixDispatcher) {
+            runWithFfiResult { withClient { it.updateDelayedEvent(delayId, action) } }
+        }
+
     override suspend fun sendQueueSetEnabled(enabled: Boolean): Result<Unit> =
         withContext(matrixDispatcher) {
             runWithFfiResult { withClient { it.sendQueueSetEnabled(enabled) } }
@@ -940,9 +953,23 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         awaitClose { }
     }
 
+    override suspend fun waitForSync(): Result<Unit> = withContext(matrixDispatcher) {
+        runCatching { withClient { it.waitForSync() } }
+    }
+
     override suspend fun isUserVerified(userId: String): Boolean =
         withContext(matrixDispatcher) {
             client?.isUserVerified(userId) ?: false
+        }
+
+    override suspend fun hasEncryptedRooms(): Boolean =
+        withContext(matrixDispatcher) {
+            runCatching { withClient { it.hasEncryptedRooms() } }.getOrDefault(false)
+        }
+
+    override suspend fun fetchRetentionConfiguration(): Boolean =
+        withContext(matrixDispatcher) {
+            runCatching { withClient { it.fetchRetentionConfiguration() } }.getOrDefault(false)
         }
 
     override suspend fun allUsersVerified(roomId: String): Boolean =
@@ -2539,6 +2566,14 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         withClient {
             it.searchRoom(roomId, query, limit.toUInt(), offset?.toUInt()).toKotlin()
         }
+    }
+
+    override suspend fun clearSearchIndex(): Result<Unit> = withContext(matrixDispatcher) {
+        runWithFfiResult { withClient { it.clearSearchIndex() } }
+    }
+
+    override suspend fun runSearchBackfill(): Result<Unit> = withContext(matrixDispatcher) {
+        runWithFfiResult { withClient { it.runSearchBackfill() } }
     }
 
     override suspend fun startElementCall(

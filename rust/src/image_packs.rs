@@ -13,7 +13,7 @@ use matrix_sdk::{
                 get_state_event_for_key::v3 as state_event_for_key,
                 get_state_events::v3 as state_events,
             },
-            sync::sync_events::v5 as http,
+            sync::sync_events::msc4186 as http,
         },
         events::{
             StateEventType,

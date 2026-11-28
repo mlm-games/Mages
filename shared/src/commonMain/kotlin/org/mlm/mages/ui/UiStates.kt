@@ -547,6 +547,7 @@ data class VerificationRequestUi(
 )
 
 data class SecurityUiState(
+    val hasEncryptedRooms: Boolean = false,
     val devices: List<DeviceSummary> = emptyList(),
     val isLoadingDevices: Boolean = false,
     val error: String? = null,

@@ -661,7 +661,7 @@ impl TimelineManager {
                 let built = Arc::new(
                     room.timeline_builder()
                         .with_focus(TimelineFocus::Thread {
-                            root_event_id: root_event_id.clone(),
+                            thread_id: root_event_id.clone(),
                         })
                         .event_filter(timeline_event_filter)
                         .track_read_marker_and_receipts(
@@ -1112,14 +1112,23 @@ impl CoreClient {
 
         self.ensure_sync_service().await;
 
-        if let Err(e) = self.sdk.event_cache().subscribe() {
-            warn!("event_cache.subscribe() failed after auth: {e:?}");
-        }
-
         self.sdk
             .send_queue()
             .respawn_tasks_for_rooms_with_unsent_requests()
             .await;
+
+        let sdk = self.sdk.clone();
+        crate::spawn_detached!(async move {
+            for room in sdk.joined_rooms() {
+                let _ = room.fetch_missing_global_profiles_in_background().await;
+            }
+            #[cfg(not(target_family = "wasm"))]
+            if let Some(cache) = sdk.event_cache() {
+                cache
+                    .run_search_backfill(matrix_sdk::event_cache::SearchBackfillStrategy::Foreground)
+                    .await;
+            }
+        });
     }
 
     pub fn resolve_other_user(&self, other_user_id: Option<String>) -> Option<OwnedUserId> {
@@ -1979,16 +1988,17 @@ impl CoreClient {
         }
 
         let mut thread_roots: HashMap<OwnedEventId, Vec<usize>> = HashMap::new();
-        let room = self.sdk.get_room(&rid);
         for (index, raw) in event_ids.iter().enumerate() {
             if slots[index].is_some() {
                 continue;
             }
-            let (Some(room), Ok(eid)) = (room.as_ref(), OwnedEventId::try_from(raw.as_str()))
-            else {
+            let Ok(eid) = OwnedEventId::try_from(raw.as_str()) else {
                 continue;
             };
-            let Ok((cache, _)) = room.event_cache().await else {
+            let Some(cache) = self.sdk.event_cache() else {
+                continue;
+            };
+            let Ok((cache, _)) = cache.room(&rid).await else {
                 continue;
             };
             let Ok(Some(event)) = cache.find_event(&eid).await else {
@@ -3710,7 +3720,8 @@ impl CoreClient {
         };
         let me = self.sdk.user_id();
         let mut out = Vec::new();
-        if let Some(reactions) = item.content().reactions() {
+        {
+            let reactions = item.reactions();
             for (key, by_sender) in reactions.iter() {
                 let live: Vec<_> = by_sender
                     .iter()
@@ -3763,7 +3774,8 @@ impl CoreClient {
                 continue;
             };
             let mut summaries = Vec::new();
-            if let Some(reactions) = item.content().reactions() {
+            {
+                let reactions = item.reactions();
                 for (key, senders) in reactions.iter() {
                     let live: Vec<_> = senders
                         .iter()
@@ -5680,12 +5692,10 @@ impl CoreClient {
             .map_err(|_| FfiError::Msg("invalid room id".into()))?;
         let root = OwnedEventId::try_from(root_event_id.as_str())
             .map_err(|_| FfiError::Msg("invalid event id".into()))?;
-        let (cache, _drop_handles) = self
-            .sdk
-            .event_cache()
-            .thread(&rid, &root)
-            .await
-            .ffi()?;
+        let cache = self.sdk.event_cache().ok_or_else(|| {
+            FfiError::Msg("event cache is disabled".into())
+        })?;
+        let (cache, _drop_handles) = cache.thread(&rid, &root).await.ffi()?;
         let outcome = cache.pagination().run_backwards_once(count).await.ffi()?;
         Ok(!outcome.reached_start && !outcome.events.is_empty())
     }
@@ -5802,7 +5812,8 @@ impl CoreClient {
         let event_ids = room
             .search(query.trim(), limit_usize, offset.map(|o| o as usize))
             .await
-            .ffi()?;
+            .ffi()?
+            .events;
         let me = self.sdk.user_id().map(|user| user.to_string()).unwrap_or_default();
         let mut slots: Vec<Option<SearchHit>> = vec![None; event_ids.len()];
         let mut pending: Vec<(usize, OwnedEventId)> = Vec::new();
@@ -5897,9 +5908,6 @@ impl CoreClient {
             .encryption()
             .wait_for_e2ee_initialization_tasks()
             .await;
-        if let Err(e) = self.sdk.event_cache().subscribe() {
-            warn!("verification_inbox: event_cache.subscribe() failed: {e:?}");
-        }
         let td_handler = self
             .sdk
             .observe_events::<ToDeviceKeyVerificationRequestEvent, ()>();
@@ -6082,6 +6090,86 @@ impl CoreClient {
             });
         }
         snapshot
+    }
+
+    pub async fn wait_for_sync(&self) {
+        self.sdk.wait_for_sync().await;
+    }
+
+    pub async fn total_unread_notifications(&self) -> u64 {
+        self.sdk.total_unread_notifications()
+    }
+
+    pub async fn send_message_delayed(
+        &self,
+        room_id: String,
+        body: String,
+        formatted_body: Option<String>,
+        delay_ms: u64,
+    ) -> Result<String, FfiError> {
+        let room = self.room(&room_id).ok_or_else(|| FfiError::Msg("room not found".into()))?;
+        let content = typed_content(&body, formatted_body.as_deref(), MessageSendType::Text);
+        let json = serde_json::to_value(content).map_err(|e| FfiError::Msg(e.to_string()))?;
+        let response = room
+            .send_raw("m.room.message", json)
+            .into_delayed(Duration::from_millis(delay_ms))
+            .await
+            .ffi()?;
+        Ok(response.delay_id)
+    }
+
+    pub async fn update_delayed_event(&self, delay_id: String, action: String) -> Result<(), FfiError> {
+        use matrix_sdk::ruma::api::client::delayed_events::update_delayed_event::UpdateAction;
+        let action = match action.as_str() {
+            "cancel" => UpdateAction::Cancel,
+            "send" => UpdateAction::Send,
+            "restart" => UpdateAction::Restart,
+            other => return Err(FfiError::Msg(format!("unknown delayed event action: {other}"))),
+        };
+        self.sdk.update_delayed_event(delay_id, action, None).await.ffi()?;
+        Ok(())
+    }
+
+    pub async fn has_encrypted_rooms(&self) -> Result<bool, FfiError> {
+        #[cfg(target_family = "wasm")]
+        {
+            return Ok(self.sdk.joined_rooms().iter().any(|room| {
+                !room.is_space()
+                    && matches!(
+                        room.encryption_state(),
+                        matrix_sdk::EncryptionState::Encrypted | matrix_sdk::EncryptionState::Unknown
+                    )
+            }));
+        }
+        #[cfg(not(target_family = "wasm"))]
+        {
+            self.sdk.has_encrypted_rooms(Duration::from_secs(10)).await.ffi()
+        }
+    }
+
+    pub async fn fetch_missing_global_profiles(&self) {
+        for room in self.sdk.joined_rooms() {
+            let _ = room.fetch_missing_global_profiles_in_background().await;
+        }
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    pub async fn clear_search_index(&self) -> Result<(), FfiError> {
+        self.sdk.search_index().clear().await.ffi()
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    pub async fn run_search_backfill(&self) -> Result<(), FfiError> {
+        use matrix_sdk::event_cache::SearchBackfillStrategy;
+        let Some(cache) = self.sdk.event_cache() else {
+            return Ok(());
+        };
+        cache.run_search_backfill(SearchBackfillStrategy::Foreground).await;
+        Ok(())
+    }
+
+    pub async fn fetch_retention_configuration(&self) -> Result<bool, FfiError> {
+        Ok(self.sdk.fetch_retention_configuration().await.ffi()?.is_some())
     }
 }
 

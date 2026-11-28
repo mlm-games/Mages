@@ -37,6 +37,8 @@ sealed interface SlashCommand {
     data class SendRainbow(val message: String) : SlashCommand
     data class SendRainbowEmote(val message: String) : SlashCommand
     data class SendSpoiler(val message: String) : SlashCommand
+    data class SendDelayed(val message: String, val delayMs: Long) : SlashCommand
+    data class CancelDelayed(val delayId: String) : SlashCommand
 
     data class JoinRoom(val roomIdOrAlias: String) : SlashCommand
     data object LeaveRoom : SlashCommand
@@ -78,6 +80,8 @@ object SlashCommands {
         CommandSpec(listOf("/rainbow"), "/rainbow <message>", "Send a rainbow message", true),
         CommandSpec(listOf("/rainbowme"), "/rainbowme <message>", "Send a rainbow emote", true),
         CommandSpec(listOf("/spoiler"), "/spoiler <message>", "Send a spoiler message", true),
+        CommandSpec(listOf("/later"), "/later <minutes> <message>", "Schedule a message to send later", false),
+        CommandSpec(listOf("/latercancel"), "/latercancel <delay-id>", "Cancel a scheduled message", false),
         CommandSpec(listOf("/join", "/j", "/goto"), "/join <#alias:server|!id:server>", "Join a room", false),
         CommandSpec(listOf("/leave", "/part"), "/leave", "Leave current room", false),
         CommandSpec(listOf("/devtools"), "/devtools", "Open developer settings", true, devOnly = true),
@@ -203,6 +207,27 @@ object SlashCommands {
 
             "/spoiler" -> parseRequiredMessage(commandToken, args) { message ->
                 SlashCommand.SendSpoiler(message)
+            }
+
+            "/later" -> {
+                val minutes = args.substringBefore(' ').toLongOrNull()
+                val message = args.substringAfter(' ', "").trim()
+                when {
+                    minutes == null || minutes !in 1..525_600 || message.isBlank() ->
+                        ParsedSlashCommand.Error("Usage: /later <minutes: 1-525600> <message>")
+                    else -> ParsedSlashCommand.Command(
+                        SlashCommand.SendDelayed(message, minutes * 60_000L)
+                    )
+                }
+            }
+
+            "/latercancel" -> {
+                val delayId = args.trim()
+                if (delayId.isBlank()) {
+                    ParsedSlashCommand.Error("Usage: /latercancel <delay-id>")
+                } else {
+                    ParsedSlashCommand.Command(SlashCommand.CancelDelayed(delayId))
+                }
             }
 
             "/join", "/j", "/goto" -> {
