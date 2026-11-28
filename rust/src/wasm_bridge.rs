@@ -393,6 +393,7 @@ impl WasmAsyncState {
                 save_wasm_session(
                     &self.store_name,
                     &SessionInfo {
+                        oauth_session: None,
                         auth_api: "matrix".into(),
                         client_id: None,
                         user_id: sess.meta.user_id.to_string(),
@@ -409,6 +410,7 @@ impl WasmAsyncState {
                 save_wasm_session(
                     &self.store_name,
                     &SessionInfo {
+                        oauth_session: serde_json::to_value(&sess).ok(),
                         auth_api: "oauth".into(),
                         client_id: Some(sess.client_id.to_string()),
                         user_id: sess.user.meta.user_id.to_string(),
@@ -887,7 +889,16 @@ impl WasmClient {
                 refresh_token: info.refresh_token.clone(),
             };
             if info.auth_api == "oauth" {
-                if info.client_id.is_none() {
+                if let Some(json) = &info.oauth_session
+                    && let Ok(session) = serde_json::from_value::<OAuthSession>(json.clone())
+                {
+                    let result = client.restore_session(session).await;
+                    if let Err(e) = result {
+                        if crate::is_hard_auth_error(&e) {
+                            clear_wasm_session(&store_name);
+                        }
+                    }
+                } else if info.client_id.is_none() {
                     web_sys::console::warn_1(&JsValue::from_str(&format!(
                         "Stored OAuth session for {} is missing client_id. Removing invalid session and requiring re-login",
                         info.user_id

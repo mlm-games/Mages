@@ -6,8 +6,9 @@ import io.github.mlmgames.settings.core.remote.RemotePullPolicy
 import io.github.mlmgames.settings.core.remote.RemoteSettingsStore
 import io.github.mlmgames.settings.core.remote.RemoteUnsupportedException
 import io.github.mlmgames.settings.core.remote.SettingsRemoteSync
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.callbackFlow
 import org.mlm.mages.settings.AppSettings
 import org.mlm.mages.settings.AppSettingsSchema
 
@@ -18,11 +19,22 @@ const val BLOCK_INVITES_FIELD = "blockInvites"
 class MatrixRemoteSettingsStore(
     private val port: () -> MatrixPort,
 ) : RemoteSettingsStore {
-    /**
-     * There is no account data change notification, so nothing arrives here after the initial
-     * read. A change made on another client lands the next time the account is opened.
-     */
-    override val changes: Flow<Map<String, String>> = emptyFlow()
+    override val changes: Flow<Map<String, String>> = callbackFlow {
+        val matrix = runCatching { port() }.getOrNull()
+        if (matrix == null) {
+            close()
+            return@callbackFlow
+        }
+        val observer = object : MatrixPort.AccountDataObserver {
+            override fun onChange(field: String, value: String) {
+                if (field == MEDIA_PREVIEWS_FIELD || field == BLOCK_INVITES_FIELD) {
+                    trySend(mapOf(field to value))
+                }
+            }
+        }
+        val token = matrix.observeAccountData(observer)
+        awaitClose { matrix.unobserveAccountData(token) }
+    }
 
     /**
      * A field the account never set is omitted rather than returned as a default, which is

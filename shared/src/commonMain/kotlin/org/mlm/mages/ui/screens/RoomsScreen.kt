@@ -129,6 +129,7 @@ fun RoomsScreen(
                     unreadGroupsCount = state.unreadGroupsCount,
                     unreadDmsCount = state.unreadDmsCount,
                     spacesUnreadCount = state.spacesUnreadCount,
+                    totalUnreadCount = state.totalUnreadCount,
                     showSwitchAccountButton = settings.showSwitchAccountButton,
                     onOpenSpaces = onOpenSpaces,
                     onOpenSecurity = onOpenSecurity,
@@ -528,6 +529,7 @@ private fun RoomsTopBar(
     unreadGroupsCount: Int,
     unreadDmsCount: Int,
     spacesUnreadCount: Int,
+    totalUnreadCount: ULong,
     showSwitchAccountButton: Boolean,
     onSearchChange: (String) -> Unit,
     onToggleUnreadOnly: () -> Unit,
@@ -542,7 +544,18 @@ private fun RoomsTopBar(
         TopAppBar(
             colors = screenAppBarColors(),
             title = {
-                Text(stringResource(Res.string.rooms), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(Res.string.rooms), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (totalUnreadCount > 0u) {
+                        Spacer(Modifier.width(6.dp))
+                        Badge {
+                            Text(
+                                if (totalUnreadCount > Limits.unreadBadgeCap.toULong()) "${Limits.unreadBadgeCap}+" else totalUnreadCount.toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                }
             },
             actions = {
                 IconButton(onClick = onOpenSpaces) {

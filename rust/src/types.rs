@@ -1556,8 +1556,30 @@ fn default_auth_api() -> String {
     "matrix".to_owned()
 }
 
+#[export(callback_interface)]
+pub trait U64Observer: Send + Sync {
+    fn on_update(&self, value: u64);
+}
+
+#[export(callback_interface)]
+pub trait AccountDataObserver: Send + Sync {
+    fn on_change(&self, field: String, value: String);
+}
+
+#[export(callback_interface)]
+pub trait RoomStateObserver: Send + Sync {
+    fn on_state_events(&self, room_id: String, events_json: String);
+}
+
+#[export(callback_interface)]
+pub trait RetentionObserver: Send + Sync {
+    fn on_update(&self, max_lifetime_ms: Option<i64>);
+}
+
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub(crate) struct SessionInfo {
+    #[serde(default)]
+    pub oauth_session: Option<serde_json::Value>,
     pub user_id: String,
     pub device_id: String,
     pub access_token: String,

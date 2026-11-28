@@ -80,6 +80,7 @@ enum class QrLoginPhase {
 }
 
 data class RoomsUiState(
+    val totalUnreadCount: ULong = 0uL,
     val rooms: List<RoomSummary> = emptyList(),
     val roomSearchQuery: String = "",
     val unread: Map<String, Int> = emptyMap(),
@@ -336,6 +337,7 @@ data class MentionProfileUi(
 data class RoomUiState(
     val roomId: String,
     val roomName: String,
+    val serverRetentionMs: Long? = null,
     val myUserId: String? = null,
     val allEvents: List<MessageEvent> = emptyList(),
     val events: List<MessageEvent> = emptyList(),

@@ -579,6 +579,7 @@ pub(crate) async fn build_and_persist_session(sdk: &matrix_sdk::Client, store_di
 
         if let Some(full) = sdk.oauth().full_session() {
             let info = SessionInfo {
+                oauth_session: serde_json::to_value(&full).ok(),
                 user_id: full.user.meta.user_id.to_string(),
                 device_id: full.user.meta.device_id.to_string(),
                 access_token: full.user.tokens.access_token.clone(),
@@ -594,6 +595,7 @@ pub(crate) async fn build_and_persist_session(sdk: &matrix_sdk::Client, store_di
 
         if let Some(matrix_sess) = sdk.matrix_auth().session() {
             let info = SessionInfo {
+                oauth_session: None,
                 user_id: matrix_sess.meta.user_id.to_string(),
                 device_id: matrix_sess.meta.device_id.to_string(),
                 access_token: matrix_sess.tokens.access_token.clone(),

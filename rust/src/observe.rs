@@ -13,6 +13,7 @@ use matrix_sdk::ruma::{OwnedEventId, OwnedRoomId};
 use matrix_sdk_ui::eyeball_im::VectorDiff;
 use matrix_sdk_ui::timeline::Timeline;
 use std::sync::Arc;
+use std::time::Duration;
 use tracing::{info, warn};
 
 impl CoreClient {
@@ -552,6 +553,113 @@ pub(crate) async fn drive_timeline(
                     safe_call(|| obs.on_diff(TimelineDiffKind::Reset { values: mapped }));
                 }
             }
+        }
+    }
+}
+
+impl CoreClient {
+    pub(crate) async fn drive_total_unread(&self, obs: Arc<dyn U64Observer>) {
+        let stream = self.sdk.observe_total_unread_notifications(Duration::from_millis(250));
+        futures_util::pin_mut!(stream);
+        while let Some(count) = stream.next().await {
+            safe_call(|| obs.on_update(count));
+        }
+    }
+
+    pub(crate) async fn drive_account_data(&self, obs: Arc<dyn AccountDataObserver>) {
+        use matrix_sdk::ruma::events::{
+            GlobalAccountDataEvent,
+            image_pack::rooms::ImagePackRoomsEventContent,
+            invite_permission_config::InvitePermissionAction,
+            media_preview_config::MediaPreviews,
+        };
+
+        let account = self.sdk.account();
+        let Ok((initial_invites, invites)) = account.observe_invite_permission_config().await else {
+            return;
+        };
+        let Ok((initial_previews, previews)) = account.observe_media_preview_config().await else {
+            return;
+        };
+        if let Some(content) = initial_invites {
+            emit_invite_blocked(&obs, &content.default_action);
+        }
+        if let Some(content) = initial_previews {
+            emit_media_previews(&obs, content.media_previews.as_ref());
+        }
+
+        let image_pack_handler = self
+            .sdk
+            .observe_events::<GlobalAccountDataEvent<ImagePackRoomsEventContent>, ()>();
+        let mut image_packs = image_pack_handler.subscribe();
+
+        futures_util::pin_mut!(invites, previews);
+        loop {
+            tokio::select! {
+                Some(content) = invites.next() => emit_invite_blocked(&obs, &content.default_action),
+                Some(content) = previews.next() => emit_media_previews(&obs, content.media_previews.as_ref()),
+                Some(_) = image_packs.next() => safe_call(|| obs.on_change("imagePackRooms".into(), String::new())),
+                else => break,
+            }
+        }
+
+        fn emit_invite_blocked(
+            obs: &Arc<dyn AccountDataObserver>,
+            action: &Option<InvitePermissionAction>,
+        ) {
+            let blocked = matches!(action, Some(InvitePermissionAction::Block));
+            safe_call(|| obs.on_change("blockInvites".into(), blocked.to_string()));
+        }
+
+        fn emit_media_previews(obs: &Arc<dyn AccountDataObserver>, previews: Option<&MediaPreviews>) {
+            let mode = match previews {
+                Some(MediaPreviews::Off) => "Off",
+                Some(MediaPreviews::Private) => "Private",
+                _ => "On",
+            };
+            safe_call(|| obs.on_change("mediaPreviews".into(), mode.to_owned()));
+        }
+    }
+
+    pub(crate) async fn drive_room_state_events(
+        &self,
+        room_id: &OwnedRoomId,
+        event_type: String,
+        obs: Arc<dyn RoomStateObserver>,
+    ) {
+        use matrix_sdk::ruma::events::StateEventType;
+        let Some(room) = self.sdk.get_room(room_id) else {
+            return;
+        };
+        let stream = room.subscribe_to_state_events(StateEventType::from(event_type.as_str()));
+        futures_util::pin_mut!(stream);
+        while let Some(result) = stream.next().await {
+            match result {
+                Ok(events) => {
+                    let json = serde_json::to_string(&events).unwrap_or_else(|_| "[]".into());
+                    safe_call(|| obs.on_state_events(room_id.to_string(), json.clone()));
+                }
+                Err(error) => warn!(room_id = %room_id, %error, "state event stream failed"),
+            }
+        }
+    }
+
+    pub(crate) async fn drive_room_retention(
+        &self,
+        room_id: &OwnedRoomId,
+        obs: Arc<dyn RetentionObserver>,
+    ) {
+        let Some(room) = self.sdk.get_room(room_id) else {
+            return;
+        };
+        let stream = room.subscribe_to_effective_retention();
+        futures_util::pin_mut!(stream);
+        while let Some(retention) = stream.next().await {
+            let max_lifetime_ms = retention
+                .as_ref()
+                .and_then(|content| content.max_lifetime())
+                .map(|duration| duration.as_millis().min(i64::MAX as u128) as i64);
+            safe_call(|| obs.on_update(max_lifetime_ms));
         }
     }
 }

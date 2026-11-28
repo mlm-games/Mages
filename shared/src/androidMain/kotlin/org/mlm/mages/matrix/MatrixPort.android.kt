@@ -375,6 +375,63 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         }
     }
 
+    override val supportsLiveObservers: Boolean get() = true
+
+    override suspend fun observeTotalUnread(observer: MatrixPort.TotalUnreadObserver): ULong =
+        withContext(matrixDispatcher) {
+            val cb = object : mages.U64Observer {
+                override fun onUpdate(value: ULong) = observer.onUpdate(value)
+            }
+            withClientOrNull { it.observeTotalUnread(cb) } ?: 0uL
+        }
+
+    override fun unobserveTotalUnread(token: ULong) {
+        withClientOrNull { it.unobserveTotalUnread(token) }
+    }
+
+    override suspend fun observeAccountData(observer: MatrixPort.AccountDataObserver): ULong =
+        withContext(matrixDispatcher) {
+            val cb = object : mages.AccountDataObserver {
+                override fun onChange(field: String, value: String) = observer.onChange(field, value)
+            }
+            withClientOrNull { it.observeAccountData(cb) } ?: 0uL
+        }
+
+    override fun unobserveAccountData(token: ULong) {
+        withClientOrNull { it.unobserveAccountData(token) }
+    }
+
+    override suspend fun observeRoomStateEvents(
+        roomId: String,
+        eventType: String,
+        observer: MatrixPort.RoomStateObserver,
+    ): ULong = withContext(matrixDispatcher) {
+        val cb = object : mages.RoomStateObserver {
+            override fun onStateEvents(roomId: String, eventsJson: String) =
+                observer.onStateEvents(roomId, eventsJson)
+        }
+        withClientOrNull { it.observeRoomStateEvents(roomId, eventType, cb) } ?: 0uL
+    }
+
+    override fun unobserveRoomStateEvents(token: ULong) {
+        withClientOrNull { it.unobserveRoomStateEvents(token) }
+    }
+
+    override suspend fun observeRoomRetention(
+        roomId: String,
+        observer: MatrixPort.RetentionObserver,
+    ): ULong = withContext(matrixDispatcher) {
+        val cb = object : mages.RetentionObserver {
+            override fun onUpdate(maxLifetimeMs: Long?) =
+                observer.onUpdate(maxLifetimeMs)
+        }
+        withClientOrNull { it.observeRoomRetention(roomId, cb) } ?: 0uL
+    }
+
+    override fun unobserveRoomRetention(token: ULong) {
+        withClientOrNull { it.unobserveRoomRetention(token) }
+    }
+
     override suspend fun thumbnailToCache(
         info: AttachmentInfo, width: Int, height: Int, crop: Boolean, animated: Boolean, maxBytes: Long
     ): Result<String> =

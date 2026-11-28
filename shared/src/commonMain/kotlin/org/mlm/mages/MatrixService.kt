@@ -1,9 +1,11 @@
 package org.mlm.mages
 
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.callbackFlow
 import mages.shared.generated.resources.*
 import org.mlm.mages.accounts.AccountStore
 import org.mlm.mages.accounts.MatrixAccount
@@ -99,6 +101,20 @@ class MatrixService(
     suspend fun isLoggedInSuspend(): Boolean = clients.hasActiveClient()
 
     fun observeSends(): Flow<SendUpdate> = port.observeSends()
+
+    fun observeTotalUnread(): Flow<ULong> = callbackFlow {
+        val currentPort = portOrNull ?: run {
+            close()
+            return@callbackFlow
+        }
+        val observer = object : MatrixPort.TotalUnreadObserver {
+            override fun onUpdate(value: ULong) {
+                trySend(value)
+            }
+        }
+        val token = currentPort.observeTotalUnread(observer)
+        awaitClose { currentPort.unobserveTotalUnread(token) }
+    }
 
     suspend fun thumbnailToCache(info: AttachmentInfo, w: Int, h: Int, crop: Boolean) =
         port.thumbnailToCache(info, w, h, crop)

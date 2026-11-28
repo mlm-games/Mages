@@ -1063,6 +1063,28 @@ interface MatrixPort {
 
     fun observeSends(): Flow<SendUpdate>
 
+    val supportsLiveObservers: Boolean get() = false
+
+    interface TotalUnreadObserver { fun onUpdate(value: ULong) }
+    suspend fun observeTotalUnread(observer: TotalUnreadObserver): ULong = 0uL
+    fun unobserveTotalUnread(token: ULong) {}
+
+    interface AccountDataObserver { fun onChange(field: String, value: String) }
+    suspend fun observeAccountData(observer: AccountDataObserver): ULong = 0uL
+    fun unobserveAccountData(token: ULong) {}
+
+    interface RoomStateObserver { fun onStateEvents(roomId: String, eventsJson: String) }
+    suspend fun observeRoomStateEvents(
+        roomId: String,
+        eventType: String,
+        observer: RoomStateObserver,
+    ): ULong = 0uL
+    fun unobserveRoomStateEvents(token: ULong) {}
+
+    interface RetentionObserver { fun onUpdate(maxLifetimeMs: Long?) }
+    suspend fun observeRoomRetention(roomId: String, observer: RetentionObserver): ULong = 0uL
+    fun unobserveRoomRetention(token: ULong) {}
+
     suspend fun roomTags(roomId: String): Pair<Boolean, Boolean>?
     suspend fun setRoomFavourite(roomId: String, favourite: Boolean): Result<Unit>
     suspend fun setRoomLowPriority(roomId: String, lowPriority: Boolean): Result<Unit>

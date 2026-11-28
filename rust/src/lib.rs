@@ -375,6 +375,10 @@ pub struct Client {
     beacon_subs: Mutex<HashMap<u64, tokio::task::JoinHandle<()>>>,
     recovery_state_subs: Mutex<HashMap<u64, tokio::task::JoinHandle<()>>>,
     backup_state_subs: Mutex<HashMap<u64, tokio::task::JoinHandle<()>>>,
+    total_unread_subs: Mutex<HashMap<u64, tokio::task::JoinHandle<()>>>,
+    account_data_subs: Mutex<HashMap<u64, tokio::task::JoinHandle<()>>>,
+    room_state_subs: Mutex<HashMap<u64, tokio::task::JoinHandle<()>>>,
+    retention_subs: Mutex<HashMap<u64, tokio::task::JoinHandle<()>>>,
     pub app_in_foreground: Arc<AtomicUsize>,
     widget_handles: Mutex<HashMap<u64, Arc<WidgetDriverHandle>>>,
     widget_driver_tasks: Mutex<HashMap<u64, tokio::task::JoinHandle<()>>>,
@@ -1028,6 +1032,10 @@ impl Client {
             beacon_subs: Mutex::new(HashMap::new()),
             recovery_state_subs: Mutex::new(HashMap::new()),
             backup_state_subs: Mutex::new(HashMap::new()),
+            total_unread_subs: Mutex::new(HashMap::new()),
+            account_data_subs: Mutex::new(HashMap::new()),
+            room_state_subs: Mutex::new(HashMap::new()),
+            retention_subs: Mutex::new(HashMap::new()),
             widget_handles: Mutex::new(HashMap::new()),
             widget_driver_tasks: Mutex::new(HashMap::new()),
             widget_recv_tasks: Mutex::new(HashMap::new()),
@@ -1113,7 +1121,11 @@ impl Client {
                             refresh_token: info.refresh_token,
                         };
                         let result = if info.auth_api == "oauth" {
-                            if info.client_id.is_none() {
+                            if let Some(json) = &info.oauth_session
+                                && let Ok(session) = serde_json::from_value::<OAuthSession>(json.clone())
+                            {
+                                Some(this.core.sdk.restore_session(session).await)
+                            } else if info.client_id.is_none() {
                                 warn!(
                                     "Stored OAuth session for {} is missing client_id; removing invalid session file and requiring re-login",
                                     info.user_id
@@ -1913,6 +1925,69 @@ impl Client {
 
     pub fn unobserve_backup_state(&self, sub_id: u64) -> bool {
         unsub!(self, backup_state_subs, sub_id)
+    }
+
+    pub fn observe_total_unread(&self, observer: Box<dyn U64Observer>) -> u64 {
+        let obs: Arc<dyn U64Observer> = Arc::from(observer);
+        let core = self.core.clone();
+        sub_manager!(self, total_unread_subs, async move {
+            core.drive_total_unread(obs).await;
+        })
+    }
+
+    pub fn unobserve_total_unread(&self, sub_id: u64) -> bool {
+        unsub!(self, total_unread_subs, sub_id)
+    }
+
+    pub fn observe_account_data(&self, observer: Box<dyn AccountDataObserver>) -> u64 {
+        let obs: Arc<dyn AccountDataObserver> = Arc::from(observer);
+        let core = self.core.clone();
+        sub_manager!(self, account_data_subs, async move {
+            core.drive_account_data(obs).await;
+        })
+    }
+
+    pub fn unobserve_account_data(&self, sub_id: u64) -> bool {
+        unsub!(self, account_data_subs, sub_id)
+    }
+
+    pub fn observe_room_state_events(
+        &self,
+        room_id: String,
+        event_type: String,
+        observer: Box<dyn RoomStateObserver>,
+    ) -> u64 {
+        let Ok(rid) = OwnedRoomId::try_from(room_id) else {
+            return 0;
+        };
+        let obs: Arc<dyn RoomStateObserver> = Arc::from(observer);
+        let core = self.core.clone();
+        sub_manager!(self, room_state_subs, async move {
+            core.drive_room_state_events(&rid, event_type, obs).await;
+        })
+    }
+
+    pub fn unobserve_room_state_events(&self, sub_id: u64) -> bool {
+        unsub!(self, room_state_subs, sub_id)
+    }
+
+    pub fn observe_room_retention(
+        &self,
+        room_id: String,
+        observer: Box<dyn RetentionObserver>,
+    ) -> u64 {
+        let Ok(rid) = OwnedRoomId::try_from(room_id) else {
+            return 0;
+        };
+        let obs: Arc<dyn RetentionObserver> = Arc::from(observer);
+        let core = self.core.clone();
+        sub_manager!(self, retention_subs, async move {
+            core.drive_room_retention(&rid, obs).await;
+        })
+    }
+
+    pub fn unobserve_room_retention(&self, sub_id: u64) -> bool {
+        unsub!(self, retention_subs, sub_id)
     }
 
     pub fn start_verification_inbox(&self, observer: Box<dyn VerificationInboxObserver>) -> u64 {
@@ -3910,6 +3985,7 @@ impl Client {
             timeline_subs, typing_subs, connection_subs, inbox_subs,
             receipts_subs, room_list_subs, call_subs, live_location_subs,
             beacon_subs, recovery_state_subs, backup_state_subs,
+            total_unread_subs, account_data_subs, room_state_subs, retention_subs,
             widget_driver_tasks, widget_recv_tasks
         );
         self.timeline_sub_rooms

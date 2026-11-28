@@ -1122,6 +1122,7 @@ impl CoreClient {
             for room in sdk.joined_rooms() {
                 let _ = room.fetch_missing_global_profiles_in_background().await;
             }
+            let _ = sdk.fetch_retention_configuration().await;
             #[cfg(not(target_family = "wasm"))]
             if let Some(cache) = sdk.event_cache() {
                 cache

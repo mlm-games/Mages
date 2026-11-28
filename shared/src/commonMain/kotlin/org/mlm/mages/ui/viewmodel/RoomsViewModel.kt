@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import io.github.mlmgames.settings.core.SettingsRepository
@@ -36,6 +38,7 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.StringResource
 import mages.shared.generated.resources.Res
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class RoomsViewModel(
     private val service: MatrixService
 ) : BaseViewModel<RoomsUiState>(RoomsUiState(isLoading = true)) {
@@ -75,6 +78,18 @@ class RoomsViewModel(
                 prefetchVisibleImagePreviews(current.mediaPreviews)
                 loadRoomListHeroes()
             }
+        }
+
+        launch {
+            service.activeAccount
+                .flatMapLatest { account ->
+                    if (account != null && service.port.supportsLiveObservers) {
+                        service.observeTotalUnread()
+                    } else {
+                        flowOf(0uL)
+                    }
+                }
+                .collect { count -> updateState { copy(totalUnreadCount = count) } }
         }
 
         observerJob = launch {

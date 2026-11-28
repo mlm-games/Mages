@@ -248,6 +248,9 @@ class RoomViewModel(
     private var ownReceiptToken: ULong? = null
     private var roomCallStateToken: ULong? = null
     private var roomInfoToken: ULong? = null
+    private var roomStateToken: ULong? = null
+    private var accountDataToken: ULong? = null
+    private var retentionToken: ULong? = null
     private var roomMembershipToken: ULong? = null
     private var lastRoomAvatarMxc: String? = null
     private var localCallActiveForRoom = false
@@ -348,18 +351,28 @@ class RoomViewModel(
         const val THUMBNAIL_FETCH_ATTEMPTS = 3
     }
 
+    private fun effectiveDeletedRetentionMs(): Long? {
+        val local = settings.value.hideDeletedMessagesAfter.toRetentionMs()
+        val server = currentState.serverRetentionMs
+        return when {
+            server == null -> local
+            local == null -> server
+            else -> minOf(local, server)
+        }
+    }
+
     private fun filteredVisibleEvents(items: List<MessageEvent>): List<MessageEvent> =
         deletedMessageVisibility.visible(
             items
                 .withoutThreadReplies()
                 .applySystemEventVisibility(roomClass, settings.value.toSystemEventVisibilitySettings()),
-            settings.value.hideDeletedMessagesAfter.toRetentionMs(),
+            effectiveDeletedRetentionMs(),
         )
 
     private fun filteredDeltaEvents(items: List<MessageEvent>): List<MessageEvent> =
         deletedMessageVisibility.visible(
             items.applySystemEventVisibility(roomClass, settings.value.toSystemEventVisibilitySettings()),
-            settings.value.hideDeletedMessagesAfter.toRetentionMs(),
+            effectiveDeletedRetentionMs(),
         )
 
     private fun recomputeVisibleEvents() {
@@ -371,7 +384,7 @@ class RoomViewModel(
     }
 
     private fun armDeletedMessageTimer() {
-        val retentionMs = settings.value.hideDeletedMessagesAfter.toRetentionMs()
+        val retentionMs = effectiveDeletedRetentionMs()
         val nextHideAtMs =
             retentionMs?.let { deletedMessageVisibility.nextHideAtMs(currentState.allEvents, it) }
 
@@ -426,6 +439,9 @@ class RoomViewModel(
         observeOwnReceipt()
         observeRoomCallState()
         observeRoomInfo()
+        observeRoomStateEvents()
+        observeAccountData()
+        observeRoomRetention()
         observeRoomMembership()
         loadNotificationMode()
         loadUpgradeInfo()
@@ -3138,6 +3154,58 @@ class RoomViewModel(
         }
     }
 
+    private fun observeRoomStateEvents() {
+        launch {
+            roomStateToken?.let { runCatching { service.port.unobserveRoomStateEvents(it) } }
+            roomStateToken = null
+            roomStateToken = runSafe {
+                service.port.observeRoomStateEvents(
+                    currentState.roomId,
+                    "m.room.image_pack",
+                    object : MatrixPort.RoomStateObserver {
+                        override fun onStateEvents(roomId: String, eventsJson: String) {
+                            if (roomId == currentState.roomId) refreshImagePacks()
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    private fun observeAccountData() {
+        launch {
+            accountDataToken?.let { runCatching { service.port.unobserveAccountData(it) } }
+            accountDataToken = null
+            accountDataToken = runSafe {
+                service.port.observeAccountData(
+                    object : MatrixPort.AccountDataObserver {
+                        override fun onChange(field: String, value: String) {
+                            if (field == "imagePackRooms") refreshImagePacks()
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    private fun observeRoomRetention() {
+        launch {
+            retentionToken?.let { runCatching { service.port.unobserveRoomRetention(it) } }
+            retentionToken = null
+            retentionToken = runSafe {
+                service.port.observeRoomRetention(
+                    currentState.roomId,
+                    object : MatrixPort.RetentionObserver {
+                        override fun onUpdate(maxLifetimeMs: Long?) {
+                            updateState { copy(serverRetentionMs = maxLifetimeMs) }
+                            recomputeVisibleEvents()
+                        }
+                    },
+                )
+            }
+        }
+    }
+
     private fun observeRoomInfo() {
         launch {
             roomInfoToken?.let { runCatching { service.port.unobserveRoomInfo(it) } }
@@ -3747,6 +3815,9 @@ class RoomViewModel(
         ownReceiptToken?.let { runCatching { service.portOrNull?.stopReceiptsObserver(it) } }
         roomCallStateToken?.let { runCatching { service.portOrNull?.unobserveRoomCallState(it) } }
         roomMembershipToken?.let { runCatching { service.portOrNull?.unobserveRoomMembership(it) } }
+        roomStateToken?.let { runCatching { service.portOrNull?.unobserveRoomStateEvents(it) } }
+        accountDataToken?.let { runCatching { service.portOrNull?.unobserveAccountData(it) } }
+        retentionToken?.let { runCatching { service.portOrNull?.unobserveRoomRetention(it) } }
         threadUnreadJob?.cancel()
         currentState.liveLocationSubToken?.let { runCatching { service.portOrNull?.stopObserveLiveLocation(it) } }
         liveLocationBeaconToken?.let { runCatching { service.portOrNull?.unsubscribeFromOwnBeaconInfoUpdates(it) } }
