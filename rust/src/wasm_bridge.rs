@@ -829,8 +829,13 @@ impl WasmClient {
                 .map(|id| format!("mages_store_{id}"))
                 .unwrap_or_else(|| "mages_store".to_owned())
         };
-        let use_direct_homeserver_url =
-            !is_probe && (restore_session || load_wasm_session(&store_name).is_some());
+        let stored_session = if is_probe {
+            None
+        } else {
+            load_wasm_session(&store_name)
+        };
+        let had_session = stored_session.is_some();
+        let use_direct_homeserver_url = !is_probe && (restore_session || had_session);
         let mut builder = if use_direct_homeserver_url {
             SdkClient::builder().homeserver_url(server_name_or_url)
         } else {
@@ -876,8 +881,7 @@ impl WasmClient {
                 .await
                 .map_err(|e| JsValue::from_str(&format!("build failed: {e}")))?
         };
-        if !is_probe
-            && let Some(mut info) = load_wasm_session(&store_name)
+        if let Some(mut info) = stored_session
             && let Ok(user_id) = info.user_id.parse()
         {
             let meta = SessionMeta {
@@ -927,6 +931,18 @@ impl WasmClient {
                 }
             }
         }
+
+        if restore_session
+            && had_session
+            && let Ok(Err(e)) =
+                crate::timeout(client.whoami(), crate::HOMESERVER_DISCOVERY_TIMEOUT).await
+            && crate::is_hard_http_auth_error(&e)
+        {
+            delete_wasm_databases(&store_name).await;
+            clear_wasm_session(&store_name);
+            return Err(JsValue::from_str("session expired: sign in again"));
+        }
+
         let auto_download = crate::auto_download::spawn(client.clone());
         let core = Rc::new(CoreClient::new(client).await);
         let state = Rc::new(WasmAsyncState {
@@ -976,6 +992,10 @@ impl WasmClient {
                     }
                 }
             });
+        }
+
+        if had_session {
+            state.persist_session();
         }
 
         Ok(WasmClient {

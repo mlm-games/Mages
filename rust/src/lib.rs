@@ -651,7 +651,27 @@ pub(crate) fn strip_matrix_path(mut u: Url) -> Url {
 pub(crate) fn is_hard_auth_error(e: &matrix_sdk::Error) -> bool {
     use matrix_sdk::ruma::api::error::ErrorKind;
     matches!(e, matrix_sdk::Error::AuthenticationRequired)
-        || matches!(e.client_api_error_kind(), Some(ErrorKind::UnknownToken(_)))
+        || matches!(e, matrix_sdk::Error::Http(inner) if is_hard_http_auth_error(inner))
+        || matches!(e.client_api_error_kind(), Some(ErrorKind::UnknownToken(info)) if !info.soft_logout)
+}
+
+pub(crate) fn is_hard_http_auth_error(e: &matrix_sdk::HttpError) -> bool {
+    use matrix_sdk::{HttpError, RefreshTokenError};
+    use matrix_sdk::ruma::api::error::ErrorKind;
+    match e {
+        HttpError::RefreshToken(RefreshTokenError::RefreshTokenRequired) => true,
+        HttpError::RefreshToken(RefreshTokenError::MatrixAuth(inner)) => {
+            matches!(inner.client_api_error_kind(), Some(ErrorKind::UnknownToken(info)) if !info.soft_logout)
+        }
+        HttpError::RefreshToken(RefreshTokenError::OAuth(err)) => matches!(
+            &**err,
+            matrix_sdk::authentication::oauth::error::OAuthError::RefreshToken(
+                matrix_sdk::authentication::oauth::error::RequestTokenError::ServerResponse(response)
+            ) if *response.error()
+                == matrix_sdk::authentication::oauth::error::BasicErrorResponseType::InvalidGrant
+        ),
+        _ => matches!(e.client_api_error_kind(), Some(ErrorKind::UnknownToken(info)) if !info.soft_logout),
+    }
 }
 
 fn cache_dir(dir: &PathBuf) -> PathBuf {

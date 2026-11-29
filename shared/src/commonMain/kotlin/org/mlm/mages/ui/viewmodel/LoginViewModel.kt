@@ -45,7 +45,16 @@ class LoginViewModel(
 
     init {
         launch {
-            val savedHs = settingsRepository.flow.first().homeserver
+            val active = matrixClients.activeAccount.value
+            val activeHs = active?.homeserver
+            val activeServer = active?.userId
+                ?.substringAfter(':', "")
+                ?.takeIf { it.isNotBlank() }
+            val savedHs = if (activeHs?.startsWith("http://") == true) {
+                activeHs
+            } else {
+                activeServer ?: settingsRepository.flow.first().homeserver
+            }
             if (savedHs.isNotBlank()) {
                 updateState { copy(homeserver = savedHs) }
             }
@@ -145,6 +154,22 @@ class LoginViewModel(
             .getOrNull()?.takeIf { it.isNotBlank() } ?: fallback
     }
 
+    private suspend fun rememberHomeserver(entered: String, userId: String) {
+        val serverName = userId.substringAfter(':', "").takeIf { it.isNotBlank() }
+        val homeserver = when {
+            entered.startsWith("http://") -> entered
+            serverName != null -> serverName
+            entered.isNotBlank() -> entered
+            else -> "https://matrix.org"
+        }
+        settingsRepository.update {
+            it.copy(
+                homeserver = homeserver,
+                androidNotifBaselineMs = Clock.System.now().toEpochMilliseconds()
+            )
+        }
+    }
+
     @OptIn(ExperimentalTime::class)
     private fun newAccountId(): String {
         val t = Clock.System.now().toEpochMilliseconds()
@@ -241,12 +266,7 @@ class LoginViewModel(
 
                 matrixClients.addLoggedInAccount(account, port)
 
-                settingsRepository.update {
-                    it.copy(
-                        homeserver = resolvedHs,
-                        androidNotifBaselineMs = Clock.System.now().toEpochMilliseconds()
-                    )
-                }
+                rememberHomeserver(s.homeserver, userId)
 
                 updateState { copy(isBusy = false, error = null, homeserver = s.homeserver) }
                 _events.send(Event.LoginSuccess)
@@ -328,12 +348,7 @@ class LoginViewModel(
 
                 matrixClients.addLoggedInAccount(account, port)
 
-                settingsRepository.update {
-                    it.copy(
-                        homeserver = resolvedHs,
-                        androidNotifBaselineMs = Clock.System.now().toEpochMilliseconds()
-                    )
-                }
+                rememberHomeserver(s.homeserver, userId)
 
                 updateState { copy(isBusy = false, ssoInProgress = false, error = null, homeserver = s.homeserver) }
                 _events.send(Event.LoginSuccess)
@@ -433,12 +448,7 @@ class LoginViewModel(
 
                 matrixClients.addLoggedInAccount(account, port)
 
-                settingsRepository.update {
-                    it.copy(
-                        homeserver = resolvedHs,
-                        androidNotifBaselineMs = Clock.System.now().toEpochMilliseconds()
-                    )
-                }
+                rememberHomeserver(s.homeserver, userId)
 
                 updateState { copy(isBusy = false, oauthInProgress = false, error = null, homeserver = s.homeserver) }
                 _events.send(Event.LoginSuccess)
@@ -639,12 +649,7 @@ class LoginViewModel(
         matrixClients.addLoggedInAccount(account, port)
         qrSession = null
 
-        settingsRepository.update {
-            it.copy(
-                homeserver = resolvedHs,
-                androidNotifBaselineMs = Clock.System.now().toEpochMilliseconds()
-            )
-        }
+        rememberHomeserver(session.homeserver, userId)
 
         updateState {
             copy(
