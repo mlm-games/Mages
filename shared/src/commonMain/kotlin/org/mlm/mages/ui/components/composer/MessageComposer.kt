@@ -22,13 +22,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atTime
-import kotlinx.datetime.plus
-import kotlinx.datetime.toInstant
-import kotlinx.datetime.toLocalDateTime
 import mages.shared.generated.resources.*
 import org.mlm.mages.MessageEvent
 import org.mlm.mages.commands.SlashCommandSuggestion
@@ -64,7 +57,7 @@ fun MessageComposer(
     isUploadingAttachment: Boolean,
     onValueChange: (String) -> Unit,
     onSend: () -> Unit,
-    onSendLater: ((Long) -> Unit)? = null,
+    onSendLater: ((Long, Boolean) -> Unit)? = null,
     onCancelReply: () -> Unit,
     onCancelEdit: () -> Unit,
     modifier: Modifier = Modifier,
@@ -307,7 +300,7 @@ private fun ComposerInputRow(
     onEdit: (TextFieldValue) -> Unit,
     onClearText: () -> Unit,
     onSend: () -> Unit,
-    onSendLater: ((Long) -> Unit)?,
+    onSendLater: ((Long, Boolean) -> Unit)?,
     allowSendLater: Boolean,
     enterSendsMessage: Boolean,
     onAcceptSuggestion: (() -> Unit)? = null,
@@ -420,39 +413,20 @@ private fun ComposerInputRow(
         Spacer(Modifier.width(Spacing.sm))
 
         if (onSendLater != null && allowSendLater && canSend) {
-            Box {
-                IconButton(onClick = { sendLaterExpanded = true }) {
-                    Icon(
-                        painterResource(Res.drawable.ic_schedule),
-                        stringResource(Res.string.send_later),
-                    )
-                }
-                DropdownMenu(
-                    expanded = sendLaterExpanded,
-                    onDismissRequest = { sendLaterExpanded = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.send_later_in_an_hour)) },
-                        onClick = {
-                            sendLaterExpanded = false
-                            onSendLater(3_600_000L)
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.send_later_tomorrow_morning)) },
-                        onClick = {
-                            sendLaterExpanded = false
-                            onSendLater(delayUntil(9, 1))
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.send_later_next_week)) },
-                        onClick = {
-                            sendLaterExpanded = false
-                            onSendLater(delayUntil(9, 7))
-                        },
-                    )
-                }
+            IconButton(onClick = { sendLaterExpanded = true }) {
+                Icon(
+                    painterResource(Res.drawable.ic_schedule),
+                    stringResource(Res.string.send_later),
+                )
+            }
+            if (sendLaterExpanded) {
+                ScheduleMessageSheet(
+                    onSchedule = { delayMs, cancelOnReply ->
+                        sendLaterExpanded = false
+                        onSendLater(delayMs, cancelOnReply)
+                    },
+                    onDismiss = { sendLaterExpanded = false },
+                )
             }
         }
 
@@ -484,16 +458,6 @@ private fun ComposerInputRow(
             }
         }
     }
-}
-
-private fun delayUntil(hour: Int, daysFromToday: Int): Long {
-    val zone = TimeZone.currentSystemDefault()
-    val today = Clock.System.now().toLocalDateTime(zone).date
-    val target = today.plus(daysFromToday, DateTimeUnit.DAY)
-        .atTime(hour, 0)
-        .toInstant(zone)
-        .toEpochMilliseconds()
-    return (target - Clock.System.now().toEpochMilliseconds()).coerceAtLeast(60_000L)
 }
 
 @Composable

@@ -175,7 +175,7 @@ class RoomsViewModel(
         }
     }
 
-    fun rescheduleScheduled(entry: ScheduledMessage, delayMs: Long) {
+    fun rescheduleScheduled(entry: ScheduledMessage, delayMs: Long, cancelOnReply: Boolean) {
         launch {
             if (!service.port.updateDelayedEvent(entry.delayId, "cancel").isSuccess) return@launch
             service.port.sendDelayed(entry.roomId, entry.body, delayMs).onSuccess { newId ->
@@ -191,6 +191,7 @@ class RoomsViewModel(
                                 delayId = newId,
                                 sendAtMs = now + delayMs,
                                 createdAtMs = now,
+                                cancelOnReply = cancelOnReply,
                             )
                         } else it
                     }

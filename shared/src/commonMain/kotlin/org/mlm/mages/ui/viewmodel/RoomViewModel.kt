@@ -815,7 +815,7 @@ class RoomViewModel(
         }
     }
 
-    private suspend fun rememberScheduled(delayId: String, body: String, delayMs: Long) {
+    private suspend fun rememberScheduled(delayId: String, body: String, delayMs: Long, cancelOnReply: Boolean) {
         val json = kotlinx.serialization.json.Json
         settingsRepo.update { settings ->
             val existing = runCatching {
@@ -828,7 +828,7 @@ class RoomViewModel(
                 body = body,
                 sendAtMs = now + delayMs,
                 createdAtMs = now,
-                cancelOnReply = true,
+                cancelOnReply = cancelOnReply,
             )
             settings.copy(scheduledMessagesJson = json.encodeToString(existing + entry))
         }
@@ -852,7 +852,7 @@ class RoomViewModel(
         }
     }
 
-    fun sendDelayed(delayMs: Long) {
+    fun sendDelayed(delayMs: Long, cancelOnReply: Boolean = true) {
         val s = currentState
         val text = s.input.trim()
         if (text.isBlank() || s.attachments.isNotEmpty()) return
@@ -861,7 +861,7 @@ class RoomViewModel(
         launch {
             saveDraft(s.roomId, "")
             service.port.sendDelayed(s.roomId, text, delayMs).onSuccess { delayId ->
-                rememberScheduled(delayId, text, delayMs)
+                rememberScheduled(delayId, text, delayMs, cancelOnReply)
                 _events.send(Event.ShowSuccess("Scheduled message: $delayId (cancel with /latercancel $delayId)"))
             }.onFailure { error ->
                 updateState { copy(input = text) }
@@ -1049,7 +1049,7 @@ class RoomViewModel(
                 command.delayMs,
             )
             result.onSuccess { delayId ->
-                rememberScheduled(delayId, command.message, command.delayMs)
+                rememberScheduled(delayId, command.message, command.delayMs, true)
                 _events.send(Event.ShowSuccess("Scheduled message: $delayId (cancel with /latercancel $delayId)"))
             }
             result.map { }

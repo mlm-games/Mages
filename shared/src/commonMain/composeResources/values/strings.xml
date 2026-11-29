@@ -1729,6 +1729,13 @@
     <string name="initial_sync_progress">Syncing your data…</string>
     <string name="reschedule">Reschedule</string>
     <string name="send_later_cancel_on_reply">Cancelled if someone replies</string>
+    <string name="schedule_message">Schedule Message</string>
+    <string name="send_later_in_two_hours">In two hours</string>
+    <string name="send_later_this_evening">This evening</string>
+    <string name="send_later_tomorrow">Tomorrow</string>
+    <string name="send_later_next_weekend">Next weekend</string>
+    <string name="send_later_pick_date_and_time">Pick date and time</string>
+    <string name="send_later_cancel_on_new_message">Cancel on new message</string>
     <string name="spam">Spam</string>
     <string name="stop">Stop</string>
     <string name="user">User</string>

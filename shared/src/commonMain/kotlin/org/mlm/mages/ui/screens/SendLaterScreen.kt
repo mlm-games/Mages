@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,17 +23,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atTime
-import kotlinx.datetime.plus
-import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
 import mages.shared.generated.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.mlm.mages.ui.ScheduledMessage
+import org.mlm.mages.ui.components.composer.ScheduleMessageSheet
 import org.mlm.mages.ui.theme.Spacing
 import org.mlm.mages.ui.viewmodel.RoomsViewModel
 
@@ -45,16 +39,6 @@ private fun formatScheduledTime(ms: Long): String =
         .toString()
         .replace('T', ' ')
         .take(16)
-
-private fun delayUntil(hour: Int, daysFromToday: Int): Long {
-    val zone = TimeZone.currentSystemDefault()
-    val target = Clock.System.now().toLocalDateTime(zone).date
-        .plus(daysFromToday, DateTimeUnit.DAY)
-        .atTime(hour, 0)
-        .toInstant(zone)
-        .toEpochMilliseconds()
-    return (target - Clock.System.now().toEpochMilliseconds()).coerceAtLeast(60_000L)
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,7 +72,7 @@ fun SendLaterScreen(
                     scheduled = scheduled,
                     roomName = state.allItems.firstOrNull { it.roomId == scheduled.roomId }?.name
                         ?: scheduled.roomId,
-                    onReschedule = { viewModel.rescheduleScheduled(scheduled, it) },
+                    onReschedule = { delayMs, cancelOnReply -> viewModel.rescheduleScheduled(scheduled, delayMs, cancelOnReply) },
                     onCancel = { viewModel.cancelScheduled(scheduled.delayId) },
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -101,7 +85,7 @@ fun SendLaterScreen(
 private fun ScheduledRow(
     scheduled: ScheduledMessage,
     roomName: String,
-    onReschedule: (Long) -> Unit,
+    onReschedule: (Long, Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -123,18 +107,13 @@ private fun ScheduledRow(
             IconButton(onClick = { expanded = true }) {
                 Icon(painterResource(Res.drawable.ic_schedule), stringResource(Res.string.reschedule))
             }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.send_later_in_an_hour)) },
-                    onClick = { expanded = false; onReschedule(3_600_000L) },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.send_later_tomorrow_morning)) },
-                    onClick = { expanded = false; onReschedule(delayUntil(9, 1)) },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.send_later_next_week)) },
-                    onClick = { expanded = false; onReschedule(delayUntil(9, 7)) },
+            if (expanded) {
+                ScheduleMessageSheet(
+                    onSchedule = { delayMs, cancelOnReply ->
+                        expanded = false
+                        onReschedule(delayMs, cancelOnReply)
+                    },
+                    onDismiss = { expanded = false },
                 )
             }
         },

@@ -1738,7 +1738,7 @@ private fun RoomBottomBar(
     state: RoomUiState,
     onSetInput: (String) -> Unit,
     onSend: () -> Unit,
-    onSendLater: (Long) -> Unit,
+    onSendLater: (Long, Boolean) -> Unit,
     onCancelReply: () -> Unit,
     onCancelEdit: () -> Unit,
     onAttach: () -> Unit,
