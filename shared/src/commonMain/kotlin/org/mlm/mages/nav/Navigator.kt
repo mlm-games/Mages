@@ -55,6 +55,7 @@ sealed interface Route : NavKey {
     @Serializable data class Thread(val roomId: String, val rootEventId: String, val roomName: String, val focusedEventId: String? = null) : Route
 
     @Serializable data object Spaces : Route
+    @Serializable data object SendLater : Route
     @Serializable data class SpaceDetail(val spaceId: String, val spaceName: String) : Route
     @Serializable data class SpaceSettings(val spaceId: String) : Route
 
@@ -293,6 +294,7 @@ val routeSerializersModule = SerializersModule {
         subclass(Route.RoomInfo::class, Route.RoomInfo.serializer())
         subclass(Route.Thread::class, Route.Thread.serializer())
         subclass(Route.Spaces::class, Route.Spaces.serializer())
+        subclass(Route.SendLater::class, Route.SendLater.serializer())
         subclass(Route.SpaceDetail::class, Route.SpaceDetail.serializer())
         subclass(Route.SpaceSettings::class, Route.SpaceSettings.serializer())
         subclass(Route.MediaGallery::class, Route.MediaGallery.serializer())

@@ -133,6 +133,8 @@ data class ScheduledMessage(
     val roomId: String,
     val body: String,
     val sendAtMs: Long,
+    val createdAtMs: Long = 0L,
+    val cancelOnReply: Boolean = true,
 )
 
 enum class ActionPresentationUi {

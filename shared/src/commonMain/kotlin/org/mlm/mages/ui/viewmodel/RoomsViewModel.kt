@@ -175,6 +175,31 @@ class RoomsViewModel(
         }
     }
 
+    fun rescheduleScheduled(entry: ScheduledMessage, delayMs: Long) {
+        launch {
+            if (!service.port.updateDelayedEvent(entry.delayId, "cancel").isSuccess) return@launch
+            service.port.sendDelayed(entry.roomId, entry.body, delayMs).onSuccess { newId ->
+                val now = kotlin.time.Clock.System.now().toEpochMilliseconds()
+                val json = kotlinx.serialization.json.Json
+                settingsRepo.update { settings ->
+                    val existing = runCatching {
+                        json.decodeFromString<List<ScheduledMessage>>(settings.scheduledMessagesJson)
+                    }.getOrDefault(emptyList())
+                    val updated = existing.map {
+                        if (it.delayId == entry.delayId) {
+                            it.copy(
+                                delayId = newId,
+                                sendAtMs = now + delayMs,
+                                createdAtMs = now,
+                            )
+                        } else it
+                    }
+                    settings.copy(scheduledMessagesJson = json.encodeToString(updated))
+                }
+            }
+        }
+    }
+
     fun cancelScheduled(delayId: String) {
         launch {
             if (service.port.updateDelayedEvent(delayId, "cancel").isSuccess) {

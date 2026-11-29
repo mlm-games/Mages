@@ -821,11 +821,14 @@ class RoomViewModel(
             val existing = runCatching {
                 json.decodeFromString<List<ScheduledMessage>>(settings.scheduledMessagesJson)
             }.getOrDefault(emptyList())
+            val now = nowMs()
             val entry = ScheduledMessage(
                 delayId = delayId,
                 roomId = currentState.roomId,
                 body = body,
-                sendAtMs = nowMs() + delayMs,
+                sendAtMs = now + delayMs,
+                createdAtMs = now,
+                cancelOnReply = true,
             )
             settings.copy(scheduledMessagesJson = json.encodeToString(existing + entry))
         }
@@ -3158,6 +3161,29 @@ class RoomViewModel(
                     else -> isCatchingUp
                 }
             )
+        }
+
+        if (isLiveAppend) {
+            val replies = delta.filter { it.sender != myUserId && it.timestampMs > 0 }
+            if (replies.isNotEmpty()) {
+                val json = kotlinx.serialization.json.Json
+                val toCancel = runCatching {
+                    json.decodeFromString<List<ScheduledMessage>>(settings.value.scheduledMessagesJson)
+                }.getOrDefault(emptyList()).filter { scheduled ->
+                    scheduled.roomId == currentState.roomId &&
+                        scheduled.cancelOnReply &&
+                        replies.any { it.timestampMs >= scheduled.createdAtMs }
+                }
+                if (toCancel.isNotEmpty()) {
+                    launch {
+                        toCancel.forEach { scheduled ->
+                            if (service.port.updateDelayedEvent(scheduled.delayId, "cancel").isSuccess) {
+                                forgetScheduled(scheduled.delayId)
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         val threadRootsSeen = delta

@@ -1169,7 +1169,16 @@ private fun AppContent(
 
                             SpacesScreen(
                                 viewModel = viewModel,
-                                onBack = backStack::popBack
+                                onBack = backStack::popBack,
+                                onOpenSendLater = { backStack.add(Route.SendLater) },
+                            )
+                        }
+
+                        entry<Route.SendLater> {
+                            val viewModel: RoomsViewModel = koinViewModel()
+                            SendLaterScreen(
+                                viewModel = viewModel,
+                                onBack = backStack::popBack,
                             )
                         }
 
