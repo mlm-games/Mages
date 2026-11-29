@@ -1721,6 +1721,10 @@
     <string name="play">Play</string>
     <string name="room">Room</string>
     <string name="send">Send</string>
+    <string name="send_later">Send Later</string>
+    <string name="send_later_in_an_hour">In an hour</string>
+    <string name="send_later_tomorrow_morning">Tomorrow morning</string>
+    <string name="send_later_next_week">Next week</string>
     <string name="spam">Spam</string>
     <string name="stop">Stop</string>
     <string name="user">User</string>

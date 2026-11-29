@@ -22,6 +22,13 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import mages.shared.generated.resources.*
 import org.mlm.mages.MessageEvent
 import org.mlm.mages.commands.SlashCommandSuggestion
@@ -44,7 +51,6 @@ import org.mlm.mages.ui.components.sheets.filterEmojiEntries
 import org.mlm.mages.ui.components.voice.VoiceRecorderBar
 import org.mlm.mages.ui.theme.Sizes
 import org.mlm.mages.ui.theme.Spacing
-import org.mlm.mages.ui.screens.ScreenContentShape
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -58,6 +64,7 @@ fun MessageComposer(
     isUploadingAttachment: Boolean,
     onValueChange: (String) -> Unit,
     onSend: () -> Unit,
+    onSendLater: ((Long) -> Unit)? = null,
     onCancelReply: () -> Unit,
     onCancelEdit: () -> Unit,
     modifier: Modifier = Modifier,
@@ -89,6 +96,7 @@ fun MessageComposer(
     val scope = rememberCoroutineScope()
     val fieldState = remember { TextFieldState() }
     var reportedText by remember { mutableStateOf(value) }
+    val allowSendLater = onSendLater != null && editing == null && !isInThread && attachments.isEmpty()
 
     fun currentFieldValue(): TextFieldValue =
         TextFieldValue(fieldState.text.toString(), fieldState.selection)
@@ -184,9 +192,7 @@ fun MessageComposer(
     }
 
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 3.dp,
-        shape = ScreenContentShape,
+        color = MaterialTheme.colorScheme.background,
         modifier = modifier.fillMaxWidth()
     ) {
         Column {
@@ -270,6 +276,8 @@ fun MessageComposer(
                     applyFieldValue(TextFieldValue(""))
                 },
                 onSend = onSend,
+                onSendLater = onSendLater,
+                allowSendLater = allowSendLater,
                 enterSendsMessage = enterSendsMessage,
                 onAcceptSuggestion = acceptSlashSuggestion,
                 canEditLatest = canEditLatest,
@@ -299,6 +307,8 @@ private fun ComposerInputRow(
     onEdit: (TextFieldValue) -> Unit,
     onClearText: () -> Unit,
     onSend: () -> Unit,
+    onSendLater: ((Long) -> Unit)?,
+    allowSendLater: Boolean,
     enterSendsMessage: Boolean,
     onAcceptSuggestion: (() -> Unit)? = null,
     canEditLatest: Boolean,
@@ -315,6 +325,7 @@ private fun ComposerInputRow(
     maxLinesUnfocused: Int,
 ) {
     var fieldFocused by remember { mutableStateOf(false) }
+    var sendLaterExpanded by remember { mutableStateOf(false) }
     val fieldValue = TextFieldValue(fieldState.text.toString(), fieldState.selection)
     Row(
         modifier = Modifier
@@ -408,6 +419,43 @@ private fun ComposerInputRow(
 
         Spacer(Modifier.width(Spacing.sm))
 
+        if (onSendLater != null && allowSendLater && canSend) {
+            Box {
+                IconButton(onClick = { sendLaterExpanded = true }) {
+                    Icon(
+                        painterResource(Res.drawable.ic_schedule),
+                        stringResource(Res.string.send_later),
+                    )
+                }
+                DropdownMenu(
+                    expanded = sendLaterExpanded,
+                    onDismissRequest = { sendLaterExpanded = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.send_later_in_an_hour)) },
+                        onClick = {
+                            sendLaterExpanded = false
+                            onSendLater(3_600_000L)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.send_later_tomorrow_morning)) },
+                        onClick = {
+                            sendLaterExpanded = false
+                            onSendLater(delayUntil(9, 1))
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.send_later_next_week)) },
+                        onClick = {
+                            sendLaterExpanded = false
+                            onSendLater(delayUntil(9, 7))
+                        },
+                    )
+                }
+            }
+        }
+
         FilledIconButton(
             onClick = {
                 if (canSend) {
@@ -436,6 +484,16 @@ private fun ComposerInputRow(
             }
         }
     }
+}
+
+private fun delayUntil(hour: Int, daysFromToday: Int): Long {
+    val zone = TimeZone.currentSystemDefault()
+    val today = Clock.System.now().toLocalDateTime(zone).date
+    val target = today.plus(daysFromToday, DateTimeUnit.DAY)
+        .atTime(hour, 0)
+        .toInstant(zone)
+        .toEpochMilliseconds()
+    return (target - Clock.System.now().toEpochMilliseconds()).coerceAtLeast(60_000L)
 }
 
 @Composable

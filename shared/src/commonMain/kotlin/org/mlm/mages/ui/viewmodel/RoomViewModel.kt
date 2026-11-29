@@ -814,6 +814,24 @@ class RoomViewModel(
         }
     }
 
+    fun sendDelayed(delayMs: Long) {
+        val s = currentState
+        val text = s.input.trim()
+        if (text.isBlank() || s.attachments.isNotEmpty()) return
+        updateState { copy(input = "") }
+        draftJob?.cancel()
+        launch {
+            saveDraft(s.roomId, "")
+            service.port.sendDelayed(s.roomId, text, delayMs).onSuccess { delayId ->
+                _events.send(Event.ShowSuccess("Scheduled message: $delayId (cancel with /latercancel $delayId)"))
+            }.onFailure { error ->
+                updateState { copy(input = text) }
+                saveDraft(s.roomId, text)
+                _events.send(Event.ShowError(error.message ?: getString(Res.string.send_failed)))
+            }
+        }
+    }
+
     fun send() {
         val s = currentState
         val pending = s.attachments

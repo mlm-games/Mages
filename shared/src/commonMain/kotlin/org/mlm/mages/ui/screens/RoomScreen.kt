@@ -758,6 +758,7 @@ fun RoomScreen(
                             if (state.editing != null) viewModel.confirmEdit()
                             else viewModel.send()
                         },
+                        onSendLater = viewModel::sendDelayed,
                         onCancelReply = viewModel::cancelReply,
                         onCancelEdit = viewModel::cancelEdit,
                         onAttach = viewModel::showAttachmentPicker,
@@ -1737,6 +1738,7 @@ private fun RoomBottomBar(
     state: RoomUiState,
     onSetInput: (String) -> Unit,
     onSend: () -> Unit,
+    onSendLater: (Long) -> Unit,
     onCancelReply: () -> Unit,
     onCancelEdit: () -> Unit,
     onAttach: () -> Unit,
@@ -1787,6 +1789,7 @@ private fun RoomBottomBar(
             isUploadingAttachment = state.isUploadingAttachment,
             onValueChange = onSetInput,
             onSend = onSend,
+            onSendLater = onSendLater,
             onCancelReply = onCancelReply,
             onCancelEdit = onCancelEdit,
             onAttach = onAttach,
