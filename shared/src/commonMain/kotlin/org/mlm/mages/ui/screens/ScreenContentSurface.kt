@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
 internal val ScreenContentRadius = 16.dp
@@ -20,6 +21,8 @@ internal val ScreenContentShape = RoundedCornerShape(
     topEnd = ScreenContentRadius,
 )
 
+internal val ScreenCardShape = RoundedCornerShape(ScreenContentRadius)
+
 @Composable
 internal fun screenAppBarColors() = TopAppBarDefaults.topAppBarColors(
     containerColor = Color.Transparent,
@@ -27,11 +30,14 @@ internal fun screenAppBarColors() = TopAppBarDefaults.topAppBarColors(
 )
 
 @Composable
-internal fun Modifier.screenContentSurface(contentPadding: PaddingValues): Modifier {
+internal fun Modifier.screenContentSurface(
+    contentPadding: PaddingValues,
+    shape: Shape = ScreenContentShape,
+): Modifier {
     val colors = MaterialTheme.colorScheme
     return this
         .padding(contentPadding)
         .background(colors.surfaceContainer)
-        .clip(ScreenContentShape)
+        .clip(shape)
         .background(colors.background)
 }

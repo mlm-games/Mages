@@ -854,7 +854,7 @@ fun RoomScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .screenContentSurface(innerPadding)
+                .screenContentSurface(innerPadding, ScreenCardShape)
                 .consumeWindowInsets(innerPadding)
                 .fileDrop(
                     enabled = true,
@@ -1813,6 +1813,7 @@ private fun RoomBottomBar(
             resolveEmotePreview = resolveEmotePreview,
             isEncryptedRoom = state.isRoomEncrypted,
             canMentionRoom = !state.isDm && state.myPowerLevel >= 50,
+            barColor = MaterialTheme.colorScheme.surfaceContainer,
             roomAvatarPath = state.roomAvatarUrl,
         )
     }

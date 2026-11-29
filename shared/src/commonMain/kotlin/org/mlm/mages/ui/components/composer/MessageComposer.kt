@@ -70,6 +70,7 @@ fun MessageComposer(
     enableSlashCommands: Boolean = true,
     developerMode: Boolean = false,
     isInThread: Boolean = false,
+    barColor: Color = MaterialTheme.colorScheme.background,
     canMentionRoom: Boolean = false,
     roomAvatarPath: String? = null,
     canEditLatest: Boolean = false,
@@ -185,7 +186,7 @@ fun MessageComposer(
     }
 
     Surface(
-        color = MaterialTheme.colorScheme.background,
+        color = barColor,
         modifier = modifier.fillMaxWidth()
     ) {
         Column {
