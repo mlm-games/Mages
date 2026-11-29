@@ -123,6 +123,7 @@ import io.github.vinceglb.filekit.name
 import org.mlm.mages.ui.components.AttachmentSourceKind
 import org.mlm.mages.ui.components.toMagesAttachment
 import org.mlm.mages.ui.theme.MainTheme
+import org.mlm.mages.ui.theme.Spacing
 import org.mlm.mages.ui.theme.appFontFamily
 import org.mlm.mages.ui.util.crashApp
 import org.mlm.mages.ui.util.popBack
@@ -209,6 +210,7 @@ private fun AppContent(
     BindAutoDownload(service = service, settingsRepository = settingsRepository)
 
     var initDone by remember { mutableStateOf(false) }
+    var initialSyncDone by remember { mutableStateOf(false) }
     var restoreFailed by remember { mutableStateOf(false) }
     var restoreAttempt by remember { mutableStateOf(0) }
     var showLogin by remember { mutableStateOf(false) }
@@ -247,6 +249,16 @@ private fun AppContent(
     val accountsLoaded by accountStore.isInitialized.collectAsState()
     val activeId = activeAccount?.id
 
+    LaunchedEffect(activeId) {
+        initialSyncDone = false
+        if (activeId == null || !service.isLoggedInSuspend()) {
+            initialSyncDone = true
+            return@LaunchedEffect
+        }
+        withTimeoutOrNull(30_000) { service.port.waitForSync() }
+        initialSyncDone = true
+    }
+
     val verification: VerificationCoordinator = koinInject()
     val verState by verification.state.collectAsState()
 
@@ -277,6 +289,27 @@ private fun AppContent(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) { CircularWavyProgressIndicator() }
+            }
+        }
+        return
+    }
+
+    if (!showLogin && activeAccount != null && !initialSyncDone) {
+        AppTheme {
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    CircularWavyProgressIndicator()
+                    Spacer(Modifier.height(Spacing.md))
+                    Text(
+                        stringResource(Res.string.initial_sync_progress),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         return

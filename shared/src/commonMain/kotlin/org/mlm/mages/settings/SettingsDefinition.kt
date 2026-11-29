@@ -1114,6 +1114,9 @@ data class AppSettings(
     val roomDraftsJson: String = "",
 
     @Persisted
+    val scheduledMessagesJson: String = "",
+
+    @Persisted
     val threadReadMarksJson: String = "",
 
     @Persisted

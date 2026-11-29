@@ -55,6 +55,7 @@ import org.mlm.mages.ui.ReactionDetail
 import org.mlm.mages.ui.ReactionUser
 import org.mlm.mages.ui.theme.Durations
 import org.mlm.mages.ui.RoomUiState
+import org.mlm.mages.ui.ScheduledMessage
 import org.mlm.mages.ui.components.AttachmentData
 import org.mlm.mages.ui.isEditableBy
 import org.mlm.mages.ui.canCancelSend
@@ -814,6 +815,40 @@ class RoomViewModel(
         }
     }
 
+    private suspend fun rememberScheduled(delayId: String, body: String, delayMs: Long) {
+        val json = kotlinx.serialization.json.Json
+        settingsRepo.update { settings ->
+            val existing = runCatching {
+                json.decodeFromString<List<ScheduledMessage>>(settings.scheduledMessagesJson)
+            }.getOrDefault(emptyList())
+            val entry = ScheduledMessage(
+                delayId = delayId,
+                roomId = currentState.roomId,
+                body = body,
+                sendAtMs = nowMs() + delayMs,
+            )
+            settings.copy(scheduledMessagesJson = json.encodeToString(existing + entry))
+        }
+    }
+
+    private suspend fun forgetScheduled(delayId: String) {
+        val json = kotlinx.serialization.json.Json
+        settingsRepo.update { settings ->
+            val existing = runCatching {
+                json.decodeFromString<List<ScheduledMessage>>(settings.scheduledMessagesJson)
+            }.getOrDefault(emptyList())
+            settings.copy(
+                scheduledMessagesJson = json.encodeToString(existing.filterNot { it.delayId == delayId })
+            )
+        }
+    }
+
+    fun cancelScheduled(delayId: String) {
+        launch {
+            if (service.port.updateDelayedEvent(delayId, "cancel").isSuccess) forgetScheduled(delayId)
+        }
+    }
+
     fun sendDelayed(delayMs: Long) {
         val s = currentState
         val text = s.input.trim()
@@ -823,6 +858,7 @@ class RoomViewModel(
         launch {
             saveDraft(s.roomId, "")
             service.port.sendDelayed(s.roomId, text, delayMs).onSuccess { delayId ->
+                rememberScheduled(delayId, text, delayMs)
                 _events.send(Event.ShowSuccess("Scheduled message: $delayId (cancel with /latercancel $delayId)"))
             }.onFailure { error ->
                 updateState { copy(input = text) }
@@ -1010,11 +1046,16 @@ class RoomViewModel(
                 command.delayMs,
             )
             result.onSuccess { delayId ->
+                rememberScheduled(delayId, command.message, command.delayMs)
                 _events.send(Event.ShowSuccess("Scheduled message: $delayId (cancel with /latercancel $delayId)"))
             }
             result.map { }
         }
-        is SlashCommand.CancelDelayed -> service.port.updateDelayedEvent(command.delayId, "cancel")
+        is SlashCommand.CancelDelayed -> {
+            val result = service.port.updateDelayedEvent(command.delayId, "cancel")
+            if (result.isSuccess) forgetScheduled(command.delayId)
+            result
+        }
         is SlashCommand.JoinRoom -> {
             val joined = service.port.joinByIdOrAlias(command.roomIdOrAlias)
             if (joined.isSuccess) {
