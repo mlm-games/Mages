@@ -834,6 +834,8 @@ class RoomViewModel(
         pollQuestion: String? = null,
         pollAnswers: List<String> = emptyList(),
         pollMaxSelections: Int = 1,
+        eventType: String? = null,
+        contentJson: String? = null,
     ) {
         val json = kotlinx.serialization.json.Json
         settingsRepo.update { settings ->
@@ -854,6 +856,8 @@ class RoomViewModel(
                 pollQuestion = pollQuestion,
                 pollAnswers = pollAnswers,
                 pollMaxSelections = pollMaxSelections,
+                eventType = eventType,
+                contentJson = contentJson,
             )
             settings.copy(scheduledMessagesJson = json.encodeToString(existing + entry))
         }
@@ -878,6 +882,12 @@ class RoomViewModel(
             entry.pollQuestion.orEmpty(),
             entry.pollAnswers,
             entry.pollMaxSelections,
+            delayMs,
+        )
+        "raw" -> service.port.sendDelayedRaw(
+            entry.roomId,
+            entry.eventType ?: return Result.failure(IllegalStateException("missing event type")),
+            entry.contentJson ?: return Result.failure(IllegalStateException("missing event content")),
             delayMs,
         )
         else -> service.port.sendDelayed(entry.roomId, body, delayMs)
@@ -3339,6 +3349,17 @@ class RoomViewModel(
                         }
                     }
                 }
+            }
+        }
+
+        val firedDelayIds = delta.mapNotNull { it.delayId?.takeIf { id -> id.isNotBlank() } }.toSet()
+        if (firedDelayIds.isNotEmpty()) {
+            val json = kotlinx.serialization.json.Json
+            val fired = runCatching {
+                json.decodeFromString<List<ScheduledMessage>>(settings.value.scheduledMessagesJson)
+            }.getOrDefault(emptyList()).filter { it.delayId in firedDelayIds }
+            if (fired.isNotEmpty()) {
+                launch { fired.forEach { forgetScheduled(it.delayId) } }
             }
         }
 

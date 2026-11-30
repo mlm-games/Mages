@@ -324,6 +324,7 @@ delegate! { result String;
     send_delayed_attachment(room_id: String, att: AttachmentInfo, body: Option<String>, formatted_body: Option<String>, delay_ms: u64);
     send_delayed_poll(room_id: String, question: String, answers: Vec<String>, max_selections: u64, delay_ms: u64);
     upload_attachment_for_delayed(path: String, mime: String, filename: String);
+    send_delayed_raw_json(room_id: String, event_type: String, content_json: String, delay_ms: u64);
 }
 delegate! { result bool; supports_delayed_events(); has_encrypted_rooms(); fetch_retention_configuration(); }
 delegate! { plain u64; total_unread_notifications(); }
@@ -4639,6 +4640,8 @@ fn map_timeline_event(
         })
         .collect();
 
+    let delay_id = raw_json.as_deref().and_then(delay_id_of);
+
     Some(MessageEvent {
         item_id: item_id_str,
         event_id,
@@ -4676,11 +4679,21 @@ fn map_timeline_event(
         call_declined,
         live_location,
         raw_json,
+        delay_id,
         shield,
         send_failure,
         utd,
         read_receipts,
     })
+}
+
+fn delay_id_of(raw: &str) -> Option<String> {
+    let value = serde_json::from_str::<serde_json::Value>(raw).ok()?;
+    value
+        .pointer("/unsigned/org.matrix.msc4140.delay_id")
+        .or_else(|| value.pointer("/unsigned/delay_id"))
+        .and_then(|v| v.as_str())
+        .map(ToOwned::to_owned)
 }
 
 fn redacted_at_ms_of(raw: &str) -> Option<u64> {

@@ -51,6 +51,7 @@ data class MessageEvent(
     var callDeclined: Boolean = false,
     var liveLocation: LiveLocationEvent? = null,
     var rawJson: String? = null,
+    var delayId: String? = null,
     var shield: MessageShield? = null,
     var sendFailure: SendFailureReason? = null,
     var utd: UtdInfo? = null,

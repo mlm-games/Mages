@@ -1933,6 +1933,16 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
     ): Result<String> =
         requireClient().uploadAttachmentForDelayed(path, mime, filename).awaitStringResult()
 
+    override suspend fun sendDelayedRaw(
+        roomId: String,
+        eventType: String,
+        contentJson: String,
+        delayMs: Long,
+    ): Result<String> =
+        requireClient()
+            .sendDelayedRawJson(roomId, eventType, contentJson, delayMs.toDouble().toJsNumber())
+            .awaitStringResult()
+
     override suspend fun updateDelayedEvent(delayId: String, action: String): Result<Unit> =
         requireClient().updateDelayedEvent(delayId, action).awaitUnitResult()
 

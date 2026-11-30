@@ -3761,6 +3761,18 @@ impl CoreClient {
         Ok(response.delay_id)
     }
 
+    pub async fn send_delayed_raw_json(
+        &self,
+        room_id: String,
+        event_type: String,
+        content_json: String,
+        delay_ms: u64,
+    ) -> Result<String, FfiError> {
+        let value: serde_json::Value =
+            serde_json::from_str(&content_json).map_err(|e| FfiError::Msg(e.to_string()))?;
+        self.send_delayed_raw(&room_id, &event_type, value, delay_ms).await
+    }
+
     pub async fn upload_attachment_for_delayed(
         &self,
         path: String,

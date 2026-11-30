@@ -127,6 +127,8 @@ pub struct MessageEvent {
     pub call_declined: bool,
     pub live_location: Option<LiveLocationEvent>,
     pub raw_json: Option<String>,
+    /// MSC4140 delay ID carried in `unsigned` when a delayed event fires.
+    pub delay_id: Option<String>,
     pub shield: Option<MessageShield>,
     pub send_failure: Option<SendFailureReason>,
     pub utd: Option<UtdInfo>,

@@ -1073,6 +1073,13 @@ interface MatrixPort {
         filename: String,
     ): Result<String> = Result.failure(UnsupportedOperationException("Attachment upload is not supported by this MatrixPort implementation"))
 
+    suspend fun sendDelayedRaw(
+        roomId: String,
+        eventType: String,
+        contentJson: String,
+        delayMs: Long,
+    ): Result<String> = Result.failure(UnsupportedOperationException("Delayed raw send is not supported by this MatrixPort implementation"))
+
     suspend fun updateDelayedEvent(
         delayId: String,
         action: String,

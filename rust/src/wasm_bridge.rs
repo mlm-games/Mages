@@ -604,6 +604,7 @@ wasm_delegate! { webffi_value;
     "sendMessageDelayed" => send_message_delayed(room_id: String, body: String, formatted_body: Option<String>, delay_ms: u64);
     "sendDelayedPoll" => send_delayed_poll(room_id: String, question: String, answers: Vec<String>, max_selections: u64, delay_ms: u64);
     "uploadAttachmentForDelayed" => upload_attachment_for_delayed(path: String, mime: String, filename: String);
+    "sendDelayedRawJson" => send_delayed_raw_json(room_id: String, event_type: String, content_json: String, delay_ms: u64);
     "roomPowerLevels"  => room_power_levels(room_id: String);
     "getPresence"      => get_presence(user_id: String);
     "roomPreview"      => room_preview(id_or_alias: String, via: Vec<String>);

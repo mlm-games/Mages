@@ -2513,12 +2513,12 @@ private fun ScheduledMessageBubble(
 ) {
     var expanded by remember { mutableStateOf(false) }
     var showReschedule by remember { mutableStateOf(false) }
-    val time = "${formatDate(scheduled.sendAtMs)} · ${formatTime(scheduled.sendAtMs)}"
+    val time = "${formatDate(scheduled.sendAtMs)} ${formatTime(scheduled.sendAtMs)}"
     val outline = MaterialTheme.colorScheme.outline
 
     Box(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.CenterEnd,
     ) {
         Column(
             modifier = Modifier

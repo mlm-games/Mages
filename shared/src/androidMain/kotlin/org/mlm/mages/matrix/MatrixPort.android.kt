@@ -355,6 +355,17 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         runWithFfiResult { withClient { it.uploadAttachmentForDelayed(path, mime, filename) } }
     }
 
+    override suspend fun sendDelayedRaw(
+        roomId: String,
+        eventType: String,
+        contentJson: String,
+        delayMs: Long,
+    ): Result<String> = withContext(matrixDispatcher) {
+        runWithFfiResult {
+            withClient { it.sendDelayedRawJson(roomId, eventType, contentJson, delayMs.toULong()) }
+        }
+    }
+
     override suspend fun updateDelayedEvent(delayId: String, action: String): Result<Unit> =
         withContext(matrixDispatcher) {
             runWithFfiResult { withClient { it.updateDelayedEvent(delayId, action) } }

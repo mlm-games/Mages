@@ -141,6 +141,8 @@ data class ScheduledMessage(
     val pollQuestion: String? = null,
     val pollAnswers: List<String> = emptyList(),
     val pollMaxSelections: Int = 1,
+    val eventType: String? = null,
+    val contentJson: String? = null,
 )
 
 enum class ActionPresentationUi {
