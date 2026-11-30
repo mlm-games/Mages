@@ -275,11 +275,11 @@ fun SecurityScreen(
         },
         snackbarHost = { snackbarManager.snackbarHost() }
     ) { padding ->
-        AnimatedContent(
-            targetState = state.selectedTab,
-            modifier = Modifier.screenContentSurface(padding),
-            label = "TabContent"
-        ) { tab ->
+        Box(Modifier.fillMaxSize().screenContentSurface(padding)) {
+            AnimatedContent(
+                targetState = state.selectedTab,
+                label = "TabContent"
+            ) { tab ->
             when (tab) {
                 0 -> DevicesTab(
                     devices = state.devices,
@@ -349,6 +349,7 @@ fun SecurityScreen(
                     snackbarHostState = settingsSnackbarHostState,
                     remoteStates = remoteStates,
                 )
+            }
             }
         }
     }
