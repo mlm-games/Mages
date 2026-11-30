@@ -2,6 +2,7 @@ package org.mlm.mages.ui.screens
 
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.animation.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -269,6 +270,14 @@ fun RoomsScreen(
                         }
                         items(state.scheduledMessages, key = { it.delayId }) { scheduled ->
                             ListItem(
+                                modifier = Modifier.clickable {
+                                    viewModel.openRoom(
+                                        RoomSummary(
+                                            scheduled.roomId,
+                                            state.allItems.firstOrNull { it.roomId == scheduled.roomId }?.name.orEmpty(),
+                                        )
+                                    )
+                                },
                                 headlineContent = { Text(scheduled.body, maxLines = 2) },
                                 supportingContent = {
                                     Text(

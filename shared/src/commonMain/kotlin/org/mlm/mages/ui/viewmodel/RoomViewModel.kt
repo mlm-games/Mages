@@ -336,6 +336,24 @@ class RoomViewModel(
                 updateState { copy(scheduledMessages = scheduled) }
             }
         }
+        launch {
+            while (isActive) {
+                delay(5_000L)
+                val json = kotlinx.serialization.json.Json
+                val due = runCatching {
+                    json.decodeFromString<List<ScheduledMessage>>(settings.value.scheduledMessagesJson)
+                }.getOrDefault(emptyList()).filter { it.sendAtMs <= nowMs() }.map { it.delayId }.toSet()
+                if (due.isEmpty()) continue
+                settingsRepo.update { value ->
+                    val existing = runCatching {
+                        json.decodeFromString<List<ScheduledMessage>>(value.scheduledMessagesJson)
+                    }.getOrDefault(emptyList())
+                    value.copy(
+                        scheduledMessagesJson = json.encodeToString(existing.filterNot { it.delayId in due })
+                    )
+                }
+            }
+        }
     }
 
     private val deletedMessageVisibility = DeletedMessageVisibility { nowMs() }

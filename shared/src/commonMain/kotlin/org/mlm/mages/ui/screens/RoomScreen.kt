@@ -2511,7 +2511,7 @@ private fun ScheduledMessageBubble(
     onDelete: () -> Unit,
     onReschedule: (Long, Boolean) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var showActions by remember { mutableStateOf(false) }
     var showReschedule by remember { mutableStateOf(false) }
     val time = "${formatDate(scheduled.sendAtMs)} ${formatTime(scheduled.sendAtMs)}"
     val outline = MaterialTheme.colorScheme.outline
@@ -2535,35 +2535,46 @@ private fun ScheduledMessageBubble(
                     )
                 }
                 .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
-                .combinedClickable(onClick = { showReschedule = true }, onLongClick = { expanded = true })
+                .combinedClickable(onClick = { showReschedule = true }, onLongClick = { showActions = true })
                 .padding(horizontal = Spacing.md, vertical = Spacing.sm),
         ) {
             Text(scheduled.body, maxLines = 4, overflow = TextOverflow.Ellipsis)
             Text(time, style = MaterialTheme.typography.bodySmall)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.send_now)) },
-                trailingIcon = { Icon(painterResource(Res.drawable.ic_send), contentDescription = null) },
-                onClick = { expanded = false; onSendNow() },
-            )
-            if (scheduled.kind == "text") {
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.edit)) },
-                    trailingIcon = { Icon(painterResource(Res.drawable.ic_edit), contentDescription = null) },
-                    onClick = { expanded = false; onEdit() },
+    }
+    if (showActions) {
+        ModalBottomSheet(
+            onDismissRequest = { showActions = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(bottom = Spacing.xl)) {
+                Text(
+                    stringResource(Res.string.send_now),
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable { showActions = false; onSendNow() }
+                        .padding(Spacing.lg),
+                )
+                if (scheduled.kind == "text") {
+                    Text(
+                        stringResource(Res.string.edit),
+                        modifier = Modifier.fillMaxWidth()
+                            .clickable { showActions = false; onEdit() }
+                            .padding(Spacing.lg),
+                    )
+                }
+                Text(
+                    stringResource(Res.string.reschedule),
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable { showActions = false; showReschedule = true }
+                        .padding(Spacing.lg),
+                )
+                Text(
+                    stringResource(Res.string.delete_without_sending),
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable { showActions = false; onDelete() }
+                        .padding(Spacing.lg),
                 )
             }
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.reschedule)) },
-                trailingIcon = { Icon(painterResource(Res.drawable.ic_schedule), contentDescription = null) },
-                onClick = { expanded = false; showReschedule = true },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.delete_without_sending)) },
-                trailingIcon = { Icon(painterResource(Res.drawable.ic_delete), contentDescription = null) },
-                onClick = { expanded = false; onDelete() },
-            )
         }
     }
     if (showReschedule) {
