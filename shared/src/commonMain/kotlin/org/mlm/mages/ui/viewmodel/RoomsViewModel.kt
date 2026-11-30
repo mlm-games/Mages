@@ -33,6 +33,7 @@ import org.mlm.mages.ui.LastMessageType
 import org.mlm.mages.ui.RoomListItemUi
 import org.mlm.mages.ui.RoomTypeFilter
 import org.mlm.mages.ui.RoomsUiState
+import org.mlm.mages.ui.ScheduledMessage
 import org.mlm.mages.ui.SpaceBadgeUi
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.StringResource
@@ -73,6 +74,18 @@ class RoomsViewModel(
     init {
         launch {
             settingsRepo.flow.collect { current ->
+                val json = kotlinx.serialization.json.Json
+                val scheduled = runCatching {
+                    json.decodeFromString<List<ScheduledMessage>>(current.scheduledMessagesJson)
+                }.getOrDefault(emptyList()).sortedBy { it.sendAtMs }
+                updateState {
+                    copy(
+                        scheduledMessages = scheduled,
+                        typeFilter = if (typeFilter == RoomTypeFilter.SendLater && scheduled.isEmpty()) {
+                            RoomTypeFilter.All
+                        } else typeFilter,
+                    )
+                }
                 recomputeGroupedRooms()
                 prefetchVisibleStickerPreviews(current.mediaPreviews)
                 prefetchVisibleImagePreviews(current.mediaPreviews)
@@ -147,6 +160,21 @@ class RoomsViewModel(
             updateState { copy(typeFilter = filter) }
         }
         recomputeGroupedRooms()
+    }
+
+    fun cancelScheduled(delayId: String) {
+        launch {
+            if (!service.port.updateDelayedEvent(delayId, "cancel").isSuccess) return@launch
+            val json = kotlinx.serialization.json.Json
+            settingsRepo.update { settings ->
+                val existing = runCatching {
+                    json.decodeFromString<List<ScheduledMessage>>(settings.scheduledMessagesJson)
+                }.getOrDefault(emptyList())
+                settings.copy(
+                    scheduledMessagesJson = json.encodeToString(existing.filterNot { it.delayId == delayId })
+                )
+            }
+        }
     }
 
     fun openRoom(room: RoomSummary) {
@@ -681,6 +709,7 @@ class RoomsViewModel(
             RoomTypeFilter.Groups -> list.filter { !it.isDm }
             RoomTypeFilter.Dms -> list.filter { it.isDm }
             RoomTypeFilter.Invites -> list.filter { it.isInvited }
+            RoomTypeFilter.SendLater -> emptyList()
         }
 
         fun sortUnread(items: List<RoomListItemUi>): List<RoomListItemUi> {

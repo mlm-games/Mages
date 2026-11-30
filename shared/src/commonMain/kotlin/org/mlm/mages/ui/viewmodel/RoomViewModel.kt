@@ -870,7 +870,26 @@ class RoomViewModel(
         launch {
             if (service.port.updateDelayedEvent(entry.delayId, "cancel").isSuccess) {
                 forgetScheduled(entry.delayId)
-                updateState { copy(input = entry.body) }
+                updateState { copy(input = entry.body, editingScheduled = entry) }
+            }
+        }
+    }
+
+    fun confirmScheduledEdit() {
+        val s = currentState
+        val entry = s.editingScheduled ?: return
+        val text = s.input.trim()
+        if (text.isBlank()) return
+        val delayMs = (entry.sendAtMs - entry.createdAtMs).coerceAtLeast(60_000L)
+        updateState { copy(input = "", editingScheduled = null) }
+        launch {
+            saveDraft(s.roomId, "")
+            service.port.sendDelayed(s.roomId, text, delayMs).onSuccess { delayId ->
+                rememberScheduled(delayId, text, delayMs, entry.cancelOnReply)
+            }.onFailure { error ->
+                updateState { copy(input = text, editingScheduled = entry) }
+                saveDraft(s.roomId, text)
+                _events.send(Event.ShowError(error.message ?: getString(Res.string.send_failed)))
             }
         }
     }
@@ -1202,7 +1221,9 @@ class RoomViewModel(
         confirmEdit()
     }
 
-    fun cancelEdit() = updateState { copy(editing = null, editingPoll = null, input = "") }
+    fun cancelEdit() = updateState {
+        copy(editing = null, editingPoll = null, editingScheduled = null, input = "")
+    }
 
     fun startEditLatestEditable() {
         val s = currentState

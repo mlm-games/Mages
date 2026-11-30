@@ -56,6 +56,7 @@ fun MessageComposer(
     isOffline: Boolean,
     replyingTo: MessageEvent?,
     editing: MessageEvent?,
+    isConfirmingEdit: Boolean = false,
     attachments: List<AttachmentData>,
     isUploadingAttachment: Boolean,
     onValueChange: (String) -> Unit,
@@ -96,7 +97,7 @@ fun MessageComposer(
     val fieldState = remember { TextFieldState() }
     var reportedText by remember { mutableStateOf(value) }
     val allowSendLater = onSendLater != null && canOpenSendLater != null &&
-        editing == null && !isInThread && attachments.isEmpty()
+        editing == null && !isConfirmingEdit && !isInThread && attachments.isEmpty()
 
     fun currentFieldValue(): TextFieldValue =
         TextFieldValue(fieldState.text.toString(), fieldState.selection)
@@ -289,6 +290,7 @@ fun MessageComposer(
                 scope = scope,
                 isOffline = isOffline,
                 editing = editing,
+                isConfirmingEdit = isConfirmingEdit,
                 replyingTo = replyingTo,
                 onStartVoiceRecording = onStartVoiceRecording,
                 outputTransformation = outputTransformation,
@@ -322,6 +324,7 @@ private fun ComposerInputRow(
     scope: CoroutineScope,
     isOffline: Boolean,
     editing: MessageEvent?,
+    isConfirmingEdit: Boolean,
     replyingTo: MessageEvent?,
     onStartVoiceRecording: (() -> Unit)?,
     outputTransformation: OutputTransformation,
@@ -492,7 +495,11 @@ private fun ComposerInputRow(
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             } else if (canSend) {
-                Icon(painterResource(Res.drawable.ic_send_filled), stringResource(Res.string.send))
+                if (editing != null || isConfirmingEdit) {
+                    Icon(painterResource(Res.drawable.ic_check), stringResource(Res.string.confirm))
+                } else {
+                    Icon(painterResource(Res.drawable.ic_send_filled), stringResource(Res.string.send))
+                }
             } else {
                 Icon(painterResource(Res.drawable.ic_mic), stringResource(Res.string.record_voice))
             }

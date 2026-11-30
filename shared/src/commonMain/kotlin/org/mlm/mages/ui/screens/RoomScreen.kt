@@ -756,8 +756,11 @@ fun RoomScreen(
                         state = state,
                         onSetInput = viewModel::setInput,
                         onSend = {
-                            if (state.editing != null) viewModel.confirmEdit()
-                            else viewModel.send()
+                            when {
+                                state.editing != null -> viewModel.confirmEdit()
+                                state.editingScheduled != null -> viewModel.confirmScheduledEdit()
+                                else -> viewModel.send()
+                            }
                         },
                         onSendLater = viewModel::sendDelayed,
                         canOpenSendLater = viewModel::checkSendLaterSupport,
@@ -1835,6 +1838,7 @@ private fun RoomBottomBar(
             isOffline = state.isOffline,
             replyingTo = state.replyingTo,
             editing = state.editing,
+            isConfirmingEdit = state.editingScheduled != null,
             attachments = state.attachments,
             isUploadingAttachment = state.isUploadingAttachment,
             onValueChange = onSetInput,

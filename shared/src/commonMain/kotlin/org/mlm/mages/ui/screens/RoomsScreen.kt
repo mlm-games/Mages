@@ -5,6 +5,7 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -20,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mlmgames.settings.core.SettingsRepository
 import kotlinx.coroutines.launch
+import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.mlm.mages.settings.AppSettings
@@ -46,6 +48,13 @@ import org.mlm.mages.ui.components.common.InviteListItem
 import org.mlm.mages.ui.components.common.SwipeActionRow
 import org.mlm.mages.ui.components.dialogs.ConfirmationDialog
 
+private fun formatScheduledTime(ms: Long): String =
+    kotlinx.datetime.Instant.fromEpochMilliseconds(ms)
+        .toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
+        .toString()
+        .replace('T', ' ')
+        .take(16)
+
 @Composable
 fun RoomsScreen(
     viewModel: RoomsViewModel = koinViewModel(),
@@ -69,7 +78,8 @@ fun RoomsScreen(
     val hasAnyRooms = state.favouriteItems.isNotEmpty() ||
             state.normalItems.isNotEmpty() ||
             state.lowPriorityItems.isNotEmpty() ||
-            state.inviteItems.isNotEmpty()
+            state.inviteItems.isNotEmpty() ||
+            (state.typeFilter == RoomTypeFilter.SendLater && state.scheduledMessages.isNotEmpty())
 
 
 
@@ -130,6 +140,7 @@ fun RoomsScreen(
                     unreadDmsCount = state.unreadDmsCount,
                     spacesUnreadCount = state.spacesUnreadCount,
                     totalUnreadCount = state.totalUnreadCount,
+                    scheduledCount = state.scheduledMessages.size,
                     showSwitchAccountButton = settings.showSwitchAccountButton,
                     onOpenSpaces = onOpenSpaces,
                     onOpenSecurity = onOpenSecurity,
@@ -248,6 +259,34 @@ fun RoomsScreen(
                     modifier = listModifier.dragToScrollIfEnabled(listState),
                     contentPadding = PaddingValues(vertical = 8.dp)
                 ) {
+                    if (state.typeFilter == RoomTypeFilter.SendLater) {
+                        item(key = "header_send_later") {
+                            SectionHeader(
+                                title = stringResource(Res.string.send_later),
+                                count = state.scheduledMessages.size,
+                                icon = painterResource(Res.drawable.ic_schedule),
+                            )
+                        }
+                        items(state.scheduledMessages, key = { it.delayId }) { scheduled ->
+                            ListItem(
+                                headlineContent = { Text(scheduled.body, maxLines = 2) },
+                                supportingContent = {
+                                    Text(
+                                        listOfNotNull(
+                                            state.allItems.firstOrNull { it.roomId == scheduled.roomId }?.name,
+                                            formatScheduledTime(scheduled.sendAtMs),
+                                        ).joinToString(" · ")
+                                    )
+                                },
+                                trailingContent = {
+                                    IconButton(onClick = { viewModel.cancelScheduled(scheduled.delayId) }) {
+                                        Icon(painterResource(Res.drawable.ic_close), stringResource(Res.string.cancel))
+                                    }
+                                },
+                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        }
+                    } else {
                     if (state.favouriteItems.isNotEmpty()) {
                         item(key = "header_favourites") {
                             SectionHeader(
@@ -410,6 +449,7 @@ fun RoomsScreen(
                             )
                         }
                     }
+                    }
                 }
             }
         }
@@ -530,6 +570,7 @@ private fun RoomsTopBar(
     unreadDmsCount: Int,
     spacesUnreadCount: Int,
     totalUnreadCount: ULong,
+    scheduledCount: Int,
     showSwitchAccountButton: Boolean,
     onSearchChange: (String) -> Unit,
     onToggleUnreadOnly: () -> Unit,
@@ -675,6 +716,14 @@ private fun RoomsTopBar(
                     { Icon(painterResource(Res.drawable.ic_check), null, Modifier.size(18.dp)) }
                 } else null
             )
+            if (scheduledCount > 0) {
+                FilterChip(
+                    selected = typeFilter == RoomTypeFilter.SendLater,
+                    onClick = { onSetTypeFilter(RoomTypeFilter.SendLater) },
+                    label = { Text(withCount(stringResource(Res.string.send_later), scheduledCount)) },
+                    leadingIcon = { Icon(painterResource(Res.drawable.ic_schedule), null, Modifier.size(18.dp)) },
+                )
+            }
         }
     }
 }

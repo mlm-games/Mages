@@ -80,6 +80,7 @@ enum class QrLoginPhase {
 }
 
 data class RoomsUiState(
+    val scheduledMessages: List<ScheduledMessage> = emptyList(),
     val totalUnreadCount: ULong = 0uL,
     val rooms: List<RoomSummary> = emptyList(),
     val roomSearchQuery: String = "",
@@ -123,6 +124,7 @@ enum class RoomTypeFilter {
     Groups,
     Dms,
     Invites,
+    SendLater,
 }
 
 @Serializable
@@ -473,6 +475,7 @@ data class RoomUiState(
 
     val canMentionRoom: Boolean? = null,
     val scheduledMessages: List<ScheduledMessage> = emptyList(),
+    val editingScheduled: ScheduledMessage? = null,
 
     val pinnedEventIds: List<String> = emptyList(),
     val showPinnedMessagesSheet: Boolean = false,
