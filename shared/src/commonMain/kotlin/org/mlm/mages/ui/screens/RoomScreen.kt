@@ -12,8 +12,8 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -24,7 +24,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -323,6 +327,7 @@ fun RoomScreen(
     }
 
     var isDragging by remember { mutableStateOf(false) }
+    var scheduleExpanded by remember { mutableStateOf(true) }
     var sheetEvent by remember { mutableStateOf<MessageEvent?>(null) }
     var openedImageKey by remember { mutableStateOf<String?>(null) }
     var openedImageItems by remember { mutableStateOf<List<ImageViewerItem>?>(null) }
@@ -764,11 +769,6 @@ fun RoomScreen(
                         },
                         onSendLater = viewModel::sendDelayed,
                         canOpenSendLater = viewModel::checkSendLaterSupport,
-                        scheduled = state.scheduledMessages.filter { it.roomId == state.roomId },
-                        onSendScheduledNow = viewModel::sendScheduledNow,
-                        onEditScheduled = viewModel::editScheduled,
-                        onDeleteScheduled = { viewModel.cancelScheduled(it.delayId) },
-                        onRescheduleScheduled = viewModel::rescheduleScheduled,
                         onCancelReply = viewModel::cancelReply,
                         onCancelEdit = viewModel::cancelEdit,
                         onAttach = viewModel::showAttachmentPicker,
@@ -916,6 +916,37 @@ fun RoomScreen(
                                         participantCount = state.callParticipantsForRoom.size,
                                         onJoin = { onJoinCall(state.activeCallIsAudioForRoom == true) }
                                     )
+                                }
+                            }
+
+                            val roomScheduled = state.scheduledMessages.filter { it.roomId == state.roomId }
+                            if (roomScheduled.isNotEmpty()) {
+                                item(key = "send_later_header") {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth()
+                                            .clickable(role = Role.Button) { scheduleExpanded = !scheduleExpanded }
+                                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                                    ) {
+                                        Icon(painterResource(Res.drawable.ic_schedule), contentDescription = null)
+                                        Text(stringResource(Res.string.send_later), modifier = Modifier.weight(1f))
+                                        val arrow = if (scheduleExpanded) Res.drawable.ic_keyboard_arrow_up else Res.drawable.ic_keyboard_arrow_down
+                                        Icon(painterResource(arrow), contentDescription = null)
+                                    }
+                                }
+                                if (scheduleExpanded) {
+                                    items(roomScheduled, key = { "scheduled_${it.delayId}" }) { scheduled ->
+                                        ScheduledMessageBubble(
+                                            scheduled = scheduled,
+                                            onSendNow = { viewModel.sendScheduledNow(scheduled) },
+                                            onEdit = { viewModel.editScheduled(scheduled) },
+                                            onDelete = { viewModel.cancelScheduled(scheduled.delayId) },
+                                            onReschedule = { delayMs, cancelOnReply ->
+                                                viewModel.rescheduleScheduled(scheduled, delayMs, cancelOnReply)
+                                            },
+                                        )
+                                    }
                                 }
                             }
 
@@ -1754,11 +1785,6 @@ private fun RoomBottomBar(
     onSend: () -> Unit,
     onSendLater: (Long, Boolean) -> Unit,
     canOpenSendLater: suspend () -> Boolean,
-    scheduled: List<ScheduledMessage>,
-    onSendScheduledNow: (ScheduledMessage) -> Unit,
-    onEditScheduled: (ScheduledMessage) -> Unit,
-    onDeleteScheduled: (ScheduledMessage) -> Unit,
-    onRescheduleScheduled: (ScheduledMessage, Long, Boolean) -> Unit,
     onCancelReply: () -> Unit,
     onCancelEdit: () -> Unit,
     onAttach: () -> Unit,
@@ -1781,38 +1807,6 @@ private fun RoomBottomBar(
     resolveEmotePreview: suspend (thumbnailMxcUri: String?, mxcUrl: String, mime: String?, full: Boolean) -> String? = { _, _, _, _ -> null },
 ) {
     Column(modifier = Modifier.navigationBarsPadding().imePadding()) {
-        if (scheduled.isNotEmpty()) {
-            var expanded by remember(state.roomId) { mutableStateOf(true) }
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .clickable(role = Role.Button) { expanded = !expanded }
-                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                Icon(painterResource(Res.drawable.ic_schedule), contentDescription = null)
-                Text(stringResource(Res.string.send_later), modifier = Modifier.weight(1f))
-                val arrow = if (expanded) Res.drawable.ic_keyboard_arrow_up else Res.drawable.ic_keyboard_arrow_down
-                Icon(painterResource(arrow), contentDescription = null)
-            }
-            if (expanded) {
-                Column(Modifier.heightIn(max = 144.dp).verticalScroll(rememberScrollState())) {
-                    scheduled.forEach { entry ->
-                        key(entry.delayId) {
-                            ScheduledMessageBar(
-                                scheduled = entry,
-                                onSendNow = { onSendScheduledNow(entry) },
-                                onEdit = { onEditScheduled(entry) },
-                                onDelete = { onDeleteScheduled(entry) },
-                                onReschedule = { delayMs, cancelOnReply ->
-                                    onRescheduleScheduled(entry, delayMs, cancelOnReply)
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
         ActionBanner(
             replyingTo = state.replyingTo,
             editing = state.editing,
@@ -2491,7 +2485,7 @@ private fun SelectionBottomBar(
 }
 
 @Composable
-private fun ScheduledMessageBar(
+private fun ScheduledMessageBubble(
     scheduled: ScheduledMessage,
     onSendNow: () -> Unit,
     onEdit: () -> Unit,
@@ -2501,18 +2495,36 @@ private fun ScheduledMessageBar(
     var expanded by remember { mutableStateOf(false) }
     var showReschedule by remember { mutableStateOf(false) }
     val time = "${formatDate(scheduled.sendAtMs)} · ${formatTime(scheduled.sendAtMs)}"
+    val outline = MaterialTheme.colorScheme.outline
 
     Box(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
         Column(
             modifier = Modifier
                 .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .drawBehind {
+                    drawRoundRect(
+                        color = outline,
+                        cornerRadius = CornerRadius(16.dp.toPx()),
+                        style = Stroke(
+                            width = 2.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())),
+                        ),
+                    )
+                }
+                .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
                 .combinedClickable(onClick = { showReschedule = true }, onLongClick = { expanded = true })
                 .padding(horizontal = Spacing.md, vertical = Spacing.sm),
         ) {
             Text(scheduled.body, maxLines = 4, overflow = TextOverflow.Ellipsis)
-            Text(time, style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(Res.string.reschedule), style = MaterialTheme.typography.labelMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    painterResource(Res.drawable.ic_schedule),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(time, style = MaterialTheme.typography.bodySmall)
+            }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
