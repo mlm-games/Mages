@@ -885,6 +885,17 @@ class RoomViewModel(
         }
     }
 
+    suspend fun checkSendLaterSupport(): Boolean {
+        val port = service.portOrNull ?: return false
+        val supported = runSafe { port.supportsDelayedEvents() }?.getOrNull()
+        if (port !== service.portOrNull) return false
+        if (supported == true) return true
+
+        val message = if (supported == false) Res.string.send_later_unsupported else Res.string.unknown_error
+        _events.send(Event.ShowError(getString(message)))
+        return false
+    }
+
     fun sendDelayed(delayMs: Long, cancelOnReply: Boolean = true) {
         val s = currentState
         val text = s.input.trim()

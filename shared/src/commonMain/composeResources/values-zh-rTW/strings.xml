@@ -1562,4 +1562,5 @@
     <string name="send_later_cancel_on_new_message">有新訊息時取消</string>
     <string name="send_later_cancel_on_reply">有回覆時取消</string>
     <string name="send_later_empty">沒有已排程的訊息。使用輸入列中的時鐘即可稍後傳送。</string>
+    <string name="send_later_unsupported">此伺服器不支援排程傳送訊息。</string>
 </resources>

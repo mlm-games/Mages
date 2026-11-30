@@ -33,7 +33,6 @@ import org.mlm.mages.ui.LastMessageType
 import org.mlm.mages.ui.RoomListItemUi
 import org.mlm.mages.ui.RoomTypeFilter
 import org.mlm.mages.ui.RoomsUiState
-import org.mlm.mages.ui.ScheduledMessage
 import org.mlm.mages.ui.SpaceBadgeUi
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.StringResource
@@ -74,11 +73,6 @@ class RoomsViewModel(
     init {
         launch {
             settingsRepo.flow.collect { current ->
-                val json = kotlinx.serialization.json.Json
-                val scheduled = runCatching {
-                    json.decodeFromString<List<ScheduledMessage>>(current.scheduledMessagesJson)
-                }.getOrDefault(emptyList()).sortedBy { it.sendAtMs }
-                updateState { copy(scheduledMessages = scheduled) }
                 recomputeGroupedRooms()
                 prefetchVisibleStickerPreviews(current.mediaPreviews)
                 prefetchVisibleImagePreviews(current.mediaPreviews)
@@ -171,50 +165,6 @@ class RoomsViewModel(
                 _events.send(Event.OpenSpace(room.id, room.name))
             } else {
                 _events.send(Event.OpenRoom(room.id, room.name))
-            }
-        }
-    }
-
-    fun rescheduleScheduled(entry: ScheduledMessage, delayMs: Long, cancelOnReply: Boolean) {
-        launch {
-            if (!service.port.updateDelayedEvent(entry.delayId, "cancel").isSuccess) return@launch
-            service.port.sendDelayed(entry.roomId, entry.body, delayMs).onSuccess { newId ->
-                val now = kotlin.time.Clock.System.now().toEpochMilliseconds()
-                val json = kotlinx.serialization.json.Json
-                settingsRepo.update { settings ->
-                    val existing = runCatching {
-                        json.decodeFromString<List<ScheduledMessage>>(settings.scheduledMessagesJson)
-                    }.getOrDefault(emptyList())
-                    val updated = existing.map {
-                        if (it.delayId == entry.delayId) {
-                            it.copy(
-                                delayId = newId,
-                                sendAtMs = now + delayMs,
-                                createdAtMs = now,
-                                cancelOnReply = cancelOnReply,
-                            )
-                        } else it
-                    }
-                    settings.copy(scheduledMessagesJson = json.encodeToString(updated))
-                }
-            }
-        }
-    }
-
-    fun cancelScheduled(delayId: String) {
-        launch {
-            if (service.port.updateDelayedEvent(delayId, "cancel").isSuccess) {
-                val json = kotlinx.serialization.json.Json
-                settingsRepo.update { settings ->
-                    val existing = runCatching {
-                        json.decodeFromString<List<ScheduledMessage>>(settings.scheduledMessagesJson)
-                    }.getOrDefault(emptyList())
-                    settings.copy(
-                        scheduledMessagesJson = json.encodeToString(
-                            existing.filterNot { it.delayId == delayId }
-                        )
-                    )
-                }
             }
         }
     }
@@ -731,7 +681,6 @@ class RoomsViewModel(
             RoomTypeFilter.Groups -> list.filter { !it.isDm }
             RoomTypeFilter.Dms -> list.filter { it.isDm }
             RoomTypeFilter.Invites -> list.filter { it.isInvited }
-            RoomTypeFilter.SendLater -> emptyList()
         }
 
         fun sortUnread(items: List<RoomListItemUi>): List<RoomListItemUi> {

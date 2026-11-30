@@ -1723,6 +1723,7 @@
     <string name="room">Room</string>
     <string name="send">Send</string>
     <string name="send_later">Send Later</string>
+    <string name="send_later_unsupported">This homeserver doesn’t support scheduled messages.</string>
     <string name="send_now">Send now</string>
     <string name="delete_without_sending">Delete without sending</string>
     <string name="send_later_in_an_hour">In an hour</string>

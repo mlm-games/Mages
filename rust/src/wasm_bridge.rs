@@ -600,6 +600,7 @@ wasm_delegate! { |r: Result<SpaceSection, crate::FfiError>| to_json(&r.unwrap_or
 }
 
 wasm_delegate! { webffi_value;
+    "supportsDelayedEvents" => supports_delayed_events();
     "sendMessageDelayed" => send_message_delayed(room_id: String, body: String, formatted_body: Option<String>, delay_ms: u64);
     "roomPowerLevels"  => room_power_levels(room_id: String);
     "getPresence"      => get_presence(user_id: String);

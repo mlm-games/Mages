@@ -1563,4 +1563,5 @@
     <string name="send_later_cancel_on_new_message">Batalkan saat pesan baru</string>
     <string name="send_later_cancel_on_reply">Batalkan saat ada balasan</string>
     <string name="send_later_empty">Tidak ada pesan terjadwal. Gunakan jam di kolom penulisan untuk mengirim nanti.</string>
+    <string name="send_later_unsupported">Server ini tidak mendukung pesan terjadwal.</string>
 </resources>

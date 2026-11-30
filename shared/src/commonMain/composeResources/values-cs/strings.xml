@@ -1565,4 +1565,5 @@
     <string name="send_later_cancel_on_new_message">Zrušit při nové zprávě</string>
     <string name="send_later_cancel_on_reply">Zrušit při odpovědi</string>
     <string name="send_later_empty">Žádné naplánované zprávy. K odeslání později použijte hodiny v psacím řádku.</string>
+    <string name="send_later_unsupported">Tento domovský server nepodporuje plánované zprávy.</string>
 </resources>

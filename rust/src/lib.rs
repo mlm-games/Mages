@@ -322,7 +322,7 @@ delegate! { unit;
 delegate! { result String;
     send_message_delayed(room_id: String, body: String, formatted_body: Option<String>, delay_ms: u64);
 }
-delegate! { result bool; has_encrypted_rooms(); fetch_retention_configuration(); }
+delegate! { result bool; supports_delayed_events(); has_encrypted_rooms(); fetch_retention_configuration(); }
 delegate! { plain u64; total_unread_notifications(); }
 delegate! { plain (); wait_for_sync(); fetch_missing_global_profiles(); }
 delegate! { unit; update_delayed_event(delay_id: String, action: String); }

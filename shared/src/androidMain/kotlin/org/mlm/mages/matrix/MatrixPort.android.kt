@@ -309,6 +309,10 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         }
     }
 
+    override suspend fun supportsDelayedEvents(): Result<Boolean> = withContext(matrixDispatcher) {
+        runWithFfiResult { withClient { it.supportsDelayedEvents() } }
+    }
+
     override suspend fun sendDelayed(
         roomId: String,
         body: String,

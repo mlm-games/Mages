@@ -1043,6 +1043,8 @@ interface MatrixPort {
         Result.failure(UnsupportedOperationException("Typed send is not supported by this MatrixPort implementation"))
     }
 
+    suspend fun supportsDelayedEvents(): Result<Boolean> = Result.success(false)
+
     suspend fun sendDelayed(
         roomId: String,
         body: String,

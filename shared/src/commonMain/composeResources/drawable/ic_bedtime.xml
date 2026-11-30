@@ -4,8 +4,8 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <group
-        android:scaleX="0.0125"
-        android:scaleY="0.0125"
+        android:scaleX="0.025"
+        android:scaleY="0.025"
         android:translateX="12"
         android:translateY="12">
         <path

@@ -6136,6 +6136,16 @@ impl CoreClient {
         self.sdk.total_unread_notifications()
     }
 
+    pub async fn supports_delayed_events(&self) -> Result<bool, FfiError> {
+        use matrix_sdk::ruma::api::FeatureFlag;
+
+        let features = timeout_compat(Duration::from_secs(10), self.sdk.unstable_features())
+            .await
+            .map_err(|()| FfiError::Msg("delayed event capability check timed out".into()))?
+            .ffi()?;
+        Ok(features.contains(&FeatureFlag::Msc4140))
+    }
+
     pub async fn send_message_delayed(
         &self,
         room_id: String,
@@ -6143,10 +6153,7 @@ impl CoreClient {
         formatted_body: Option<String>,
         delay_ms: u64,
     ) -> Result<String, FfiError> {
-        use matrix_sdk::ruma::api::FeatureFlag;
-
-        let features = self.sdk.unstable_features().await.ffi()?;
-        if !features.contains(&FeatureFlag::Msc4140) {
+        if !self.supports_delayed_events().await? {
             return Err(FfiError::Msg("homeserver does not support delayed events".into()));
         }
         let room = self.room(&room_id).ok_or_else(|| FfiError::Msg("room not found".into()))?;

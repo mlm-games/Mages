@@ -3,7 +3,8 @@ package org.mlm.mages.ui.components.composer
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -11,9 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextRange
 import androidx.compose.foundation.text.input.OutputTransformation
@@ -62,6 +61,7 @@ fun MessageComposer(
     onValueChange: (String) -> Unit,
     onSend: () -> Unit,
     onSendLater: ((Long, Boolean) -> Unit)? = null,
+    canOpenSendLater: (suspend () -> Boolean)? = null,
     onCancelReply: () -> Unit,
     onCancelEdit: () -> Unit,
     modifier: Modifier = Modifier,
@@ -95,7 +95,8 @@ fun MessageComposer(
     val scope = rememberCoroutineScope()
     val fieldState = remember { TextFieldState() }
     var reportedText by remember { mutableStateOf(value) }
-    val allowSendLater = onSendLater != null && editing == null && !isInThread && attachments.isEmpty()
+    val allowSendLater = onSendLater != null && canOpenSendLater != null &&
+        editing == null && !isInThread && attachments.isEmpty()
 
     fun currentFieldValue(): TextFieldValue =
         TextFieldValue(fieldState.text.toString(), fieldState.selection)
@@ -276,6 +277,7 @@ fun MessageComposer(
                 },
                 onSend = onSend,
                 onSendLater = onSendLater,
+                canOpenSendLater = canOpenSendLater,
                 allowSendLater = allowSendLater,
                 showSendLaterButton = showSendLaterButton,
                 enterSendsMessage = enterSendsMessage,
@@ -308,6 +310,7 @@ private fun ComposerInputRow(
     onClearText: () -> Unit,
     onSend: () -> Unit,
     onSendLater: ((Long, Boolean) -> Unit)?,
+    canOpenSendLater: (suspend () -> Boolean)?,
     allowSendLater: Boolean,
     showSendLaterButton: Boolean,
     enterSendsMessage: Boolean,
@@ -327,6 +330,7 @@ private fun ComposerInputRow(
 ) {
     var fieldFocused by remember { mutableStateOf(false) }
     var sendLaterExpanded by remember { mutableStateOf(false) }
+    var sendLaterRequested by remember { mutableStateOf(false) }
     val fieldValue = TextFieldValue(fieldState.text.toString(), fieldState.selection)
     Row(
         modifier = Modifier
@@ -420,16 +424,24 @@ private fun ComposerInputRow(
 
         Spacer(Modifier.width(Spacing.sm))
 
-        val haptics = LocalHapticFeedback.current
-        if (showSendLaterButton && onSendLater != null && allowSendLater && canSend) {
-            IconButton(onClick = { sendLaterExpanded = true }) {
+        val canSchedule = allowSendLater && canSend
+        LaunchedEffect(sendLaterRequested, canSchedule) {
+            if (!canSchedule) {
+                sendLaterExpanded = false
+            } else if (sendLaterRequested && canOpenSendLater?.invoke() == true) {
+                sendLaterExpanded = true
+            }
+            sendLaterRequested = false
+        }
+        if (showSendLaterButton && canSchedule) {
+            IconButton(onClick = { sendLaterRequested = true }) {
                 Icon(
                     painterResource(Res.drawable.ic_schedule),
                     stringResource(Res.string.send_later),
                 )
             }
         }
-        if (sendLaterExpanded && onSendLater != null) {
+        if (canSchedule && sendLaterExpanded && onSendLater != null) {
             ScheduleMessageSheet(
                 onSchedule = { delayMs, cancelOnReply ->
                     sendLaterExpanded = false
@@ -439,17 +451,26 @@ private fun ComposerInputRow(
             )
         }
 
+        if (canSchedule) {
+            Surface(
+                modifier = Modifier.minimumInteractiveComponentSize().combinedClickable(
+                    role = Role.Button,
+                    onClick = { submit() },
+                    onLongClickLabel = stringResource(Res.string.send_later),
+                    onLongClick = { sendLaterRequested = true },
+                ),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ) {
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(Res.drawable.ic_send_filled), stringResource(Res.string.send))
+                }
+            }
+            return@Row
+        }
+
         FilledIconButton(
-            modifier = Modifier.pointerInput(allowSendLater && canSend) {
-                detectTapGestures(
-                    onLongPress = {
-                        if (allowSendLater && canSend && onSendLater != null) {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            sendLaterExpanded = true
-                        }
-                    },
-                )
-            },
             onClick = {
                 if (canSend) {
                     submit()

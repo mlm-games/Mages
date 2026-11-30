@@ -2,7 +2,6 @@ package org.mlm.mages.ui.screens
 
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.animation.*
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -46,7 +45,6 @@ import org.mlm.mages.ui.components.snackbar.snackbarHost
 fun SpacesScreen(
     viewModel: SpacesViewModel,
     onBack: () -> Unit,
-    onOpenSendLater: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
     val settingsRepository: SettingsRepository<AppSettings> = koinInject()
@@ -90,22 +88,6 @@ fun SpacesScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onOpenSendLater)
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painterResource(Res.drawable.ic_schedule),
-                    stringResource(Res.string.send_later),
-                )
-                Spacer(Modifier.width(Spacing.md))
-                Text(stringResource(Res.string.send_later))
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
             // Search bar
             OutlinedTextField(
                 value = state.searchQuery,
