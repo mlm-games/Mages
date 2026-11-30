@@ -38,7 +38,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import mages.shared.generated.resources.*
-import mages.shared.generated.resources.DrawableResource
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.mlm.mages.ui.theme.Spacing
