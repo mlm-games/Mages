@@ -1563,5 +1563,4 @@
     <string name="send_later_cancel_on_new_message">Cancelar com nova mensagem</string>
     <string name="send_later_cancel_on_reply">Cancelar ao responder</string>
     <string name="send_later_empty">Nenhuma mensagem agendada. Use o relógio na caixa de texto para enviar depois.</string>
-    <string name="initial_sync_progress">Sincronizando seus dados…</string>
 </resources>

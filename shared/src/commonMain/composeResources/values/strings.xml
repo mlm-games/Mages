@@ -1729,7 +1729,6 @@
     <string name="send_later_tomorrow_morning">Tomorrow morning</string>
     <string name="send_later_next_week">Next week</string>
     <string name="send_later_empty">No scheduled messages. Use the clock in the composer to send one later.</string>
-    <string name="initial_sync_progress">Syncing your data…</string>
     <string name="reschedule">Reschedule</string>
     <string name="send_later_cancel_on_reply">Cancelled if someone replies</string>
     <string name="schedule_message">Schedule Message</string>

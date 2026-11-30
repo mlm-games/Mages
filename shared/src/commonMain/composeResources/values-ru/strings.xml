@@ -1565,5 +1565,4 @@
     <string name="send_later_cancel_on_new_message">Отменить при новом сообщении</string>
     <string name="send_later_cancel_on_reply">Отменяется при ответе</string>
     <string name="send_later_empty">Нет запланированных сообщений. Используйте часы в поле ввода, чтобы отправить сообщение позже.</string>
-    <string name="initial_sync_progress">Синхронизация ваших данных…</string>
 </resources>

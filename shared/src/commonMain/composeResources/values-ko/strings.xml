@@ -1562,5 +1562,4 @@
     <string name="send_later_cancel_on_new_message">새 메시지가 오면 취소</string>
     <string name="send_later_cancel_on_reply">답장하면 취소</string>
     <string name="send_later_empty">예약된 메시지가 없습니다. 입력창의 시계를 사용해 나중에 보내세요.</string>
-    <string name="initial_sync_progress">데이터를 동기화하는 중…</string>
 </resources>

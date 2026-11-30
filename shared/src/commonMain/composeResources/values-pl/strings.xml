@@ -1565,5 +1565,4 @@
     <string name="send_later_cancel_on_new_message">Anuluj przy nowej wiadomości</string>
     <string name="send_later_cancel_on_reply">Anuluj po odpowiedzi</string>
     <string name="send_later_empty">Brak zaplanowanych wiadomości. Użyj zegara w polu wpisywania, aby wysłać wiadomość później.</string>
-    <string name="initial_sync_progress">Synchronizowanie danych…</string>
 </resources>
