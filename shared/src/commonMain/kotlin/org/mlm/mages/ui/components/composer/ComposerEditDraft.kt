@@ -5,7 +5,9 @@ import com.fleeksoft.ksoup.nodes.Element
 import com.fleeksoft.ksoup.nodes.Node
 import com.fleeksoft.ksoup.nodes.TextNode
 import org.mlm.mages.MessageEvent
+import org.mlm.mages.nav.MatrixLink
 import org.mlm.mages.nav.matrixUserIdFromLink
+import org.mlm.mages.nav.parseMatrixLink
 import org.mlm.mages.ui.mediaCaption
 
 /**
@@ -211,11 +213,10 @@ private fun draftLink(element: Element): String {
     val href = element.attr("href").trim()
     if (href.isEmpty()) return draftInlines(element)
 
+    val text = element.text().replace(WHITESPACE_RUN, " ").trim()
     val userId = matrixUserIdFromLink(href)
-    if (userId != null) {
-        val label = element.text().replace(WHITESPACE_RUN, " ").trim()
-        if (label.isNotEmpty()) return mentionMarkdown(label, userId)
-    }
+    if (userId != null && text.isNotEmpty()) return mentionMarkdown(text, userId)
+    if (text == "@room" && parseMatrixLink(href) is MatrixLink.Room) return ROOM_MENTION_LINK
 
     val label = draftInlines(element).ifBlank { escapeDraftText(href) }
     return "[$label](${draftHref(href)})"

@@ -4,13 +4,14 @@ import org.mlm.mages.MessageEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-private fun message(body: String, formattedBody: String?) = MessageEvent(
+private fun message(body: String, formattedBody: String?, mentionsRoom: Boolean = false) = MessageEvent(
     itemId = "item",
     eventId = "\$event",
     roomId = "!room:example.org",
     sender = "@alice:example.org",
     body = body,
     formattedBody = formattedBody,
+    mentionsRoom = mentionsRoom,
     timestampMs = 0,
 )
 
@@ -92,6 +93,22 @@ class ComposerEditDraftTest {
     fun plainBodyDropsDraftEscapes() {
         val parsed = parseComposerMarkdown("IMG\\_2024 \\<3", emptyList())!!
         assertEquals("IMG_2024 <3", composerToPlainBody(parsed))
+    }
+
+    @Test
+    fun preservesRoomMentionPillFromAnotherClient() {
+        val event = message(
+            "@room listen up",
+            """<a href="https://matrix.to/#/!v9uUNFAk:example.org">@room</a> listen up""",
+            mentionsRoom = true,
+        )
+
+        val draft = event.editComposerText()
+        assertEquals("[@room](mages://room-mention) listen up", draft)
+        assertEquals(
+            """<a href="mages://room-mention">@room</a> listen up""",
+            parseComposerMarkdown(draft, emptyList())!!.formattedBody,
+        )
     }
 
     @Test
