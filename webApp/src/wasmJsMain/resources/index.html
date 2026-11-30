@@ -100,7 +100,11 @@
         });
         Object.defineProperty(Navigator.prototype, "languages", newLanguagesImplementation);
 
+        const RELOAD_KEY = "mages_wasm_reload";
         const reloadWithBust = () => {
+            try {
+                sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+            } catch (_) {}
             const url = new URL(location.href);
             url.searchParams.set("_mages_reload", Date.now().toString());
             location.replace(url.toString());
@@ -111,13 +115,28 @@
         };
         document.getElementById("boot-reload").addEventListener("click", reloadWithBust);
         const originalFetch = window.fetch.bind(window);
-        window.fetch = (input, init) => originalFetch(input, init).then((response) => {
+        window.fetch = (input, init) => {
             const url = typeof input === "string" ? input : input instanceof URL ? input.href : input?.url ?? "";
-            if (url.includes(".wasm") && response.headers.get("Content-Type") !== "application/wasm") {
-                throw new Error("WebAssembly asset returned " + response.headers.get("Content-Type"));
-            }
-            return response;
-        });
+            return originalFetch(input, init).then((response) => {
+                if (url.includes(".wasm")) {
+                    const contentType = response.headers.get("Content-Type") ?? "";
+                    const mime = contentType.split(";")[0].trim().toLowerCase();
+                    if (mime !== "application/wasm") {
+                        let last = Number(new URLSearchParams(location.search).get("_mages_reload") ?? 0);
+                        try {
+                            last = Math.max(last, Number(sessionStorage.getItem(RELOAD_KEY) ?? 0));
+                        } catch (_) {}
+                        if (Date.now() - last > 60_000) reloadWithBust();
+                        showBootError();
+                        throw new Error("WebAssembly asset returned " + contentType);
+                    }
+                }
+                return response;
+            }).catch((error) => {
+                if (url.includes(".wasm")) showBootError();
+                throw error;
+            });
+        };
         window.addEventListener("unhandledrejection", (event) => {
             if (String(event.reason).includes("WebAssembly") || String(event.reason).includes("wasm")) {
                 showBootError();
@@ -127,7 +146,13 @@
             if (!window.__magesBooted) showBootError();
         }, 20000);
     </script>
-    <script src="mages.js" onerror="showBootError()"></script>
+    <script>
+        const bust = new URLSearchParams(location.search).get("_mages_reload");
+        const appScript = document.createElement("script");
+        appScript.src = bust ? `mages.js?_mages_reload=${encodeURIComponent(bust)}` : "mages.js";
+        appScript.onerror = showBootError;
+        document.body.appendChild(appScript);
+    </script>
 </body>
 
 </html>
