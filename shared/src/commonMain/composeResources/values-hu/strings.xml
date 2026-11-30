@@ -1547,4 +1547,20 @@
     <string name="updated">Frissítve</string>
     <string name="show_more">Továbbiak megjelenítése</string>
     <string name="everyone">Mindenki</string>
+    <string name="send_later">Küldés később</string>
+    <string name="send_now">Küldés most</string>
+    <string name="delete_without_sending">Törlés küldés nélkül</string>
+    <string name="reschedule">Újraütemezés</string>
+    <string name="schedule_message">Üzenet ütemezése</string>
+    <string name="send_later_in_an_hour">Egy óra múlva</string>
+    <string name="send_later_in_two_hours">Két óra múlva</string>
+    <string name="send_later_this_evening">Ma este</string>
+    <string name="send_later_tomorrow">Holnap</string>
+    <string name="send_later_tomorrow_morning">Holnap reggel</string>
+    <string name="send_later_next_weekend">Jövő hétvége</string>
+    <string name="send_later_next_week">Jövő héten</string>
+    <string name="send_later_pick_date_and_time">Válasszon dátumot és időt</string>
+    <string name="send_later_cancel_on_new_message">Törlés új üzenetnél</string>
+    <string name="send_later_cancel_on_reply">Törlés válasznál</string>
+    <string name="send_later_empty">Nincs ütemezett üzenet. A későbbi küldéshez használja az órát a szövegmezőben.</string>
 </resources>

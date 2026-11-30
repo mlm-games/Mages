@@ -55,6 +55,7 @@ import org.mlm.mages.ui.components.RoomUpgradeBanner
 import org.mlm.mages.ui.components.attachment.AttachmentPicker
 import org.mlm.mages.ui.components.attachment.AttachmentProgress
 import org.mlm.mages.ui.components.composer.ActionBanner
+import org.mlm.mages.ui.components.composer.ScheduleMessageSheet
 import org.mlm.mages.ui.components.composer.EmoteSuggestion
 import org.mlm.mages.ui.components.composer.MessageComposer
 import org.mlm.mages.ui.components.core.*
@@ -71,6 +72,7 @@ import org.mlm.mages.ui.components.core.FloatingTimelineDateChip
 import org.mlm.mages.ui.components.location.*
 import org.mlm.mages.ui.components.sheets.MemberActionsSheet
 import org.mlm.mages.ui.ActionAvailabilityUi
+import org.mlm.mages.ui.ScheduledMessage
 import org.mlm.mages.ui.ActionPresentationUi
 import org.mlm.mages.ui.MentionProfileUi
 import org.koin.compose.koinInject
@@ -756,6 +758,11 @@ fun RoomScreen(
                             else viewModel.send()
                         },
                         onSendLater = viewModel::sendDelayed,
+                        scheduled = state.scheduledMessages.firstOrNull { it.roomId == state.roomId },
+                        onSendScheduledNow = viewModel::sendScheduledNow,
+                        onEditScheduled = viewModel::editScheduled,
+                        onDeleteScheduled = { viewModel.cancelScheduled(it.delayId) },
+                        onRescheduleScheduled = viewModel::rescheduleScheduled,
                         onCancelReply = viewModel::cancelReply,
                         onCancelEdit = viewModel::cancelEdit,
                         onAttach = viewModel::showAttachmentPicker,
@@ -1740,6 +1747,11 @@ private fun RoomBottomBar(
     onSetInput: (String) -> Unit,
     onSend: () -> Unit,
     onSendLater: (Long, Boolean) -> Unit,
+    scheduled: ScheduledMessage?,
+    onSendScheduledNow: (ScheduledMessage) -> Unit,
+    onEditScheduled: (ScheduledMessage) -> Unit,
+    onDeleteScheduled: (ScheduledMessage) -> Unit,
+    onRescheduleScheduled: (ScheduledMessage, Long, Boolean) -> Unit,
     onCancelReply: () -> Unit,
     onCancelEdit: () -> Unit,
     onAttach: () -> Unit,
@@ -1762,6 +1774,15 @@ private fun RoomBottomBar(
     resolveEmotePreview: suspend (thumbnailMxcUri: String?, mxcUrl: String, mime: String?, full: Boolean) -> String? = { _, _, _, _ -> null },
 ) {
     Column(modifier = Modifier.navigationBarsPadding().imePadding()) {
+        if (scheduled != null) {
+            ScheduledMessageBar(
+                scheduled = scheduled,
+                onSendNow = { onSendScheduledNow(scheduled) },
+                onEdit = { onEditScheduled(scheduled) },
+                onDelete = { onDeleteScheduled(scheduled) },
+                onReschedule = { delayMs, cancelOnReply -> onRescheduleScheduled(scheduled, delayMs, cancelOnReply) },
+            )
+        }
         ActionBanner(
             replyingTo = state.replyingTo,
             editing = state.editing,
@@ -1814,7 +1835,7 @@ private fun RoomBottomBar(
             emoteSuggestions = emoteSuggestions,
             resolveEmotePreview = resolveEmotePreview,
             isEncryptedRoom = state.isRoomEncrypted,
-            canMentionRoom = state.myPowerLevel >= state.roomNotificationLevel,
+            canMentionRoom = state.canMentionRoom == true,
             barColor = MaterialTheme.colorScheme.surfaceContainer,
             showSendLaterButton = showSendLaterButton,
             roomAvatarPath = state.roomAvatarUrl,
@@ -2434,5 +2455,65 @@ private fun SelectionBottomBar(
                 Text(stringResource(Res.string.delete))
             }
         }
+    }
+}
+
+@Composable
+private fun ScheduledMessageBar(
+    scheduled: ScheduledMessage,
+    onSendNow: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onReschedule: (Long, Boolean) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var showReschedule by remember { mutableStateOf(false) }
+    val time = kotlinx.datetime.Instant.fromEpochMilliseconds(scheduled.sendAtMs)
+        .toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
+        .let { "${it.date} ${it.time.toString().take(5)}" }
+
+    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .combinedClickable(onClick = { showReschedule = true }, onLongClick = { expanded = true })
+                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(Res.drawable.ic_schedule), contentDescription = null)
+                Spacer(Modifier.width(Spacing.sm))
+                Text(stringResource(Res.string.send_later))
+            }
+            Text(time, style = MaterialTheme.typography.bodySmall)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.send_now)) },
+                trailingIcon = { Icon(painterResource(Res.drawable.ic_send), contentDescription = null) },
+                onClick = { expanded = false; onSendNow() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.edit)) },
+                trailingIcon = { Icon(painterResource(Res.drawable.ic_edit), contentDescription = null) },
+                onClick = { expanded = false; onEdit() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.reschedule)) },
+                trailingIcon = { Icon(painterResource(Res.drawable.ic_schedule), contentDescription = null) },
+                onClick = { expanded = false; showReschedule = true },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.delete_without_sending)) },
+                trailingIcon = { Icon(painterResource(Res.drawable.ic_delete), contentDescription = null) },
+                onClick = { expanded = false; onDelete() },
+            )
+        }
+    }
+    if (showReschedule) {
+        ScheduleMessageSheet(
+            onSchedule = { delayMs, cancelOnReply -> showReschedule = false; onReschedule(delayMs, cancelOnReply) },
+            onDismiss = { showReschedule = false },
+        )
     }
 }

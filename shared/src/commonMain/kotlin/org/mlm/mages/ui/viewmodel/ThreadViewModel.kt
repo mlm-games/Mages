@@ -35,6 +35,7 @@ import org.mlm.mages.matrix.ThreadReplyIndex
 import org.mlm.mages.matrix.TimelineDiff
 import org.mlm.mages.matrix.allowsLinkPreviews
 import org.mlm.mages.matrix.allowsMediaPreviews
+import org.mlm.mages.matrix.roomInfoUpdates
 import org.mlm.mages.emoji.RecentEmojiStore
 import org.mlm.mages.settings.AppSettings
 import org.mlm.mages.settings.AutoMarkReadTrigger
@@ -169,7 +170,7 @@ class ThreadViewModel(
             }
         }
         loadSendActionState()
-        loadRoomNotificationLevel()
+        observeRoomMentionPermission()
         loadImagePacks()
         loadRoomEncryption()
         loadRootMessage()
@@ -177,11 +178,14 @@ class ThreadViewModel(
         observeThreadTimeline()
     }
 
-    private fun loadRoomNotificationLevel() {
+    private fun observeRoomMentionPermission() {
         launch {
-            val notificationLevel = runSafe { service.port.roomPowerLevels(roomId) }
-                ?.notificationsRoom ?: return@launch
-            updateState { copy(roomNotificationLevel = notificationLevel) }
+            val port = service.portOrNull ?: return@launch
+            port.roomInfoUpdates(roomId).collect { snapshot ->
+                if (service.portOrNull === port && snapshot.roomId == roomId) {
+                    updateState { copy(canMentionRoom = snapshot.canMentionRoom) }
+                }
+            }
         }
     }
 

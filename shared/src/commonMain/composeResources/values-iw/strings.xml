@@ -1549,4 +1549,20 @@
     <string name="updated">עודכן</string>
     <string name="show_more">הצג עוד</string>
     <string name="everyone">כולם</string>
+    <string name="send_later">שליחה מאוחר יותר</string>
+    <string name="send_now">שלח עכשיו</string>
+    <string name="delete_without_sending">מחק ללא שליחה</string>
+    <string name="reschedule">תזמן מחדש</string>
+    <string name="schedule_message">תזמן הודעה</string>
+    <string name="send_later_in_an_hour">בעוד שעה</string>
+    <string name="send_later_in_two_hours">בעוד שעתיים</string>
+    <string name="send_later_this_evening">הערב</string>
+    <string name="send_later_tomorrow">מחר</string>
+    <string name="send_later_tomorrow_morning">מחר בבוקר</string>
+    <string name="send_later_next_weekend">בסוף השבוע הבא</string>
+    <string name="send_later_next_week">בשבוע הבא</string>
+    <string name="send_later_pick_date_and_time">בחר תאריך ושעה</string>
+    <string name="send_later_cancel_on_new_message">ביטול בהודעה חדשה</string>
+    <string name="send_later_cancel_on_reply">בוטל עם תשובה</string>
+    <string name="send_later_empty">אין הודעות מתוזמנות. השתמש בשעון בשורת הכתיבה כדי לשלוח הודעה מאוחר יותר.</string>
 </resources>

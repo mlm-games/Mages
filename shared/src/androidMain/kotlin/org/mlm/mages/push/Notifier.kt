@@ -887,7 +887,6 @@ object Notifier {
             .setDeleteIntent(dismissIntent)
             .setOnlyAlertOnce(false)
             .setCategory(Notification.CATEGORY_MESSAGE)
-            .setGroup(groupKey(context))
             .setGroupSummary(false)
             .apply { if (conversationShortcutReady) setShortcutId(conversationId) }
 
@@ -909,6 +908,8 @@ object Notifier {
                 .setSuppressNotification(false)
                 .build()
             builder.setBubbleMetadata(bubbleMetadata)
+        } else {
+            builder.setGroup(groupKey(context))
         }
 
         builder.addExtras(
@@ -938,33 +939,35 @@ object Notifier {
     fun updateSummaryNotification(context: Context) {
         WidgetRefresh.request(context)
         val nm = NotificationManagerCompat.from(context)
-        val activeNotifications = nm.activeNotifications
-
-        val roomNotifIds = activeNotifications
-            .filter {
-                it.id != SUMMARY_NOTIFICATION_ID &&
-                (it.notification.channelId == AppNotificationChannels.CHANNEL_MESSAGES ||
-                 it.notification.channelId == AppNotificationChannels.CHANNEL_MESSAGES_SILENT ||
-                 it.notification.channelId == AppNotificationChannels.CHANNEL_CALLS ||
-                 it.notification.channelId == AppNotificationChannels.CHANNEL_CALLS_SILENT) &&
-                !isSuppressedBubble(it.notification)
-            }
-            .map {
-                val roomId = it.notification.extras
-                    .getString(NotificationReconcileWorker.EXTRA_MATRIX_ROOM_ID)
-                    ?: it.id.toString()
-                val threadId = it.notification.extras
-                    .getString(NotificationReconcileWorker.EXTRA_MATRIX_THREAD_ID)
-                if (threadId.isNullOrBlank()) roomId else "$roomId:$threadId"
-            }
-            .distinct()
-
-        if (roomNotifIds.size < 2) {
-            nm.cancel(SUMMARY_NOTIFICATION_ID)
+        val group = groupKey(context)
+        val grouped = nm.activeNotifications.filter { it.notification.group == group }
+        val hasSummary = grouped.any {
+            it.id == SUMMARY_NOTIFICATION_ID && it.tag == null &&
+                (it.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0
+        }
+        val children = grouped.filter {
+            (it.notification.flags and Notification.FLAG_GROUP_SUMMARY) == 0
+        }
+        if (children.isEmpty()) {
+            if (hasSummary) nm.cancel(SUMMARY_NOTIFICATION_ID)
             return
         }
 
-        val summaryCount = roomNotifIds.size
+        val summaryCount = children.asSequence()
+            .filterNot { isSuppressedBubble(it.notification) }
+            .map {
+                val extras = it.notification.extras
+                val roomId = extras.getString(NotificationReconcileWorker.EXTRA_MATRIX_ROOM_ID)
+                    ?: it.id.toString()
+                val threadId = extras.getString(NotificationReconcileWorker.EXTRA_MATRIX_THREAD_ID)
+                    ?.takeIf { id -> id.isNotBlank() }
+                roomId to threadId
+            }
+            .distinct()
+            .count()
+
+        if (summaryCount == 0 || (summaryCount == 1 && !hasSummary)) return
+
         val summaryText = context.resources.getQuantityString(
             R.plurals.notif_conversations, summaryCount, summaryCount
         )
@@ -972,7 +975,7 @@ object Notifier {
             .setSmallIcon(R.drawable.ic_notif_status_bar)
             .setContentTitle(summaryText)
             .setContentText(summaryText)
-            .setGroup(groupKey(context))
+            .setGroup(group)
             .setGroupSummary(true)
             .setAutoCancel(true)
             .setSilent(true)
@@ -1120,7 +1123,6 @@ object Notifier {
             .setDeleteIntent(dismissIntent)
             .setOnlyAlertOnce(false)
             .setCategory(Notification.CATEGORY_MESSAGE)
-            .setGroup(groupKey(context))
             .setGroupSummary(false)
             .apply { if (conversationShortcutReady) setShortcutId(conversationId) }
 
@@ -1145,6 +1147,8 @@ object Notifier {
                 .setSuppressNotification(existing?.let(::isSuppressedBubble) ?: false)
                 .build()
             builder.setBubbleMetadata(bubbleMetadata)
+        } else {
+            builder.setGroup(groupKey(context))
         }
 
         builder.addExtras(

@@ -1547,4 +1547,20 @@
     <string name="updated">Đã cập nhật</string>
     <string name="show_more">Xem thêm</string>
     <string name="everyone">Mọi người</string>
+    <string name="send_later">Gửi sau</string>
+    <string name="send_now">Gửi ngay</string>
+    <string name="delete_without_sending">Xóa mà không gửi</string>
+    <string name="reschedule">Đặt lại lịch</string>
+    <string name="schedule_message">Đặt lịch tin nhắn</string>
+    <string name="send_later_in_an_hour">Một giờ nữa</string>
+    <string name="send_later_in_two_hours">Hai giờ nữa</string>
+    <string name="send_later_this_evening">Tối nay</string>
+    <string name="send_later_tomorrow">Ngày mai</string>
+    <string name="send_later_tomorrow_morning">Sáng mai</string>
+    <string name="send_later_next_weekend">Cuối tuần tới</string>
+    <string name="send_later_next_week">Tuần tới</string>
+    <string name="send_later_pick_date_and_time">Chọn ngày và giờ</string>
+    <string name="send_later_cancel_on_new_message">Hủy khi có tin nhắn mới</string>
+    <string name="send_later_cancel_on_reply">Hủy khi có phản hồi</string>
+    <string name="send_later_empty">Không có tin nhắn đã đặt lịch. Dùng đồng hồ trong thanh soạn để gửi sau.</string>
 </resources>

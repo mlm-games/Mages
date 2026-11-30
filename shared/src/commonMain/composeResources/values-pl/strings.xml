@@ -1549,4 +1549,20 @@
     <string name="updated">Zaktualizowano</string>
     <string name="show_more">Pokaż więcej</string>
     <string name="everyone">Wszyscy</string>
+    <string name="send_later">Wyślij później</string>
+    <string name="send_now">Wyślij teraz</string>
+    <string name="delete_without_sending">Usuń bez wysyłania</string>
+    <string name="reschedule">Zaplanuj ponownie</string>
+    <string name="schedule_message">Zaplanuj wiadomość</string>
+    <string name="send_later_in_an_hour">Za godzinę</string>
+    <string name="send_later_in_two_hours">Za dwie godziny</string>
+    <string name="send_later_this_evening">Dziś wieczorem</string>
+    <string name="send_later_tomorrow">Jutro</string>
+    <string name="send_later_tomorrow_morning">Jutro rano</string>
+    <string name="send_later_next_weekend">W przyszły weekend</string>
+    <string name="send_later_next_week">W przyszłym tygodniu</string>
+    <string name="send_later_pick_date_and_time">Wybierz datę i godzinę</string>
+    <string name="send_later_cancel_on_new_message">Anuluj przy nowej wiadomości</string>
+    <string name="send_later_cancel_on_reply">Anuluj po odpowiedzi</string>
+    <string name="send_later_empty">Brak zaplanowanych wiadomości. Użyj zegara w polu wpisywania, aby wysłać wiadomość później.</string>
 </resources>

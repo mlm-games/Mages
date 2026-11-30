@@ -1546,4 +1546,20 @@
     <string name="updated">已更新</string>
     <string name="show_more">顯示更多</string>
     <string name="everyone">所有人</string>
+    <string name="send_later">稍後傳送</string>
+    <string name="send_now">立即傳送</string>
+    <string name="delete_without_sending">刪除但不傳送</string>
+    <string name="reschedule">重新排程</string>
+    <string name="schedule_message">排程訊息</string>
+    <string name="send_later_in_an_hour">一小時後</string>
+    <string name="send_later_in_two_hours">兩小時後</string>
+    <string name="send_later_this_evening">今晚</string>
+    <string name="send_later_tomorrow">明天</string>
+    <string name="send_later_tomorrow_morning">明天早上</string>
+    <string name="send_later_next_weekend">下週末</string>
+    <string name="send_later_next_week">下週</string>
+    <string name="send_later_pick_date_and_time">選擇日期和時間</string>
+    <string name="send_later_cancel_on_new_message">有新訊息時取消</string>
+    <string name="send_later_cancel_on_reply">有回覆時取消</string>
+    <string name="send_later_empty">沒有已排程的訊息。使用輸入列中的時鐘即可稍後傳送。</string>
 </resources>

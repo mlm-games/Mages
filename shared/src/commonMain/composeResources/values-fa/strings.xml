@@ -1547,4 +1547,20 @@
     <string name="updated">به‌روزرسانی شد</string>
     <string name="show_more">نمایش بیشتر</string>
     <string name="everyone">همه</string>
+    <string name="send_later">ارسال بعداً</string>
+    <string name="send_now">همین الان بفرست</string>
+    <string name="delete_without_sending">حذف بدون ارسال</string>
+    <string name="reschedule">زمان بندی مجدد</string>
+    <string name="schedule_message">زمان بندی پیام</string>
+    <string name="send_later_in_an_hour">یک ساعت دیگر</string>
+    <string name="send_later_in_two_hours">دو ساعت دیگر</string>
+    <string name="send_later_this_evening">امشب</string>
+    <string name="send_later_tomorrow">فردا</string>
+    <string name="send_later_tomorrow_morning">فردا صبح</string>
+    <string name="send_later_next_weekend">آخر هفته آینده</string>
+    <string name="send_later_next_week">هفته آینده</string>
+    <string name="send_later_pick_date_and_time">انتخاب تاریخ و زمان</string>
+    <string name="send_later_cancel_on_new_message">لغو با پیام جدید</string>
+    <string name="send_later_cancel_on_reply">با پاسخ لغو می‌شود</string>
+    <string name="send_later_empty">هیچ پیام زمان بندی شده‌ای وجود ندارد. برای ارسال بعدی از ساعت در نوار نوشتن استفاده کنید.</string>
 </resources>

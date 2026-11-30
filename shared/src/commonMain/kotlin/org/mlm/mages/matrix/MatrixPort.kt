@@ -1,6 +1,11 @@
 package org.mlm.mages.matrix
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import mages.shared.generated.resources.*
@@ -313,8 +318,25 @@ data class RoomInfoSnapshot(
     val membership: RoomListMembership,
     val joinRule: RoomJoinRule? = null,
     val historyVisibility: RoomHistoryVisibility? = null,
-    val pinnedEventIds: List<String>? = null
+    val pinnedEventIds: List<String>? = null,
+    val canMentionRoom: Boolean? = null,
 )
+
+internal fun MatrixPort.roomInfoUpdates(roomId: String): Flow<RoomInfoSnapshot> = callbackFlow<RoomInfoSnapshot> {
+    var token: ULong? = null
+    try {
+        withContext(NonCancellable) {
+            token = observeRoomInfo(roomId, object : MatrixPort.RoomInfoObserver {
+                override fun onUpdate(snapshot: RoomInfoSnapshot) {
+                    trySend(snapshot)
+                }
+            })
+        }
+        awaitClose()
+    } finally {
+        token?.let { runCatching { unobserveRoomInfo(it) } }
+    }
+}.conflate()
 
 @Serializable
 enum class NotificationKind {

@@ -872,6 +872,7 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         membership = membership.toKotlin(),
         joinRule = joinRule?.toKotlin(),
         historyVisibility = historyVisibility?.toKotlin(),
+        canMentionRoom = canMentionRoom,
     )
 
     private fun mages.RoomProfile.toModel() = RoomProfile(

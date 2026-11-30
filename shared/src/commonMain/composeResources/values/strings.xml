@@ -1723,6 +1723,8 @@
     <string name="room">Room</string>
     <string name="send">Send</string>
     <string name="send_later">Send Later</string>
+    <string name="send_now">Send now</string>
+    <string name="delete_without_sending">Delete without sending</string>
     <string name="send_later_in_an_hour">In an hour</string>
     <string name="send_later_tomorrow_morning">Tomorrow morning</string>
     <string name="send_later_next_week">Next week</string>

@@ -2716,8 +2716,41 @@ impl CoreClient {
         &self,
         room: &Room,
     ) -> Result<RoomInfoSnapshot, FfiError> {
+        use matrix_sdk::ruma::events::{
+            StateEventType,
+            room::power_levels::{RoomPowerLevels as RumaLevels, RoomPowerLevelsSource},
+        };
+
         let profile = self.build_room_profile(room).await?;
-        let levels = room.power_levels_or_default().await;
+        let observed = match room.power_levels().await {
+            Ok(levels) => Some(levels),
+            Err(matrix_sdk_base::Error::InsufficientData) if room.is_state_fully_synced() => {
+                match (
+                    room.version().and_then(|version| version.rules()),
+                    room.creators(),
+                    room.get_state_event(StateEventType::RoomPowerLevels, "").await,
+                ) {
+                    (Some(rules), Some(creators), Ok(None)) => Some(RumaLevels::new(
+                        RoomPowerLevelsSource::None,
+                        &rules.authorization,
+                        creators,
+                    )),
+                    _ => None,
+                }
+            }
+            Err(_) => None,
+        };
+        let can_mention_room = if profile.is_dm || room.state() != RoomState::Joined {
+            Some(false)
+        } else {
+            observed
+                .as_ref()
+                .map(|levels| levels.user_can_trigger_room_notification(room.own_user_id()))
+        };
+        let levels = match observed {
+            Some(levels) => levels,
+            None => room.power_levels_or_default().await,
+        };
         let power_levels = map_room_power_levels(room, &levels);
         let action_state = self.resolve_room_action_state_impl(room).await?;
         let pinned_event_ids = room
@@ -2733,6 +2766,7 @@ impl CoreClient {
             join_rule: Self::snapshot_join_rule(room),
             history_visibility: Self::snapshot_history_visibility(room),
             pinned_event_ids,
+            can_mention_room,
         })
     }
 
@@ -6109,6 +6143,12 @@ impl CoreClient {
         formatted_body: Option<String>,
         delay_ms: u64,
     ) -> Result<String, FfiError> {
+        use matrix_sdk::ruma::api::FeatureFlag;
+
+        let features = self.sdk.unstable_features().await.ffi()?;
+        if !features.contains(&FeatureFlag::Msc4140) {
+            return Err(FfiError::Msg("homeserver does not support delayed events".into()));
+        }
         let room = self.room(&room_id).ok_or_else(|| FfiError::Msg("room not found".into()))?;
         let content = typed_content(&body, formatted_body.as_deref(), MessageSendType::Text);
         let json = serde_json::to_value(content).map_err(|e| FfiError::Msg(e.to_string()))?;
@@ -6117,6 +6157,9 @@ impl CoreClient {
             .into_delayed(Duration::from_millis(delay_ms))
             .await
             .ffi()?;
+        if response.delay_id.is_empty() {
+            return Err(FfiError::Msg("homeserver did not schedule the message".into()));
+        }
         Ok(response.delay_id)
     }
 

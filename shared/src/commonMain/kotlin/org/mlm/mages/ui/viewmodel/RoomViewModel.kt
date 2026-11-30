@@ -248,7 +248,6 @@ class RoomViewModel(
     private var typingToken: ULong? = null
     private var ownReceiptToken: ULong? = null
     private var roomCallStateToken: ULong? = null
-    private var roomInfoToken: ULong? = null
     private var roomStateToken: ULong? = null
     private var accountDataToken: ULong? = null
     private var retentionToken: ULong? = null
@@ -327,6 +326,17 @@ class RoomViewModel(
 
     private val settings = settingsRepo.flow
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+
+    init {
+        launch {
+            settings.collect { value ->
+                val scheduled = runCatching {
+                    kotlinx.serialization.json.Json.decodeFromString<List<ScheduledMessage>>(value.scheduledMessagesJson)
+                }.getOrDefault(emptyList()).filter { it.roomId == currentState.roomId }
+                updateState { copy(scheduledMessages = scheduled) }
+            }
+        }
+    }
 
     private val deletedMessageVisibility = DeletedMessageVisibility { nowMs() }
     private var deletedMessageExpiryJob: Job? = null
@@ -474,8 +484,6 @@ class RoomViewModel(
                     )))
                 }
             }
-            loadPowerLevel(myUserId)
-
             dmPeer = service.port.dmPeerUserId(roomId)
 
             val subToken = service.port.observeLiveLocation(roomId) { shares ->
@@ -849,6 +857,31 @@ class RoomViewModel(
     fun cancelScheduled(delayId: String) {
         launch {
             if (service.port.updateDelayedEvent(delayId, "cancel").isSuccess) forgetScheduled(delayId)
+        }
+    }
+
+    fun sendScheduledNow(entry: ScheduledMessage) {
+        launch {
+            if (service.port.updateDelayedEvent(entry.delayId, "send").isSuccess) forgetScheduled(entry.delayId)
+        }
+    }
+
+    fun editScheduled(entry: ScheduledMessage) {
+        launch {
+            if (service.port.updateDelayedEvent(entry.delayId, "cancel").isSuccess) {
+                forgetScheduled(entry.delayId)
+                updateState { copy(input = entry.body) }
+            }
+        }
+    }
+
+    fun rescheduleScheduled(entry: ScheduledMessage, delayMs: Long, cancelOnReply: Boolean) {
+        launch {
+            if (!service.port.updateDelayedEvent(entry.delayId, "cancel").isSuccess) return@launch
+            service.port.sendDelayed(entry.roomId, entry.body, delayMs).onSuccess { delayId ->
+                forgetScheduled(entry.delayId)
+                rememberScheduled(delayId, entry.body, delayMs, cancelOnReply)
+            }
         }
     }
 
@@ -1355,22 +1388,6 @@ class RoomViewModel(
             val result = service.retryByTxn(currentState.roomId, txnId)
             if (result.isFailure) {
                 _events.send(Event.ShowError(result.toUserMessage(getString(Res.string.retry_failed))))
-            }
-        }
-    }
-
-    private fun loadPowerLevel(myUserId: String?) {
-        if (myUserId == null) return
-        launch {
-            val powerLevel = runSafe { service.port.getUserPowerLevel(currentState.roomId, myUserId) } ?: 0L
-            val notificationLevel = runSafe { service.port.roomPowerLevels(currentState.roomId) }
-                ?.notificationsRoom ?: 50L
-
-            updateState {
-                copy(
-                    myPowerLevel = powerLevel,
-                    roomNotificationLevel = notificationLevel,
-                )
             }
         }
     }
@@ -3296,54 +3313,48 @@ class RoomViewModel(
 
     private fun observeRoomInfo() {
         launch {
-            roomInfoToken?.let { runCatching { service.port.unobserveRoomInfo(it) } }
-            roomInfoToken = null
-            roomInfoToken = runSafe {
-                service.port.observeRoomInfo(
-                    currentState.roomId,
-                    object : MatrixPort.RoomInfoObserver {
-                        override fun onUpdate(snapshot: RoomInfoSnapshot) {
-                            val actionState = snapshot.actionState
-                            val avatarMxc = snapshot.profile.avatarUrl
-                            if (lastRoomAvatarMxc != avatarMxc) {
-                                lastRoomAvatarMxc = avatarMxc
-                                if (avatarMxc == null) {
-                                    updateState { copy(roomAvatarUrl = null) }
-                                } else {
-                                    launch {
-                                        val path = service.avatars.resolve(avatarMxc, px = 96, crop = true)
-                                        if (path != null && currentState.roomId == snapshot.roomId) {
-                                            updateState { copy(roomAvatarUrl = path) }
-                                        }
-                                    }
-                                }
+            val port = service.portOrNull ?: return@launch
+            port.roomInfoUpdates(currentState.roomId).collect { snapshot ->
+                if (service.portOrNull !== port || currentState.roomId != snapshot.roomId) return@collect
+                val actionState = snapshot.actionState
+                val avatarMxc = snapshot.profile.avatarUrl
+                if (lastRoomAvatarMxc != avatarMxc) {
+                    lastRoomAvatarMxc = avatarMxc
+                    if (avatarMxc == null) {
+                        updateState { copy(roomAvatarUrl = null) }
+                    } else {
+                        launch {
+                            val path = service.avatars.resolve(avatarMxc, px = 96, crop = true)
+                            if (path != null && currentState.roomId == snapshot.roomId) {
+                                updateState { copy(roomAvatarUrl = path) }
                             }
-                            updateState {
-                                copy(
-                                    roomName = snapshot.profile.name.takeIf { it.isNotBlank() } ?: roomName,
-                                    isDm = snapshot.profile.isDm,
-                                    memberCount = snapshot.profile.memberCount,
-                                    identityKnown = true,
-                                    voiceCallAction = actionState.voiceCall.toUi(),
-                                    videoCallAction = actionState.videoCall.toUi(),
-                                    sendMessageAction = actionState.sendMessage.toUi(),
-                                    sendReactionAction = actionState.sendReaction.toUi(),
-                                    editNameAction = actionState.editName.toUi(),
-                                    editTopicAction = actionState.editTopic.toUi(),
-                                    inviteAction = actionState.invite.toUi(),
-                                    manageSettingsAction = actionState.manageSettings.toUi(),
-                                    redactOthersAction = actionState.redactOthers.toUi(),
-                                    pinAction = actionState.pin.toUi(),
-                                )
-                            }
-                            remoteCallActiveForRoom = snapshot.callState.hasActiveCall
-                            remoteCallIsAudioForRoom = snapshot.callState.callIsAudio
-                            remoteCallParticipants = snapshot.callState.activeParticipants
-                            recomputeActiveCall()
-                            onPinnedEventsChanged(snapshot.pinnedEventIds)
                         }
                     }
-                )
+                }
+                updateState {
+                    copy(
+                        roomName = snapshot.profile.name.takeIf { it.isNotBlank() } ?: roomName,
+                        isDm = snapshot.profile.isDm,
+                        canMentionRoom = snapshot.canMentionRoom,
+                        memberCount = snapshot.profile.memberCount,
+                        identityKnown = true,
+                        voiceCallAction = actionState.voiceCall.toUi(),
+                        videoCallAction = actionState.videoCall.toUi(),
+                        sendMessageAction = actionState.sendMessage.toUi(),
+                        sendReactionAction = actionState.sendReaction.toUi(),
+                        editNameAction = actionState.editName.toUi(),
+                        editTopicAction = actionState.editTopic.toUi(),
+                        inviteAction = actionState.invite.toUi(),
+                        manageSettingsAction = actionState.manageSettings.toUi(),
+                        redactOthersAction = actionState.redactOthers.toUi(),
+                        pinAction = actionState.pin.toUi(),
+                    )
+                }
+                remoteCallActiveForRoom = snapshot.callState.hasActiveCall
+                remoteCallIsAudioForRoom = snapshot.callState.callIsAudio
+                remoteCallParticipants = snapshot.callState.activeParticipants
+                recomputeActiveCall()
+                onPinnedEventsChanged(snapshot.pinnedEventIds)
             }
         }
     }

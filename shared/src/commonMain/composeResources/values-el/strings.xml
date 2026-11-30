@@ -1547,4 +1547,20 @@
     <string name="updated">Ενημερώθηκε</string>
     <string name="show_more">Εμφάνιση περισσότερων</string>
     <string name="everyone">Όλοι</string>
+    <string name="send_later">Αποστολή αργότερα</string>
+    <string name="send_now">Αποστολή τώρα</string>
+    <string name="delete_without_sending">Διαγραφή χωρίς αποστολή</string>
+    <string name="reschedule">Επαναπρογραμματισμός</string>
+    <string name="schedule_message">Προγραμματισμός μηνύματος</string>
+    <string name="send_later_in_an_hour">Σε μία ώρα</string>
+    <string name="send_later_in_two_hours">Σε δύο ώρες</string>
+    <string name="send_later_this_evening">Απόψε</string>
+    <string name="send_later_tomorrow">Αύριο</string>
+    <string name="send_later_tomorrow_morning">Αύριο το πρωί</string>
+    <string name="send_later_next_weekend">Το επόμενο Σαββατοκύριακο</string>
+    <string name="send_later_next_week">Την επόμενη εβδομάδα</string>
+    <string name="send_later_pick_date_and_time">Επιλογή ημερομηνίας και ώρας</string>
+    <string name="send_later_cancel_on_new_message">Ακύρωση με νέο μήνυμα</string>
+    <string name="send_later_cancel_on_reply">Ακύρωση με απάντηση</string>
+    <string name="send_later_empty">Δεν υπάρχουν προγραμματισμένα μηνύματα. Χρησιμοποιήστε το ρολόι στο πεδίο σύνταξης για αποστολή αργότερα.</string>
 </resources>

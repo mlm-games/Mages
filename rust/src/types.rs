@@ -1414,6 +1414,7 @@ pub struct RoomInfoSnapshot {
     pub join_rule: Option<RoomJoinRule>,
     pub history_visibility: Option<RoomHistoryVisibility>,
     pub pinned_event_ids: Option<Vec<String>>,
+    pub can_mention_room: Option<bool>,
 }
 
 #[export(callback_interface)]

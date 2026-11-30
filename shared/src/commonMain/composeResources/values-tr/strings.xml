@@ -1547,4 +1547,20 @@
     <string name="updated">Güncellendi</string>
     <string name="show_more">Daha fazla göster</string>
     <string name="everyone">Herkese</string>
+    <string name="send_later">Daha sonra gönder</string>
+    <string name="send_now">Şimdi gönder</string>
+    <string name="delete_without_sending">Göndermeden sil</string>
+    <string name="reschedule">Yeniden zamanla</string>
+    <string name="schedule_message">Mesajı zamanla</string>
+    <string name="send_later_in_an_hour">Bir saat sonra</string>
+    <string name="send_later_in_two_hours">İki saat sonra</string>
+    <string name="send_later_this_evening">Bu akşam</string>
+    <string name="send_later_tomorrow">Yarın</string>
+    <string name="send_later_tomorrow_morning">Yarın sabah</string>
+    <string name="send_later_next_weekend">Gelecek hafta sonu</string>
+    <string name="send_later_next_week">Gelecek hafta</string>
+    <string name="send_later_pick_date_and_time">Tarih ve saat seç</string>
+    <string name="send_later_cancel_on_new_message">Yeni mesajda iptal et</string>
+    <string name="send_later_cancel_on_reply">Yanıtta iptal et</string>
+    <string name="send_later_empty">Zamanlanmış mesaj yok. Daha sonra göndermek için yazma çubuğundaki saati kullanın.</string>
 </resources>

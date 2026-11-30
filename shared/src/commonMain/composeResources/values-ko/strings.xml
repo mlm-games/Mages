@@ -1546,4 +1546,20 @@
     <string name="updated">업데이트됨</string>
     <string name="show_more">더 보기</string>
     <string name="everyone">모두</string>
+    <string name="send_later">나중에 보내기</string>
+    <string name="send_now">지금 보내기</string>
+    <string name="delete_without_sending">전송하지 않고 삭제</string>
+    <string name="reschedule">다시 예약</string>
+    <string name="schedule_message">메시지 예약</string>
+    <string name="send_later_in_an_hour">1시간 후</string>
+    <string name="send_later_in_two_hours">2시간 후</string>
+    <string name="send_later_this_evening">오늘 저녁</string>
+    <string name="send_later_tomorrow">내일</string>
+    <string name="send_later_tomorrow_morning">내일 아침</string>
+    <string name="send_later_next_weekend">다음 주말</string>
+    <string name="send_later_next_week">다음 주</string>
+    <string name="send_later_pick_date_and_time">날짜와 시간 선택</string>
+    <string name="send_later_cancel_on_new_message">새 메시지가 오면 취소</string>
+    <string name="send_later_cancel_on_reply">답장하면 취소</string>
+    <string name="send_later_empty">예약된 메시지가 없습니다. 입력창의 시계를 사용해 나중에 보내세요.</string>
 </resources>

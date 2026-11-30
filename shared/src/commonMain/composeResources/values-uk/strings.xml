@@ -1549,4 +1549,20 @@
     <string name="updated">Оновлено</string>
     <string name="show_more">Показати більше</string>
     <string name="everyone">Усі</string>
+    <string name="send_later">Надіслати пізніше</string>
+    <string name="send_now">Надіслати зараз</string>
+    <string name="delete_without_sending">Видалити без надсилання</string>
+    <string name="reschedule">Перепланувати</string>
+    <string name="schedule_message">Запланувати повідомлення</string>
+    <string name="send_later_in_an_hour">Через годину</string>
+    <string name="send_later_in_two_hours">Через дві години</string>
+    <string name="send_later_this_evening">Сьогодні ввечері</string>
+    <string name="send_later_tomorrow">Завтра</string>
+    <string name="send_later_tomorrow_morning">Завтра вранці</string>
+    <string name="send_later_next_weekend">Наступні вихідні</string>
+    <string name="send_later_next_week">Наступного тижня</string>
+    <string name="send_later_pick_date_and_time">Виберіть дату й час</string>
+    <string name="send_later_cancel_on_new_message">Скасувати при новому повідомленні</string>
+    <string name="send_later_cancel_on_reply">Скасовується при відповіді</string>
+    <string name="send_later_empty">Немає запланованих повідомлень. Використовуйте годинник у полі вводу, щоб надіслати пізніше.</string>
 </resources>

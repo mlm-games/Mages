@@ -1547,4 +1547,20 @@
     <string name="updated">Uppdaterad</string>
     <string name="show_more">Visa mer</string>
     <string name="everyone">Alla</string>
+    <string name="send_later">Skicka senare</string>
+    <string name="send_now">Skicka nu</string>
+    <string name="delete_without_sending">Ta bort utan att skicka</string>
+    <string name="reschedule">Boka om</string>
+    <string name="schedule_message">Planera meddelande</string>
+    <string name="send_later_in_an_hour">Om en timme</string>
+    <string name="send_later_in_two_hours">Om två timmar</string>
+    <string name="send_later_this_evening">I kväll</string>
+    <string name="send_later_tomorrow">Imorgon</string>
+    <string name="send_later_tomorrow_morning">Imorgon bitti</string>
+    <string name="send_later_next_weekend">Nästa helg</string>
+    <string name="send_later_next_week">Nästa vecka</string>
+    <string name="send_later_pick_date_and_time">Välj datum och tid</string>
+    <string name="send_later_cancel_on_new_message">Avbryt vid nytt meddelande</string>
+    <string name="send_later_cancel_on_reply">Avbryts vid svar</string>
+    <string name="send_later_empty">Inga planerade meddelanden. Använd klockan i textfältet för att skicka senare.</string>
 </resources>

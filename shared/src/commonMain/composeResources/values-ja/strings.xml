@@ -1546,4 +1546,20 @@
     <string name="updated">更新しました</string>
     <string name="show_more">もっと見る</string>
     <string name="everyone">全員</string>
+    <string name="send_later">後で送信</string>
+    <string name="send_now">今すぐ送信</string>
+    <string name="delete_without_sending">送信せずに削除</string>
+    <string name="reschedule">再スケジュール</string>
+    <string name="schedule_message">メッセージを予約</string>
+    <string name="send_later_in_an_hour">1時間後</string>
+    <string name="send_later_in_two_hours">2時間後</string>
+    <string name="send_later_this_evening">今夜</string>
+    <string name="send_later_tomorrow">明日</string>
+    <string name="send_later_tomorrow_morning">明日の朝</string>
+    <string name="send_later_next_weekend">来週末</string>
+    <string name="send_later_next_week">来週</string>
+    <string name="send_later_pick_date_and_time">日時を選択</string>
+    <string name="send_later_cancel_on_new_message">新しいメッセージでキャンセル</string>
+    <string name="send_later_cancel_on_reply">返信でキャンセル</string>
+    <string name="send_later_empty">予約済みのメッセージはありません。入力欄の時計を使って後で送信できます。</string>
 </resources>

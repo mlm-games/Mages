@@ -1547,4 +1547,20 @@
     <string name="updated">Atualizado</string>
     <string name="show_more">Mostrar mais</string>
     <string name="everyone">Todos</string>
+    <string name="send_later">Enviar depois</string>
+    <string name="send_now">Enviar agora</string>
+    <string name="delete_without_sending">Excluir sem enviar</string>
+    <string name="reschedule">Reagendar</string>
+    <string name="schedule_message">Agendar mensagem</string>
+    <string name="send_later_in_an_hour">Em uma hora</string>
+    <string name="send_later_in_two_hours">Em duas horas</string>
+    <string name="send_later_this_evening">Esta noite</string>
+    <string name="send_later_tomorrow">Amanhã</string>
+    <string name="send_later_tomorrow_morning">Amanhã de manhã</string>
+    <string name="send_later_next_weekend">Próximo fim de semana</string>
+    <string name="send_later_next_week">Próxima semana</string>
+    <string name="send_later_pick_date_and_time">Escolher data e hora</string>
+    <string name="send_later_cancel_on_new_message">Cancelar com nova mensagem</string>
+    <string name="send_later_cancel_on_reply">Cancelar ao responder</string>
+    <string name="send_later_empty">Nenhuma mensagem agendada. Use o relógio na caixa de texto para enviar depois.</string>
 </resources>

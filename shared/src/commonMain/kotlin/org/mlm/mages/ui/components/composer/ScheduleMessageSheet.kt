@@ -10,6 +10,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -37,6 +38,8 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import mages.shared.generated.resources.*
+import mages.shared.generated.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.mlm.mages.ui.theme.Spacing
 
@@ -78,25 +81,25 @@ fun ScheduleMessageSheet(
             Text(stringResource(Res.string.schedule_message), style = MaterialTheme.typography.titleMedium)
             LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
                 item {
-                    ScheduleOption("+1", stringResource(Res.string.send_later_in_an_hour), timeOf(inOneHour)) {
+                    ScheduleOption(Res.drawable.ic_schedule, stringResource(Res.string.send_later_in_an_hour), timeOf(inOneHour)) {
                         onSchedule(inOneHour, cancelOnReply)
                     }
-                    ScheduleOption("+2", stringResource(Res.string.send_later_in_two_hours), timeOf(inTwoHours)) {
+                    ScheduleOption(Res.drawable.ic_history, stringResource(Res.string.send_later_in_two_hours), timeOf(inTwoHours)) {
                         onSchedule(inTwoHours, cancelOnReply)
                     }
-                    ScheduleOption("☾", stringResource(Res.string.send_later_this_evening), timeOf(thisEvening)) {
+                    ScheduleOption(Res.drawable.ic_bedtime, stringResource(Res.string.send_later_this_evening), timeOf(thisEvening)) {
                         onSchedule(thisEvening, cancelOnReply)
                     }
-                    ScheduleOption("☀", stringResource(Res.string.send_later_tomorrow), timeOf(tomorrow)) {
+                    ScheduleOption(Res.drawable.ic_sunny, stringResource(Res.string.send_later_tomorrow), timeOf(tomorrow)) {
                         onSchedule(tomorrow, cancelOnReply)
                     }
-                    ScheduleOption("▣", stringResource(Res.string.send_later_next_weekend), timeOf(nextWeekend)) {
+                    ScheduleOption(Res.drawable.ic_calendar_month, stringResource(Res.string.send_later_next_weekend), timeOf(nextWeekend)) {
                         onSchedule(nextWeekend, cancelOnReply)
                     }
-                    ScheduleOption("▦", stringResource(Res.string.send_later_next_week), timeOf(nextWeek)) {
+                    ScheduleOption(Res.drawable.ic_date_range, stringResource(Res.string.send_later_next_week), timeOf(nextWeek)) {
                         onSchedule(nextWeek, cancelOnReply)
                     }
-                    ScheduleOption("▦", stringResource(Res.string.send_later_pick_date_and_time), null) {
+                    ScheduleOption(Res.drawable.ic_event, stringResource(Res.string.send_later_pick_date_and_time), null) {
                         pickDate = true
                     }
                 }
@@ -106,7 +109,7 @@ fun ScheduleMessageSheet(
                 modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("✉", style = MaterialTheme.typography.titleMedium)
+                Icon(painterResource(Res.drawable.ic_mail), contentDescription = null)
                 Text(
                     stringResource(Res.string.send_later_cancel_on_new_message),
                     modifier = Modifier.weight(1f).padding(horizontal = Spacing.sm),
@@ -158,11 +161,11 @@ fun ScheduleMessageSheet(
 }
 
 @Composable
-private fun ScheduleOption(icon: String, label: String, time: String?, onClick: () -> Unit) {
+private fun ScheduleOption(icon: DrawableResource, label: String, time: String?, onClick: () -> Unit) {
     ListItem(
         headlineContent = { Text(label) },
         supportingContent = time?.let { { Text(it, style = MaterialTheme.typography.bodySmall) } },
-        leadingContent = { Text(icon, style = MaterialTheme.typography.titleMedium) },
+        leadingContent = { Icon(painterResource(icon), contentDescription = null) },
         modifier = Modifier.clickable(onClick = onClick),
     )
 }

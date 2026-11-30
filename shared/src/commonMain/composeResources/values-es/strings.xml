@@ -1663,4 +1663,20 @@
     <string name="updated">Actualizado</string>
     <string name="show_more">Mostrar más</string>
     <string name="everyone">Todos</string>
+    <string name="send_later">Enviar más tarde</string>
+    <string name="send_now">Enviar ahora</string>
+    <string name="delete_without_sending">Eliminar sin enviar</string>
+    <string name="reschedule">Reprogramar</string>
+    <string name="schedule_message">Programar mensaje</string>
+    <string name="send_later_in_an_hour">En una hora</string>
+    <string name="send_later_in_two_hours">En dos horas</string>
+    <string name="send_later_this_evening">Esta tarde</string>
+    <string name="send_later_tomorrow">Mañana</string>
+    <string name="send_later_tomorrow_morning">Mañana por la mañana</string>
+    <string name="send_later_next_weekend">El próximo fin de semana</string>
+    <string name="send_later_next_week">La próxima semana</string>
+    <string name="send_later_pick_date_and_time">Elegir fecha y hora</string>
+    <string name="send_later_cancel_on_new_message">Cancelar con un mensaje nuevo</string>
+    <string name="send_later_cancel_on_reply">Cancelar al responder</string>
+    <string name="send_later_empty">No hay mensajes programados. Usa el reloj en el redactor para enviar uno más tarde.</string>
 </resources>

@@ -1547,4 +1547,20 @@
     <string name="updated">Diperbarui</string>
     <string name="show_more">Tampilkan selengkapnya</string>
     <string name="everyone">Semua</string>
+    <string name="send_later">Kirim nanti</string>
+    <string name="send_now">Kirim sekarang</string>
+    <string name="delete_without_sending">Hapus tanpa mengirim</string>
+    <string name="reschedule">Jadwalkan ulang</string>
+    <string name="schedule_message">Jadwalkan pesan</string>
+    <string name="send_later_in_an_hour">Satu jam lagi</string>
+    <string name="send_later_in_two_hours">Dua jam lagi</string>
+    <string name="send_later_this_evening">Hari ini sore</string>
+    <string name="send_later_tomorrow">Besok</string>
+    <string name="send_later_tomorrow_morning">Besok pagi</string>
+    <string name="send_later_next_weekend">Akhir pekan depan</string>
+    <string name="send_later_next_week">Minggu depan</string>
+    <string name="send_later_pick_date_and_time">Pilih tanggal dan waktu</string>
+    <string name="send_later_cancel_on_new_message">Batalkan saat pesan baru</string>
+    <string name="send_later_cancel_on_reply">Batalkan saat ada balasan</string>
+    <string name="send_later_empty">Tidak ada pesan terjadwal. Gunakan jam di kolom penulisan untuk mengirim nanti.</string>
 </resources>

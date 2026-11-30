@@ -32,5 +32,13 @@ internal fun composerReplacements(source: String): List<Pair<IntRange, String>> 
         if (shortcode.isNotBlank()) found += Pair(match.range, ":$shortcode:")
     }
 
-    return found.sortedBy { it.first.first }
+    var nextStart = 0
+    return found.sortedBy { it.first.first }.filter { (range, _) ->
+        if (range.isEmpty() || range.first < nextStart || range.last >= source.length) {
+            false
+        } else {
+            nextStart = range.last + 1
+            true
+        }
+    }
 }

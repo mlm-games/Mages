@@ -1551,4 +1551,20 @@
     <string name="updated">تم التحديث</string>
     <string name="show_more">عرض المزيد</string>
     <string name="everyone">الجميع</string>
+    <string name="send_later">إرسال لاحقًا</string>
+    <string name="send_now">إرسال الآن</string>
+    <string name="delete_without_sending">حذف بدون إرسال</string>
+    <string name="reschedule">إعادة جدولة</string>
+    <string name="schedule_message">جدولة الرسالة</string>
+    <string name="send_later_in_an_hour">بعد ساعة</string>
+    <string name="send_later_in_two_hours">بعد ساعتين</string>
+    <string name="send_later_this_evening">هذا المساء</string>
+    <string name="send_later_tomorrow">غدًا</string>
+    <string name="send_later_tomorrow_morning">صباح الغد</string>
+    <string name="send_later_next_weekend">نهاية الأسبوع القادم</string>
+    <string name="send_later_next_week">الأسبوع القادم</string>
+    <string name="send_later_pick_date_and_time">اختر التاريخ والوقت</string>
+    <string name="send_later_cancel_on_new_message">إلغاء عند رسالة جديدة</string>
+    <string name="send_later_cancel_on_reply">يُلغى عند الرد</string>
+    <string name="send_later_empty">لا توجد رسائل مجدولة. استخدم الساعة في شريط الكتابة لإرسال رسالة لاحقًا.</string>
 </resources>

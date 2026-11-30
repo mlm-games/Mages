@@ -1546,4 +1546,20 @@
     <string name="updated">已更新</string>
     <string name="show_more">显示更多</string>
     <string name="everyone">所有人</string>
+    <string name="send_later">稍后发送</string>
+    <string name="send_now">立即发送</string>
+    <string name="delete_without_sending">删除但不发送</string>
+    <string name="reschedule">重新安排</string>
+    <string name="schedule_message">定时发送消息</string>
+    <string name="send_later_in_an_hour">一小时后</string>
+    <string name="send_later_in_two_hours">两小时后</string>
+    <string name="send_later_this_evening">今晚</string>
+    <string name="send_later_tomorrow">明天</string>
+    <string name="send_later_tomorrow_morning">明天早上</string>
+    <string name="send_later_next_weekend">下周末</string>
+    <string name="send_later_next_week">下周</string>
+    <string name="send_later_pick_date_and_time">选择日期和时间</string>
+    <string name="send_later_cancel_on_new_message">有新消息时取消</string>
+    <string name="send_later_cancel_on_reply">有回复时取消</string>
+    <string name="send_later_empty">没有已定时的消息。使用输入栏中的时钟即可稍后发送。</string>
 </resources>

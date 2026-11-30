@@ -1547,4 +1547,20 @@
     <string name="updated">Aggiornato</string>
     <string name="show_more">Mostra altro</string>
     <string name="everyone">Tutti</string>
+    <string name="send_later">Invia più tardi</string>
+    <string name="send_now">Invia ora</string>
+    <string name="delete_without_sending">Elimina senza inviare</string>
+    <string name="reschedule">Ripianifica</string>
+    <string name="schedule_message">Pianifica messaggio</string>
+    <string name="send_later_in_an_hour">Tra un'ora</string>
+    <string name="send_later_in_two_hours">Tra due ore</string>
+    <string name="send_later_this_evening">Stasera</string>
+    <string name="send_later_tomorrow">Domani</string>
+    <string name="send_later_tomorrow_morning">Domani mattina</string>
+    <string name="send_later_next_weekend">Il prossimo weekend</string>
+    <string name="send_later_next_week">La prossima settimana</string>
+    <string name="send_later_pick_date_and_time">Scegli data e ora</string>
+    <string name="send_later_cancel_on_new_message">Annulla con un nuovo messaggio</string>
+    <string name="send_later_cancel_on_reply">Annulla alla risposta</string>
+    <string name="send_later_empty">Nessun messaggio pianificato. Usa l'orologio nella barra di scrittura per inviare più tardi.</string>
 </resources>

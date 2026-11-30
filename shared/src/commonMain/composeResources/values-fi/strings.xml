@@ -1547,4 +1547,20 @@
     <string name="updated">Päivitetty</string>
     <string name="show_more">Näytä lisää</string>
     <string name="everyone">Kaikki</string>
+    <string name="send_later">Lähetä myöhemmin</string>
+    <string name="send_now">Lähetä nyt</string>
+    <string name="delete_without_sending">Poista lähettämättä</string>
+    <string name="reschedule">Ajasta uudelleen</string>
+    <string name="schedule_message">Ajasta viesti</string>
+    <string name="send_later_in_an_hour">Tunnin kuluttua</string>
+    <string name="send_later_in_two_hours">Kahden tunnin kuluttua</string>
+    <string name="send_later_this_evening">Tänä iltana</string>
+    <string name="send_later_tomorrow">Huomenna</string>
+    <string name="send_later_tomorrow_morning">Huomenna aamulla</string>
+    <string name="send_later_next_weekend">Ensiviikonloppuna</string>
+    <string name="send_later_next_week">Ensi viikolla</string>
+    <string name="send_later_pick_date_and_time">Valitse päivämäärä ja aika</string>
+    <string name="send_later_cancel_on_new_message">Peruuta uudella viestillä</string>
+    <string name="send_later_cancel_on_reply">Peruuta vastaukseen</string>
+    <string name="send_later_empty">Ei ajastettuja viestejä. Käytä kirjoituskentän kelloa lähettääksesi viestin myöhemmin.</string>
 </resources>

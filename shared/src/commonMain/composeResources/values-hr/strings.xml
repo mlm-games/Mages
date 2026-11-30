@@ -1548,4 +1548,20 @@
     <string name="updated">Ažurirano</string>
     <string name="show_more">Prikaži više</string>
     <string name="everyone">Svi</string>
+    <string name="send_later">Pošalji kasnije</string>
+    <string name="send_now">Pošalji odmah</string>
+    <string name="delete_without_sending">Izbriši bez slanja</string>
+    <string name="reschedule">Ponovno zakazati</string>
+    <string name="schedule_message">Zakazati poruku</string>
+    <string name="send_later_in_an_hour">Za sat vremena</string>
+    <string name="send_later_in_two_hours">Za dva sata</string>
+    <string name="send_later_this_evening">Večeras</string>
+    <string name="send_later_tomorrow">Sutra</string>
+    <string name="send_later_tomorrow_morning">Sutra ujutro</string>
+    <string name="send_later_next_weekend">Sljedeći vikend</string>
+    <string name="send_later_next_week">Sljedeći tjedan</string>
+    <string name="send_later_pick_date_and_time">Odaberi datum i vrijeme</string>
+    <string name="send_later_cancel_on_new_message">Otkazi pri novoj poruci</string>
+    <string name="send_later_cancel_on_reply">Otkazi pri odgovoru</string>
+    <string name="send_later_empty">Nema zakazanih poruka. Koristi sat u traci za pisanje za slanje kasnije.</string>
 </resources>

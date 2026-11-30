@@ -1547,4 +1547,20 @@
     <string name="updated">Bijgewerkt</string>
     <string name="show_more">Meer weergeven</string>
     <string name="everyone">Iedereen</string>
+    <string name="send_later">Later verzenden</string>
+    <string name="send_now">Nu verzenden</string>
+    <string name="delete_without_sending">Verwijderen zonder verzenden</string>
+    <string name="reschedule">Opnieuw plannen</string>
+    <string name="schedule_message">Bericht plannen</string>
+    <string name="send_later_in_an_hour">Over een uur</string>
+    <string name="send_later_in_two_hours">Over twee uur</string>
+    <string name="send_later_this_evening">Vanavond</string>
+    <string name="send_later_tomorrow">Morgen</string>
+    <string name="send_later_tomorrow_morning">Morgenochtend</string>
+    <string name="send_later_next_weekend">Volgend weekend</string>
+    <string name="send_later_next_week">Volgende week</string>
+    <string name="send_later_pick_date_and_time">Datum en tijd kiezen</string>
+    <string name="send_later_cancel_on_new_message">Annuleren bij nieuw bericht</string>
+    <string name="send_later_cancel_on_reply">Annuleren bij antwoord</string>
+    <string name="send_later_empty">Geen geplande berichten. Gebruik de klok in de invoerbalk om een bericht later te verzenden.</string>
 </resources>
