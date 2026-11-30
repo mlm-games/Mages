@@ -1890,10 +1890,7 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
             .awaitStringResult()
 
     override suspend fun updateDelayedEvent(delayId: String, action: String): Result<Unit> =
-        unitResult(
-            requireClient().updateDelayedEvent(delayId, action).awaitPlainBool(),
-            "update delayed event",
-        )
+        requireClient().updateDelayedEvent(delayId, action).awaitUnitResult()
 
     override suspend fun roomPowerLevels(roomId: String): RoomPowerLevels? =
         requireClient().roomPowerLevels(roomId).awaitValue("roomPowerLevels")
