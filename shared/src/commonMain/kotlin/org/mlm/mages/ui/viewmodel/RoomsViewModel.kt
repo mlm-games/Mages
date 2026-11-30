@@ -112,6 +112,17 @@ class RoomsViewModel(
                 }
             }
         }
+
+        launch {
+            service.syncStatus.collect { status ->
+                val syncing = when (status?.phase) {
+                    MatrixPort.SyncPhase.Running, MatrixPort.SyncPhase.BackingOff -> true
+                    else -> false
+                }
+                val banner = if (syncing && !initialized) getString(Res.string.initial_sync_progress) else null
+                updateState { copy(syncBanner = banner) }
+            }
+        }
     }
 
     private fun resetObservers() {
@@ -605,7 +616,7 @@ class RoomsViewModel(
                         initialized = true
 
                         if (items.isEmpty() && currentState.allItems.isNotEmpty() && currentState.offlineBanner != null) {
-                            updateState { copy(isLoading = false) }
+                            updateState { copy(isLoading = false, syncBanner = null) }
                             return
                         }
 
@@ -622,7 +633,8 @@ class RoomsViewModel(
                                 favourites = items.filter { e -> e.isFavourite }.map { e -> e.roomId }.toSet(),
                                 lowPriority = items.filter { e -> e.isLowPriority }.map { e -> e.roomId }.toSet(),
                                 allItems = uiItems,
-                                isLoading = false
+                                isLoading = false,
+                                syncBanner = null
                             )
                         }
                         recomputeGroupedRooms()

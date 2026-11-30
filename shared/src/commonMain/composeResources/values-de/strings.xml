@@ -1563,4 +1563,5 @@
     <string name="send_later_cancel_on_new_message">Bei neuer Nachricht abbrechen</string>
     <string name="send_later_cancel_on_reply">Bei Antwort abbrechen</string>
     <string name="send_later_empty">Keine geplanten Nachrichten. Nutzen Sie die Uhr in der Texteingabe, um eine Nachricht später zu senden.</string>
+    <string name="initial_sync_progress">Daten werden synchronisiert…</string>
 </resources>

@@ -1563,4 +1563,5 @@
     <string name="send_later_cancel_on_new_message">لغو با پیام جدید</string>
     <string name="send_later_cancel_on_reply">با پاسخ لغو می‌شود</string>
     <string name="send_later_empty">هیچ پیام زمان بندی شده‌ای وجود ندارد. برای ارسال بعدی از ساعت در نوار نوشتن استفاده کنید.</string>
+    <string name="initial_sync_progress">در حال همگام سازی داده های شما…</string>
 </resources>

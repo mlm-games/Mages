@@ -1562,4 +1562,5 @@
     <string name="send_later_cancel_on_new_message">新しいメッセージでキャンセル</string>
     <string name="send_later_cancel_on_reply">返信でキャンセル</string>
     <string name="send_later_empty">予約済みのメッセージはありません。入力欄の時計を使って後で送信できます。</string>
+    <string name="initial_sync_progress">データを同期しています…</string>
 </resources>

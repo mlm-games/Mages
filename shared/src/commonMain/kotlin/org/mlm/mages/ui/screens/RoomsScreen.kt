@@ -180,7 +180,7 @@ fun RoomsScreen(
         if (state.offlineBanner == null) {
             StatusBanner(message = state.syncBanner, type = BannerType.LOADING)
         }
-        AnimatedVisibility(visible = state.isLoading && state.allItems.isNotEmpty()) {
+        AnimatedVisibility(visible = state.isLoading || state.syncBanner != null) {
             LinearWavyProgressIndicator(
                 modifier = Modifier
                     .fillMaxWidth()
