@@ -97,7 +97,7 @@ fun MessageComposer(
     val fieldState = remember { TextFieldState() }
     var reportedText by remember { mutableStateOf(value) }
     val allowSendLater = onSendLater != null && canOpenSendLater != null &&
-        editing == null && !isConfirmingEdit && !isInThread && attachments.isEmpty()
+        editing == null && !isConfirmingEdit && !isInThread
 
     fun currentFieldValue(): TextFieldValue =
         TextFieldValue(fieldState.text.toString(), fieldState.selection)

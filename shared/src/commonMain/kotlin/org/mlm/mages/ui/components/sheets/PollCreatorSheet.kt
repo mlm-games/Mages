@@ -16,18 +16,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import mages.shared.generated.resources.*
+import org.mlm.mages.ui.components.composer.ScheduleMessageSheet
 import org.mlm.mages.ui.theme.Spacing
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun PollCreatorSheet(
     onCreatePoll: (question: String, answers: List<String>, maxSelections: Int) -> Unit,
+    onSchedulePoll: ((question: String, answers: List<String>, maxSelections: Int, delayMs: Long, cancelOnReply: Boolean) -> Unit)? = null,
     onDismiss: () -> Unit,
     isEditing: Boolean = false,
     initialQuestion: String = "",
     initialAnswers: List<String> = emptyList(),
     initialMaxSelections: Int = 1,
 ) {
+    var scheduleExpanded by remember { mutableStateOf(false) }
     var question by remember(isEditing, initialQuestion) { mutableStateOf(initialQuestion) }
     var answers by remember(isEditing, initialAnswers) {
         mutableStateOf(if (initialAnswers.size >= 2) initialAnswers else listOf("", ""))
@@ -160,6 +163,15 @@ fun PollCreatorSheet(
                     Text(stringResource(Res.string.cancel))
                 }
                 Spacer(Modifier.width(Spacing.sm))
+                if (onSchedulePoll != null && !isEditing) {
+                    TextButton(
+                        onClick = { scheduleExpanded = true },
+                        enabled = isValid,
+                    ) {
+                        Text(stringResource(Res.string.send_later))
+                    }
+                    Spacer(Modifier.width(Spacing.sm))
+                }
                 Button(
                     onClick = {
                         val validAnswers = answers.filter { it.isNotBlank() }
@@ -179,5 +191,24 @@ fun PollCreatorSheet(
                 }
             }
         }
+    }
+    if (scheduleExpanded && onSchedulePoll != null) {
+        ScheduleMessageSheet(
+            onSchedule = { delayMs, cancelOnReply ->
+                scheduleExpanded = false
+                val validAnswers = answers.filter { it.isNotBlank() }
+                if (question.isNotBlank() && validAnswers.size >= 2) {
+                    onSchedulePoll(
+                        question.trim(),
+                        validAnswers.map { it.trim() },
+                        if (allowMultipleAnswers) validAnswers.size else 1,
+                        delayMs,
+                        cancelOnReply,
+                    )
+                    onDismiss()
+                }
+            },
+            onDismiss = { scheduleExpanded = false },
+        )
     }
 }

@@ -1563,4 +1563,5 @@
     <string name="send_later_cancel_on_reply">답장하면 취소</string>
     <string name="send_later_empty">예약된 메시지가 없습니다. 입력창의 시계를 사용해 나중에 보내세요.</string>
     <string name="send_later_unsupported">이 홈 서버는 메시지 예약 전송을 지원하지 않습니다.</string>
+    <string name="schedule_one_attachment">첨부 파일은 한 번에 하나씩 예약하세요.</string>
 </resources>

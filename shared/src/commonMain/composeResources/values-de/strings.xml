@@ -1564,4 +1564,5 @@
     <string name="send_later_cancel_on_reply">Bei Antwort abbrechen</string>
     <string name="send_later_empty">Keine geplanten Nachrichten. Nutzen Sie die Uhr in der Texteingabe, um eine Nachricht später zu senden.</string>
     <string name="send_later_unsupported">Dieser Homeserver unterstützt keine geplanten Nachrichten.</string>
+    <string name="schedule_one_attachment">Jeweils nur einen Anhang planen.</string>
 </resources>

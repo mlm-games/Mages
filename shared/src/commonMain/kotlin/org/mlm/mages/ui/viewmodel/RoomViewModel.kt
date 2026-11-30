@@ -823,7 +823,18 @@ class RoomViewModel(
         }
     }
 
-    private suspend fun rememberScheduled(delayId: String, body: String, delayMs: Long, cancelOnReply: Boolean) {
+    private suspend fun rememberScheduled(
+        delayId: String,
+        body: String,
+        delayMs: Long,
+        cancelOnReply: Boolean,
+        kind: String = "text",
+        formattedBody: String? = null,
+        attachmentJson: String? = null,
+        pollQuestion: String? = null,
+        pollAnswers: List<String> = emptyList(),
+        pollMaxSelections: Int = 1,
+    ) {
         val json = kotlinx.serialization.json.Json
         settingsRepo.update { settings ->
             val existing = runCatching {
@@ -837,9 +848,39 @@ class RoomViewModel(
                 sendAtMs = now + delayMs,
                 createdAtMs = now,
                 cancelOnReply = cancelOnReply,
+                kind = kind,
+                formattedBody = formattedBody,
+                attachmentJson = attachmentJson,
+                pollQuestion = pollQuestion,
+                pollAnswers = pollAnswers,
+                pollMaxSelections = pollMaxSelections,
             )
             settings.copy(scheduledMessagesJson = json.encodeToString(existing + entry))
         }
+    }
+
+    private suspend fun scheduleEntry(
+        entry: ScheduledMessage,
+        delayMs: Long,
+        body: String = entry.body,
+    ): Result<String> = when (entry.kind) {
+        "attachment" -> {
+            val json = kotlinx.serialization.json.Json
+            val attachment = json.decodeFromString<AttachmentInfo>(
+                entry.attachmentJson ?: return Result.failure(IllegalStateException("missing attachment"))
+            )
+            service.port.sendDelayedAttachment(
+                entry.roomId, attachment, body.takeIf { it.isNotBlank() }, entry.formattedBody, delayMs
+            )
+        }
+        "poll" -> service.port.sendDelayedPoll(
+            entry.roomId,
+            entry.pollQuestion.orEmpty(),
+            entry.pollAnswers,
+            entry.pollMaxSelections,
+            delayMs,
+        )
+        else -> service.port.sendDelayed(entry.roomId, body, delayMs)
     }
 
     private suspend fun forgetScheduled(delayId: String) {
@@ -897,9 +938,20 @@ class RoomViewModel(
     fun rescheduleScheduled(entry: ScheduledMessage, delayMs: Long, cancelOnReply: Boolean) {
         launch {
             if (!service.port.updateDelayedEvent(entry.delayId, "cancel").isSuccess) return@launch
-            service.port.sendDelayed(entry.roomId, entry.body, delayMs).onSuccess { delayId ->
+            scheduleEntry(entry, delayMs).onSuccess { delayId ->
                 forgetScheduled(entry.delayId)
-                rememberScheduled(delayId, entry.body, delayMs, cancelOnReply)
+                rememberScheduled(
+                    delayId = delayId,
+                    body = entry.body,
+                    delayMs = delayMs,
+                    cancelOnReply = cancelOnReply,
+                    kind = entry.kind,
+                    formattedBody = entry.formattedBody,
+                    attachmentJson = entry.attachmentJson,
+                    pollQuestion = entry.pollQuestion,
+                    pollAnswers = entry.pollAnswers,
+                    pollMaxSelections = entry.pollMaxSelections,
+                )
             }
         }
     }
@@ -918,17 +970,69 @@ class RoomViewModel(
     fun sendDelayed(delayMs: Long, cancelOnReply: Boolean = true) {
         val s = currentState
         val text = s.input.trim()
-        if (text.isBlank() || s.attachments.isNotEmpty()) return
-        updateState { copy(input = "") }
+        val attachment = s.attachments.firstOrNull()
+        if (text.isBlank() && attachment == null) return
+        if (s.attachments.size > 1) {
+            launch { _events.send(Event.ShowError(getString(Res.string.schedule_one_attachment))) }
+            return
+        }
+        updateState { copy(input = "", attachments = emptyList()) }
         draftJob?.cancel()
         launch {
             saveDraft(s.roomId, "")
-            service.port.sendDelayed(s.roomId, text, delayMs).onSuccess { delayId ->
-                rememberScheduled(delayId, text, delayMs, cancelOnReply)
+            val outgoing = text.takeIf { it.isNotBlank() }?.toOutgoingText()
+            val result = if (attachment != null) {
+                service.port.uploadAttachmentForDelayed(
+                    attachment.path,
+                    attachment.mimeType,
+                    attachment.fileName,
+                ).mapCatching { json ->
+                    val info = kotlinx.serialization.json.Json.decodeFromString<AttachmentInfo>(json)
+                    service.port.sendDelayedAttachment(
+                        s.roomId, info, outgoing?.body, outgoing?.formattedBody, delayMs
+                    ).getOrThrow()
+                }
+            } else {
+                service.port.sendDelayed(s.roomId, outgoing?.body.orEmpty(), delayMs)
+            }
+            result.onSuccess { delayId ->
+                rememberScheduled(
+                    delayId = delayId,
+                    body = outgoing?.body ?: attachment?.fileName.orEmpty(),
+                    delayMs = delayMs,
+                    cancelOnReply = cancelOnReply,
+                    kind = if (attachment != null) "attachment" else "text",
+                    formattedBody = outgoing?.formattedBody,
+                )
                 _events.send(Event.ShowSuccess("Scheduled message: $delayId (cancel with /latercancel $delayId)"))
             }.onFailure { error ->
-                updateState { copy(input = text) }
+                updateState { copy(input = text, attachments = s.attachments) }
                 saveDraft(s.roomId, text)
+                _events.send(Event.ShowError(error.message ?: getString(Res.string.send_failed)))
+            }
+        }
+    }
+
+    fun schedulePoll(question: String, answers: List<String>, maxSelections: Int, delayMs: Long, cancelOnReply: Boolean = true) {
+        val q = question.trim()
+        val opts = answers.map { it.trim() }.filter { it.isNotBlank() }
+        if (q.isBlank() || opts.size < 2) return
+        val limit = maxSelections.coerceIn(1, opts.size)
+        val roomId = currentState.roomId
+        launch {
+            service.port.sendDelayedPoll(roomId, q, opts, limit, delayMs).onSuccess { delayId ->
+                rememberScheduled(
+                    delayId = delayId,
+                    body = q,
+                    delayMs = delayMs,
+                    cancelOnReply = cancelOnReply,
+                    kind = "poll",
+                    pollQuestion = q,
+                    pollAnswers = opts,
+                    pollMaxSelections = limit,
+                )
+                _events.send(Event.ShowSuccess("Scheduled message: $delayId (cancel with /latercancel $delayId)"))
+            }.onFailure { error ->
                 _events.send(Event.ShowError(error.message ?: getString(Res.string.send_failed)))
             }
         }

@@ -135,6 +135,12 @@ data class ScheduledMessage(
     val sendAtMs: Long,
     val createdAtMs: Long = 0L,
     val cancelOnReply: Boolean = true,
+    val kind: String = "text",
+    val formattedBody: String? = null,
+    val attachmentJson: String? = null,
+    val pollQuestion: String? = null,
+    val pollAnswers: List<String> = emptyList(),
+    val pollMaxSelections: Int = 1,
 )
 
 enum class ActionPresentationUi {

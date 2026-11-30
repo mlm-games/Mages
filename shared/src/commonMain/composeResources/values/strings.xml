@@ -1804,4 +1804,5 @@
     <string name="qr_grant_done_body">The new device is signed in and verified.</string>
     <string name="qr_grant_failed">Could not link the new device.</string>
     <string name="qr_scan_again">Scan again</string>
+    <string name="schedule_one_attachment">Schedule one attachment at a time.</string>
 </resources>

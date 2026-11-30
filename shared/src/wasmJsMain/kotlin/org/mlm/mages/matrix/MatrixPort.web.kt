@@ -1892,6 +1892,47 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
             .sendMessageDelayed(roomId, body, null, delayMs.toDouble().toJsNumber())
             .awaitStringResult()
 
+    override suspend fun sendDelayedAttachment(
+        roomId: String,
+        attachment: AttachmentInfo,
+        body: String?,
+        formattedBody: String?,
+        delayMs: Long,
+    ): Result<String> =
+        requireClient()
+            .sendDelayedAttachment(
+                roomId,
+                wasmJson.encodeToString(attachment),
+                body,
+                formattedBody,
+                delayMs.toDouble().toJsNumber(),
+            )
+            .awaitStringResult()
+
+    override suspend fun sendDelayedPoll(
+        roomId: String,
+        question: String,
+        answers: List<String>,
+        maxSelections: Int,
+        delayMs: Long,
+    ): Result<String> =
+        requireClient()
+            .sendDelayedPoll(
+                roomId,
+                question,
+                answers.toJsArray(),
+                maxSelections.toDouble().toJsNumber(),
+                delayMs.toDouble().toJsNumber(),
+            )
+            .awaitStringResult()
+
+    override suspend fun uploadAttachmentForDelayed(
+        path: String,
+        mime: String,
+        filename: String,
+    ): Result<String> =
+        requireClient().uploadAttachmentForDelayed(path, mime, filename).awaitStringResult()
+
     override suspend fun updateDelayedEvent(delayId: String, action: String): Result<Unit> =
         requireClient().updateDelayedEvent(delayId, action).awaitUnitResult()
 

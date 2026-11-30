@@ -1564,4 +1564,5 @@
     <string name="send_later_cancel_on_reply">Annulé en cas de réponse</string>
     <string name="send_later_empty">Aucun message planifié. Utilisez l'horloge dans la zone de saisie pour envoyer un message plus tard.</string>
     <string name="send_later_unsupported">Ce serveur ne prend pas en charge les messages programmés.</string>
+    <string name="schedule_one_attachment">Planifiez une pièce jointe à la fois.</string>
 </resources>

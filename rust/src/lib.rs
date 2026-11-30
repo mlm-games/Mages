@@ -321,6 +321,9 @@ delegate! { unit;
 
 delegate! { result String;
     send_message_delayed(room_id: String, body: String, formatted_body: Option<String>, delay_ms: u64);
+    send_delayed_attachment(room_id: String, att: AttachmentInfo, body: Option<String>, formatted_body: Option<String>, delay_ms: u64);
+    send_delayed_poll(room_id: String, question: String, answers: Vec<String>, max_selections: u64, delay_ms: u64);
+    upload_attachment_for_delayed(path: String, mime: String, filename: String);
 }
 delegate! { result bool; supports_delayed_events(); has_encrypted_rooms(); fetch_retention_configuration(); }
 delegate! { plain u64; total_unread_notifications(); }

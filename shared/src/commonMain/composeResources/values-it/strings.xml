@@ -1564,4 +1564,5 @@
     <string name="send_later_cancel_on_reply">Annulla alla risposta</string>
     <string name="send_later_empty">Nessun messaggio pianificato. Usa l'orologio nella barra di scrittura per inviare più tardi.</string>
     <string name="send_later_unsupported">Questo server non supporta i messaggi programmati.</string>
+    <string name="schedule_one_attachment">Pianifica un allegato alla volta.</string>
 </resources>

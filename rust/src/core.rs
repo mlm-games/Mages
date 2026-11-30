@@ -71,7 +71,7 @@ use crate::{
     FfiError, FfiPushRule, FfiPushRuleKind, FfiRoomNotificationMode, FfiStoreSizes, ForwardResult, ImagePackSummary,
     KnockRequestSummary, LinkPreview, MediaPreviewMode, MemberActionState, MemberRole, MemberSummary,
     MessageActionState, MessageEvent, MessageSendType, MutualRooms, OwnProfile, OwnReceipt, PasswordLoginKind,
-    PollDefinition, PredecessorRoomInfo, Presence, PresenceInfo, ProfileCard, ProfileField,
+    PollDefinition, PollKind, PredecessorRoomInfo, Presence, PresenceInfo, ProfileCard, ProfileField,
     PublicRoom,
     PublicRoomsPage, ReactionSummary, RecentEmojiEntry, RoomActionState, RoomCallState,
     RoomDirectoryVisibility, RoomHistoryVisibility, RoomInfoSnapshot, RoomJoinRule, RoomListEntry,
@@ -3578,19 +3578,11 @@ impl CoreClient {
         Ok(response.content_uri.to_string())
     }
 
-    pub async fn send_existing_attachment(
-        &self,
-        room_id: String,
+    fn attachment_content(
         att: AttachmentInfo,
         body: Option<String>,
         formatted_body: Option<String>,
-    ) -> Result<(), FfiError> {
-        let Ok(rid) = OwnedRoomId::try_from(room_id.as_str()) else {
-            return Err(FfiError::Msg("invalid room id".into()));
-        };
-        if self.sdk.get_room(&rid).is_none() {
-            return Err(FfiError::Msg("room not found".into()));
-        }
+    ) -> Result<RoomMessageEventContent, FfiError> {
         let typed_caption = body.filter(|b| !b.trim().is_empty());
         let formatted = typed_caption.as_ref().and_then(|_| {
             formatted_body
@@ -3730,11 +3722,114 @@ impl CoreClient {
                 MessageType::Audio(audio)
             }
         };
-        let content = RoomMessageEventContent::new(msgtype);
+        Ok(RoomMessageEventContent::new(msgtype))
+    }
+
+    pub async fn send_existing_attachment(
+        &self,
+        room_id: String,
+        att: AttachmentInfo,
+        body: Option<String>,
+        formatted_body: Option<String>,
+    ) -> Result<(), FfiError> {
+        let content = Self::attachment_content(att, body, formatted_body)?;
         let Some(tl) = self.timeline(&room_id).await else {
             return Err(FfiError::Msg("timeline not found".into()));
         };
         tl.send(content.into()).await.ffi().map(|_| ())
+    }
+
+    async fn send_delayed_raw(
+        &self,
+        room_id: &str,
+        event_type: &str,
+        content: serde_json::Value,
+        delay_ms: u64,
+    ) -> Result<String, FfiError> {
+        if !self.supports_delayed_events().await? {
+            return Err(FfiError::Msg("homeserver does not support delayed events".into()));
+        }
+        let room = self.room(room_id).ok_or_else(|| FfiError::Msg("room not found".into()))?;
+        let response = room
+            .send_raw(event_type, content)
+            .into_delayed(Duration::from_millis(delay_ms))
+            .await
+            .ffi()?;
+        if response.delay_id.is_empty() {
+            return Err(FfiError::Msg("homeserver did not schedule the message".into()));
+        }
+        Ok(response.delay_id)
+    }
+
+    pub async fn upload_attachment_for_delayed(
+        &self,
+        path: String,
+        mime: String,
+        filename: String,
+    ) -> Result<String, FfiError> {
+        use crate::types::AttachmentKind;
+        let data = std::fs::read(&path)
+            .map_err(|e| FfiError::Msg(format!("cannot read file: {e}")))?;
+        let uri = self.upload_bytes(data.clone(), mime.clone()).await?;
+        let kind = if mime.starts_with("image/") {
+            AttachmentKind::Image
+        } else if mime.starts_with("video/") {
+            AttachmentKind::Video
+        } else if mime.starts_with("audio/") {
+            AttachmentKind::Audio
+        } else {
+            AttachmentKind::File
+        };
+        let info = AttachmentInfo {
+            kind,
+            mxc_uri: uri,
+            file_name: Some(filename),
+            mime: Some(mime),
+            size_bytes: Some(data.len() as u64),
+            width: None,
+            height: None,
+            duration_ms: None,
+            thumbnail_mxc_uri: None,
+            encrypted: None,
+            thumbnail_encrypted: None,
+            waveform: None,
+            is_voice: None,
+            blurhash: None,
+        };
+        serde_json::to_string(&info).map_err(|e| FfiError::Msg(e.to_string()))
+    }
+
+    pub async fn send_delayed_attachment(
+        &self,
+        room_id: String,
+        att: AttachmentInfo,
+        body: Option<String>,
+        formatted_body: Option<String>,
+        delay_ms: u64,
+    ) -> Result<String, FfiError> {
+        let content = Self::attachment_content(att, body, formatted_body)?;
+        self.send_delayed_raw(&room_id, "m.room.message", serde_json::to_value(content).ffi()?, delay_ms)
+            .await
+    }
+
+    pub async fn send_delayed_poll(
+        &self,
+        room_id: String,
+        question: String,
+        answers: Vec<String>,
+        max_selections: u64,
+        delay_ms: u64,
+    ) -> Result<String, FfiError> {
+        let def = PollDefinition {
+            question,
+            answers,
+            kind: PollKind::Disclosed,
+            max_selections: max_selections as u32,
+        };
+        let content = build_unstable_poll_content(&def)?;
+        let value = serde_json::to_value(content).ffi()?;
+        self.send_delayed_raw(&room_id, "org.matrix.msc3381.poll.start", value, delay_ms)
+            .await
     }
 
     pub async fn reactions_for_event(

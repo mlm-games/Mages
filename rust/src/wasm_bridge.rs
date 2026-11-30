@@ -602,6 +602,8 @@ wasm_delegate! { |r: Result<SpaceSection, crate::FfiError>| to_json(&r.unwrap_or
 wasm_delegate! { webffi_value;
     "supportsDelayedEvents" => supports_delayed_events();
     "sendMessageDelayed" => send_message_delayed(room_id: String, body: String, formatted_body: Option<String>, delay_ms: u64);
+    "sendDelayedPoll" => send_delayed_poll(room_id: String, question: String, answers: Vec<String>, max_selections: u64, delay_ms: u64);
+    "uploadAttachmentForDelayed" => upload_attachment_for_delayed(path: String, mime: String, filename: String);
     "roomPowerLevels"  => room_power_levels(room_id: String);
     "getPresence"      => get_presence(user_id: String);
     "roomPreview"      => room_preview(id_or_alias: String, via: Vec<String>);
@@ -626,6 +628,32 @@ wasm_delegate! { webffi_value;
     "ownProfileFields" => own_profile_fields();
     "mutualRooms"      => mutual_rooms(user_id: String);
     "profileCard"      => profile_card(user_id: String);
+}
+
+#[wasm_bindgen]
+impl WasmClient {
+    #[wasm_bindgen(js_name = sendDelayedAttachment)]
+    pub async fn send_delayed_attachment_js(
+        &self,
+        room_id: String,
+        att_json: String,
+        body: Option<String>,
+        formatted_body: Option<String>,
+        delay_ms: u64,
+    ) -> JsValue {
+        let Some(state) = self.state() else {
+            return webffi_not_init();
+        };
+        let Ok(att) = serde_json::from_str::<AttachmentInfo>(&att_json) else {
+            return webffi_err("invalid attachment");
+        };
+        webffi_value(
+            state
+                .core
+                .send_delayed_attachment(room_id, att, body, formatted_body, delay_ms)
+                .await,
+        )
+    }
 }
 
 wasm_delegate! { webffi_option;

@@ -1051,6 +1051,28 @@ interface MatrixPort {
         delayMs: Long,
     ): Result<String> = Result.failure(UnsupportedOperationException("Delayed send is not supported by this MatrixPort implementation"))
 
+    suspend fun sendDelayedAttachment(
+        roomId: String,
+        attachment: AttachmentInfo,
+        body: String?,
+        formattedBody: String?,
+        delayMs: Long,
+    ): Result<String> = Result.failure(UnsupportedOperationException("Delayed attachment is not supported by this MatrixPort implementation"))
+
+    suspend fun sendDelayedPoll(
+        roomId: String,
+        question: String,
+        answers: List<String>,
+        maxSelections: Int,
+        delayMs: Long,
+    ): Result<String> = Result.failure(UnsupportedOperationException("Delayed poll is not supported by this MatrixPort implementation"))
+
+    suspend fun uploadAttachmentForDelayed(
+        path: String,
+        mime: String,
+        filename: String,
+    ): Result<String> = Result.failure(UnsupportedOperationException("Attachment upload is not supported by this MatrixPort implementation"))
+
     suspend fun updateDelayedEvent(
         delayId: String,
         action: String,

@@ -1566,4 +1566,5 @@
     <string name="send_later_cancel_on_reply">Скасовується при відповіді</string>
     <string name="send_later_empty">Немає запланованих повідомлень. Використовуйте годинник у полі вводу, щоб надіслати пізніше.</string>
     <string name="send_later_unsupported">Цей сервер не підтримує заплановані повідомлення.</string>
+    <string name="schedule_one_attachment">Плануйте по одному вкладенню за раз.</string>
 </resources>

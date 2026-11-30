@@ -321,6 +321,40 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         runWithFfiResult { withClient { it.sendMessageDelayed(roomId, body, null, delayMs.toULong()) } }
     }
 
+    override suspend fun sendDelayedAttachment(
+        roomId: String,
+        attachment: AttachmentInfo,
+        body: String?,
+        formattedBody: String?,
+        delayMs: Long,
+    ): Result<String> = withContext(matrixDispatcher) {
+        runWithFfiResult {
+            withClient {
+                it.sendDelayedAttachment(roomId, attachment.toFfi(), body, formattedBody, delayMs.toULong())
+            }
+        }
+    }
+
+    override suspend fun sendDelayedPoll(
+        roomId: String,
+        question: String,
+        answers: List<String>,
+        maxSelections: Int,
+        delayMs: Long,
+    ): Result<String> = withContext(matrixDispatcher) {
+        runWithFfiResult {
+            withClient { it.sendDelayedPoll(roomId, question, answers, maxSelections.toULong(), delayMs.toULong()) }
+        }
+    }
+
+    override suspend fun uploadAttachmentForDelayed(
+        path: String,
+        mime: String,
+        filename: String,
+    ): Result<String> = withContext(matrixDispatcher) {
+        runWithFfiResult { withClient { it.uploadAttachmentForDelayed(path, mime, filename) } }
+    }
+
     override suspend fun updateDelayedEvent(delayId: String, action: String): Result<Unit> =
         withContext(matrixDispatcher) {
             runWithFfiResult { withClient { it.updateDelayedEvent(delayId, action) } }
