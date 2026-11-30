@@ -537,7 +537,7 @@ abstract class GenerateWasmExternsTask : DefaultTask() {
             "number" -> "JsNumber"
             "boolean", "bool" -> "JsBoolean"
             "any" -> "JsAny?"
-            else -> error("Unsupported TypeScript array element type: $ts")
+            else -> if (ts.contains("|")) "JsAny?" else error("Unsupported TypeScript array element type: $ts")
         }
 
         fun convertOpaqueType(ts: String): String = when (ts) {
@@ -551,6 +551,13 @@ abstract class GenerateWasmExternsTask : DefaultTask() {
         fun convertParamType(ts: String): String {
             val t = ts.trim()
             return when {
+                t.contains("|") -> {
+                    val parts = t.split("|").map { it.trim() }.toSet()
+                    val nonNull = parts - setOf("null", "undefined")
+                    val nullable = parts.contains("null") || parts.contains("undefined")
+                    val base = nonNull.singleOrNull()
+                    if (base == null) "JsAny?" else makeNullable(convertParamType(base), nullable)
+                }
                 t.endsWith("[]") -> "JsArray<${convertArrayElementType(t.dropLast(2))}>"
                 t == "boolean" || t == "bool" -> "Boolean"
                 t == "string" -> "String"
@@ -585,14 +592,6 @@ abstract class GenerateWasmExternsTask : DefaultTask() {
                     }
                 }
                 t.startsWith("Promise<") -> "Promise<JsAny?>"
-                t.contains("|") -> {
-                    val parts = t.split("|").map { it.trim() }.toSet()
-                    val nonNull = parts - setOf("null", "undefined")
-                    val nullable = parts.contains("null") || parts.contains("undefined")
-                    val base = nonNull.singleOrNull()
-                        ?: error("Unsupported TypeScript union type: $t")
-                    makeNullable(convertParamType(base), nullable)
-                }
                 else -> convertOpaqueType(t)
             }
         }
