@@ -614,6 +614,7 @@ data class RoomPowerLevels(
     val roomHistoryVisibility: Long,
     val roomJoinRules: Long,
     val roomPowerLevels: Long,
+    val notificationsRoom: Long = 50L,
     val spaceChild: Long,
    val beacon: Long,
    val beaconInfo: Long,

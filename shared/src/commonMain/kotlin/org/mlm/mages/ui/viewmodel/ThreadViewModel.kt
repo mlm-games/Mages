@@ -169,11 +169,20 @@ class ThreadViewModel(
             }
         }
         loadSendActionState()
+        loadRoomNotificationLevel()
         loadImagePacks()
         loadRoomEncryption()
         loadRootMessage()
         observeRootTimeline()
         observeThreadTimeline()
+    }
+
+    private fun loadRoomNotificationLevel() {
+        launch {
+            val notificationLevel = runSafe { service.port.roomPowerLevels(roomId) }
+                ?.notificationsRoom ?: return@launch
+            updateState { copy(roomNotificationLevel = notificationLevel) }
+        }
     }
 
     private fun loadSendActionState() {

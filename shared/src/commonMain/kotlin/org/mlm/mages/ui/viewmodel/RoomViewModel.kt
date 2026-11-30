@@ -1363,10 +1363,13 @@ class RoomViewModel(
         if (myUserId == null) return
         launch {
             val powerLevel = runSafe { service.port.getUserPowerLevel(currentState.roomId, myUserId) } ?: 0L
+            val notificationLevel = runSafe { service.port.roomPowerLevels(currentState.roomId) }
+                ?.notificationsRoom ?: 50L
 
             updateState {
                 copy(
                     myPowerLevel = powerLevel,
+                    roomNotificationLevel = notificationLevel,
                 )
             }
         }

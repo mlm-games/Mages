@@ -1812,7 +1812,7 @@ private fun RoomBottomBar(
             emoteSuggestions = emoteSuggestions,
             resolveEmotePreview = resolveEmotePreview,
             isEncryptedRoom = state.isRoomEncrypted,
-            canMentionRoom = !state.isDm && state.myPowerLevel >= 50,
+            canMentionRoom = state.myPowerLevel >= state.roomNotificationLevel,
             barColor = MaterialTheme.colorScheme.surfaceContainer,
             roomAvatarPath = state.roomAvatarUrl,
         )

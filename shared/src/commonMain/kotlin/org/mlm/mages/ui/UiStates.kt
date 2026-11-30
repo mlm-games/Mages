@@ -474,6 +474,7 @@ data class RoomUiState(
     val selectedEventIds: Set<String> = emptySet(),
 
     val myPowerLevel: Long = 0L,
+    val roomNotificationLevel: Long = 50L,
 
     val pinnedEventIds: List<String> = emptyList(),
     val showPinnedMessagesSheet: Boolean = false,
@@ -814,6 +815,7 @@ data class ThreadUiState(
     val linkPreviewImageByEvent: Map<String, String> = emptyMap(),
     val isRoomEncrypted: Boolean = false,
     val isDm: Boolean = false,
+    val roomNotificationLevel: Long = 50L,
     val sendMessageAction: ActionAvailabilityUi = ActionAvailabilityUi.Enabled,
     val isSelectionMode: Boolean = false,
     val selectedEventIds: Set<String> = emptySet(),

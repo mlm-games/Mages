@@ -613,8 +613,9 @@ fun ThreadScreen(
                         emoteSuggestions = emoteSuggestions,
                         resolveEmotePreview = resolveEmotePreview,
                         isEncryptedRoom = state.isRoomEncrypted,
-                        canMentionRoom = !state.isDm &&
-                            (state.roomMembers.firstOrNull { it.isMe }?.powerLevel ?: 0L) >= 50L,
+                        canMentionRoom =
+                            (state.roomMembers.firstOrNull { it.isMe }?.powerLevel ?: 0L) >=
+                                state.roomNotificationLevel,
                     )
                 }
             }
