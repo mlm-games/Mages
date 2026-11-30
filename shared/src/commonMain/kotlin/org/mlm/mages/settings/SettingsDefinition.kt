@@ -305,6 +305,13 @@ data class AppSettings(
     val reduceMotion: Boolean = false,
 
     @Setting(
+        titleKey = MagesSettingsKeys.SHOW_SEND_LATER_BUTTON,
+        category = Appearance::class,
+        type = Toggle::class,
+    )
+    val showSendLaterButton: Boolean = false,
+
+    @Setting(
         titleKey = MagesSettingsKeys.HIDE_MEMBERSHIP_EVENTS,
         descriptionKey = MagesSettingsKeys.HIDE_MEMBERSHIP_EVENTS_DESCRIPTION,
         category = Timeline::class,

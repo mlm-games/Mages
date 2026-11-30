@@ -1880,6 +1880,21 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
     ): Result<Unit> =
         unitResult(requireClient().setRoomHistoryVisibility(roomId, visibility.name).awaitPlainBool(), "set room history visibility")
 
+    override suspend fun sendDelayed(
+        roomId: String,
+        body: String,
+        delayMs: Long,
+    ): Result<String> =
+        requireClient()
+            .sendMessageDelayed(roomId, body, null, delayMs.toDouble())
+            .awaitStringResult()
+
+    override suspend fun updateDelayedEvent(delayId: String, action: String): Result<Unit> =
+        unitResult(
+            requireClient().updateDelayedEvent(delayId, action).awaitPlainBool(),
+            "update delayed event",
+        )
+
     override suspend fun roomPowerLevels(roomId: String): RoomPowerLevels? =
         requireClient().roomPowerLevels(roomId).awaitValue("roomPowerLevels")
 

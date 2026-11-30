@@ -30,6 +30,7 @@ object MagesSettingsKeys {
     const val SHOW_SENDER_ROLE = "setting_show_sender_role"
     const val SHOW_REACTION_AVATARS = "setting_show_reaction_avatars"
     const val SHOW_THREAD_REPLY_COUNT = "setting_show_thread_reply_count"
+    const val SHOW_SEND_LATER_BUTTON = "setting_show_send_later_button"
     const val THREAD_UNREAD_INDICATOR = "setting_thread_unread_indicator"
     const val THREAD_UNREAD_INDICATOR_OPTIONS = "setting_thread_unread_indicator_options"
     const val SHOW_READ_RECEIPT_AVATARS = "setting_show_read_receipt_avatars"

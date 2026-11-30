@@ -3,6 +3,7 @@ package org.mlm.mages.ui.components.composer
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -10,6 +11,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextRange
 import androidx.compose.foundation.text.input.OutputTransformation
@@ -72,6 +76,7 @@ fun MessageComposer(
     isInThread: Boolean = false,
     barColor: Color = MaterialTheme.colorScheme.background,
     canMentionRoom: Boolean = false,
+    showSendLaterButton: Boolean = false,
     roomAvatarPath: String? = null,
     canEditLatest: Boolean = false,
     onEditLatest: () -> Unit = {},
@@ -272,6 +277,7 @@ fun MessageComposer(
                 onSend = onSend,
                 onSendLater = onSendLater,
                 allowSendLater = allowSendLater,
+                showSendLaterButton = showSendLaterButton,
                 enterSendsMessage = enterSendsMessage,
                 onAcceptSuggestion = acceptSlashSuggestion,
                 canEditLatest = canEditLatest,
@@ -303,6 +309,7 @@ private fun ComposerInputRow(
     onSend: () -> Unit,
     onSendLater: ((Long, Boolean) -> Unit)?,
     allowSendLater: Boolean,
+    showSendLaterButton: Boolean,
     enterSendsMessage: Boolean,
     onAcceptSuggestion: (() -> Unit)? = null,
     canEditLatest: Boolean,
@@ -413,25 +420,36 @@ private fun ComposerInputRow(
 
         Spacer(Modifier.width(Spacing.sm))
 
-        if (onSendLater != null && allowSendLater && canSend) {
+        val haptics = LocalHapticFeedback.current
+        if (showSendLaterButton && onSendLater != null && allowSendLater && canSend) {
             IconButton(onClick = { sendLaterExpanded = true }) {
                 Icon(
                     painterResource(Res.drawable.ic_schedule),
                     stringResource(Res.string.send_later),
                 )
             }
-            if (sendLaterExpanded) {
-                ScheduleMessageSheet(
-                    onSchedule = { delayMs, cancelOnReply ->
-                        sendLaterExpanded = false
-                        onSendLater(delayMs, cancelOnReply)
-                    },
-                    onDismiss = { sendLaterExpanded = false },
-                )
-            }
+        }
+        if (sendLaterExpanded && onSendLater != null) {
+            ScheduleMessageSheet(
+                onSchedule = { delayMs, cancelOnReply ->
+                    sendLaterExpanded = false
+                    onSendLater(delayMs, cancelOnReply)
+                },
+                onDismiss = { sendLaterExpanded = false },
+            )
         }
 
         FilledIconButton(
+            modifier = Modifier.pointerInput(allowSendLater && canSend) {
+                detectTapGestures(
+                    onLongPress = {
+                        if (allowSendLater && canSend && onSendLater != null) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            sendLaterExpanded = true
+                        }
+                    },
+                )
+            },
             onClick = {
                 if (canSend) {
                     submit()

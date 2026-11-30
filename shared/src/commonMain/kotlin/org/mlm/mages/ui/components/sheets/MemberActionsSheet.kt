@@ -1,6 +1,13 @@
 package org.mlm.mages.ui.components.sheets
 
 import org.jetbrains.compose.resources.painterResource
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -22,6 +29,7 @@ import org.mlm.mages.matrix.ProfileCard
 import org.mlm.mages.ui.ActionAvailabilityUi
 import org.mlm.mages.ui.ActionPresentationUi
 import org.mlm.mages.ui.components.core.Avatar
+import org.mlm.mages.ui.animation.LocalReduceMotion
 import org.mlm.mages.ui.theme.AppColors
 import org.mlm.mages.ui.theme.Sizes
 import org.mlm.mages.ui.theme.Spacing
@@ -75,6 +83,9 @@ fun MemberActionsSheet(
             .getOrNull()
     }
 
+    val reduceMotion = LocalReduceMotion.current
+    val detailEnter: EnterTransition = fadeIn() + expandVertically()
+    val detailExit: ExitTransition = fadeOut() + shrinkVertically()
     val scope = rememberCoroutineScope()
     val shareHandler = rememberShareHandler()
     val snackbarManager: SnackbarManager = koinInject()
@@ -111,8 +122,15 @@ fun MemberActionsSheet(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    profileCard?.pronouns?.takeIf { it.isNotEmpty() }?.joinToString(", ")
-                        ?.takeIf { it.isNotBlank() }?.let { pronouns ->
+                    val pronouns = profileCard?.pronouns?.takeIf { it.isNotEmpty() }
+                        ?.joinToString(", ")
+                        ?.takeIf { it.isNotBlank() }
+                    AnimatedVisibility(
+                        visible = pronouns != null,
+                        enter = if (reduceMotion) EnterTransition.None else detailEnter,
+                        exit = if (reduceMotion) ExitTransition.None else detailExit,
+                    ) {
+                        if (pronouns != null) {
                             Text(
                                 pronouns,
                                 style = MaterialTheme.typography.bodySmall,
@@ -121,6 +139,7 @@ fun MemberActionsSheet(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                    }
                     Text(
                         member.userId,
                         style = MaterialTheme.typography.bodySmall,
@@ -168,21 +187,28 @@ fun MemberActionsSheet(
                 }
             }
 
-            profileCard?.bio?.takeIf { it.isNotBlank() }?.let { bio ->
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                    shape = MaterialTheme.shapes.medium,
-                ) {
-                    Text(
-                        bio,
-                        modifier = Modifier.padding(Spacing.md),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 6,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            val bio = profileCard?.bio?.takeIf { it.isNotBlank() }
+            AnimatedVisibility(
+                visible = bio != null,
+                enter = if (reduceMotion) EnterTransition.None else detailEnter,
+                exit = if (reduceMotion) ExitTransition.None else detailExit,
+            ) {
+                if (bio != null) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        Text(
+                            bio,
+                            modifier = Modifier.padding(Spacing.md),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 6,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
 

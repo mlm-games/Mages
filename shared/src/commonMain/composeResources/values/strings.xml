@@ -680,6 +680,7 @@
     </string-array>
     <string name="setting_show_username_in_dms">Show username in DMs</string>
     <string name="setting_show_username_in_dms_description">Show usernames in direct messages</string>
+    <string name="setting_show_send_later_button">Show schedule button in composer</string>
     <string name="setting_bubble_animations">Message bubble animations</string>
     <string name="setting_bubble_animations_description">Animate messages as they appear</string>
     <string name="setting_reduce_motion">Reduce motion</string>

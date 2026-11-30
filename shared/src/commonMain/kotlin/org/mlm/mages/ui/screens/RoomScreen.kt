@@ -623,10 +623,7 @@ fun RoomScreen(
             report(false)
         }
     }
-    DisposableEffect(lifecycleOwner, markReadTrigger) {
-        if (markReadTrigger != AutoMarkReadTrigger.OnRoomClose) {
-            return@DisposableEffect onDispose {}
-        }
+    DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) viewModel.markRoomSeen()
         }
@@ -942,12 +939,14 @@ fun RoomScreen(
                                                 isLastOutgoing = eventIndex == lastOutgoingIndex,
                                                 onLongPress = {
                                                     sheetEvent = bubbleItem.event
+                                                    viewModel.markReadHere(bubbleItem.event)
                                                     viewModel.showMessageActions(bubbleItem.event)
                                                 },
                                                 onDateClick = { jumpPickerDateMs = bubbleItem.event.timestampMs },
                                                 onReply = { viewModel.startReply(bubbleItem.event) },
                                                 onOpenActions = {
                                                     sheetEvent = bubbleItem.event
+                                                    viewModel.markReadHere(bubbleItem.event)
                                                     viewModel.showMessageActions(bubbleItem.event)
                                                 },
                                                 onReact = { emoji ->
@@ -960,6 +959,7 @@ fun RoomScreen(
                                                     if (state.isSelectionMode) {
                                                         viewModel.toggleSelected(event.eventId)
                                                     } else if (event.isViewableImage()) {
+                                                        viewModel.markReadHere(event)
                                                         openedImageItems = imageViewerItems(state.allEvents) { e -> e.thumbKey?.let { state.thumbByEvent[it] } }
                                                         openedImageKey = event.itemId
                                                     } else {
@@ -1814,6 +1814,7 @@ private fun RoomBottomBar(
             isEncryptedRoom = state.isRoomEncrypted,
             canMentionRoom = state.myPowerLevel >= state.roomNotificationLevel,
             barColor = MaterialTheme.colorScheme.surfaceContainer,
+            showSendLaterButton = settings.showSendLaterButton,
             roomAvatarPath = state.roomAvatarUrl,
         )
     }

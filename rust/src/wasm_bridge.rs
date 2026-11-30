@@ -600,6 +600,7 @@ wasm_delegate! { |r: Result<SpaceSection, crate::FfiError>| to_json(&r.unwrap_or
 }
 
 wasm_delegate! { webffi_value;
+    "sendMessageDelayed" => send_message_delayed(room_id: String, body: String, formatted_body: Option<String>, delay_ms: u64);
     "roomPowerLevels"  => room_power_levels(room_id: String);
     "getPresence"      => get_presence(user_id: String);
     "roomPreview"      => room_preview(id_or_alias: String, via: Vec<String>);
@@ -673,6 +674,7 @@ wasm_delegate! { webffi_value;
     "recentEmoji"        => recent_emoji();
     "isReactionNotificationsEnabled" => is_reaction_notifications_enabled();
     "markRoomSeenLatest" => mark_room_seen_latest(room_id: String, send_public_receipt: bool);
+    "updateDelayedEvent" => update_delayed_event(delay_id: String, action: String);
     "pushRules"          => push_rules();
 }
 
