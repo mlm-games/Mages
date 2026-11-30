@@ -769,6 +769,7 @@ fun RoomScreen(
                         composerMaxLines = settings.composerMaxLines,
                         composerMaxLinesUnfocused = settings.composerMaxLinesUnfocused,
                         canEditLatest = settings.editLatestWithUpArrow && state.editing == null && hasEditableLatest,
+                        showSendLaterButton = settings.showSendLaterButton,
                         onEditLatest = viewModel::startEditLatestEditable,
                         onStartVoiceRecording = viewModel::startVoiceRecording,
                         onCancelVoiceRecording = viewModel::cancelVoiceRecording,
@@ -1750,6 +1751,7 @@ private fun RoomBottomBar(
     enableSlashCommands: Boolean = true,
     developerMode: Boolean = false,
     canEditLatest: Boolean = false,
+    showSendLaterButton: Boolean = false,
     onEditLatest: () -> Unit = {},
     composerMaxLines: Int = 5,
     composerMaxLinesUnfocused: Int = 5,
@@ -1814,7 +1816,7 @@ private fun RoomBottomBar(
             isEncryptedRoom = state.isRoomEncrypted,
             canMentionRoom = state.myPowerLevel >= state.roomNotificationLevel,
             barColor = MaterialTheme.colorScheme.surfaceContainer,
-            showSendLaterButton = settings.showSendLaterButton,
+            showSendLaterButton = showSendLaterButton,
             roomAvatarPath = state.roomAvatarUrl,
         )
     }

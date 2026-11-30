@@ -152,14 +152,20 @@ fun MemberActionsSheet(
                     val statusText = profileCard?.statusText?.takeIf { it.isNotBlank() }
                         ?: member.statusText?.takeIf { it.isNotBlank() }
                     val statusLine = listOfNotNull(statusEmoji, statusText).joinToString(" ")
-                    if (statusLine.isNotBlank()) {
-                        Text(
-                            statusLine,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    AnimatedVisibility(
+                        visible = statusLine.isNotBlank(),
+                        enter = if (reduceMotion) EnterTransition.None else detailEnter,
+                        exit = if (reduceMotion) ExitTransition.None else detailExit,
+                    ) {
+                        if (statusLine.isNotBlank()) {
+                            Text(
+                                statusLine,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                     if (member.callJoinedTsMs != null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -177,12 +183,23 @@ fun MemberActionsSheet(
                             )
                         }
                     }
-                    sharedRoomCount?.takeIf { it > 0 }?.let { count ->
-                        Text(
-                            pluralStringResource(Res.plurals.shared_rooms_count, count, count),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    val sharedCount = sharedRoomCount?.takeIf { it > 0 }
+                    AnimatedVisibility(
+                        visible = sharedCount != null,
+                        enter = if (reduceMotion) EnterTransition.None else detailEnter,
+                        exit = if (reduceMotion) ExitTransition.None else detailExit,
+                    ) {
+                        if (sharedCount != null) {
+                            Text(
+                                pluralStringResource(
+                                    Res.plurals.shared_rooms_count,
+                                    sharedCount,
+                                    sharedCount,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }

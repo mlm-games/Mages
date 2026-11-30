@@ -1886,7 +1886,7 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
         delayMs: Long,
     ): Result<String> =
         requireClient()
-            .sendMessageDelayed(roomId, body, null, delayMs.toDouble())
+            .sendMessageDelayed(roomId, body, null, delayMs.toDouble().toJsNumber())
             .awaitStringResult()
 
     override suspend fun updateDelayedEvent(delayId: String, action: String): Result<Unit> =
