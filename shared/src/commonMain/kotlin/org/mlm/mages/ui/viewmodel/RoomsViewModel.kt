@@ -78,14 +78,7 @@ class RoomsViewModel(
                 val scheduled = runCatching {
                     json.decodeFromString<List<ScheduledMessage>>(current.scheduledMessagesJson)
                 }.getOrDefault(emptyList()).sortedBy { it.sendAtMs }
-                updateState {
-                    copy(
-                        scheduledMessages = scheduled,
-                        typeFilter = if (typeFilter == RoomTypeFilter.SendLater && scheduled.isEmpty()) {
-                            RoomTypeFilter.All
-                        } else typeFilter,
-                    )
-                }
+                updateState { copy(scheduledMessages = scheduled) }
                 recomputeGroupedRooms()
                 prefetchVisibleStickerPreviews(current.mediaPreviews)
                 prefetchVisibleImagePreviews(current.mediaPreviews)
@@ -174,6 +167,13 @@ class RoomsViewModel(
                     scheduledMessagesJson = json.encodeToString(existing.filterNot { it.delayId == delayId })
                 )
             }
+        }
+    }
+
+    fun openScheduledRoom(roomId: String, fallbackName: String) {
+        launch {
+            val profile = runCatching { service.port.roomProfile(roomId) }.getOrNull()
+            openRoom(RoomSummary(roomId, profile?.name?.takeIf { it.isNotBlank() } ?: fallbackName))
         }
     }
 

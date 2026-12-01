@@ -1048,6 +1048,7 @@ interface MatrixPort {
     suspend fun sendDelayed(
         roomId: String,
         body: String,
+        formattedBody: String?,
         delayMs: Long,
     ): Result<String> = Result.failure(UnsupportedOperationException("Delayed send is not supported by this MatrixPort implementation"))
 

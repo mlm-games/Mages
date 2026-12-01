@@ -76,11 +76,14 @@ fun RoomsScreen(
     var selectedRoom by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showLeaveConfirm by remember { mutableStateOf(false) }
 
-    val hasAnyRooms = state.favouriteItems.isNotEmpty() ||
+    val hasAnyRooms = if (state.typeFilter == RoomTypeFilter.SendLater) {
+        state.scheduledMessages.isNotEmpty()
+    } else {
+        state.favouriteItems.isNotEmpty() ||
             state.normalItems.isNotEmpty() ||
             state.lowPriorityItems.isNotEmpty() ||
-            state.inviteItems.isNotEmpty() ||
-            (state.typeFilter == RoomTypeFilter.SendLater && state.scheduledMessages.isNotEmpty())
+            state.inviteItems.isNotEmpty()
+    }
 
 
 
@@ -214,6 +217,7 @@ fun RoomsScreen(
             }
 
             !hasAnyRooms && state.allItems.isNotEmpty() &&
+                    state.typeFilter != RoomTypeFilter.SendLater &&
                     settings.hideSpaceRoomsInRoomList &&
                     state.roomSearchQuery.isBlank() &&
                     !state.unreadOnly &&
@@ -271,11 +275,9 @@ fun RoomsScreen(
                         items(state.scheduledMessages, key = { it.delayId }) { scheduled ->
                             ListItem(
                                 modifier = Modifier.clickable {
-                                    viewModel.openRoom(
-                                        RoomSummary(
-                                            scheduled.roomId,
-                                            state.allItems.firstOrNull { it.roomId == scheduled.roomId }?.name.orEmpty(),
-                                        )
+                                    viewModel.openScheduledRoom(
+                                        scheduled.roomId,
+                                        state.allItems.firstOrNull { it.roomId == scheduled.roomId }?.name.orEmpty(),
                                     )
                                 },
                                 headlineContent = { Text(scheduled.body, maxLines = 2) },

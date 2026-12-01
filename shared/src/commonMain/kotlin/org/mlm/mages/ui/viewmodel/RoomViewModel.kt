@@ -336,24 +336,6 @@ class RoomViewModel(
                 updateState { copy(scheduledMessages = scheduled) }
             }
         }
-        launch {
-            while (isActive) {
-                delay(5_000L)
-                val json = kotlinx.serialization.json.Json
-                val due = runCatching {
-                    json.decodeFromString<List<ScheduledMessage>>(settings.value.scheduledMessagesJson)
-                }.getOrDefault(emptyList()).filter { it.sendAtMs <= nowMs() }.map { it.delayId }.toSet()
-                if (due.isEmpty()) continue
-                settingsRepo.update { value ->
-                    val existing = runCatching {
-                        json.decodeFromString<List<ScheduledMessage>>(value.scheduledMessagesJson)
-                    }.getOrDefault(emptyList())
-                    value.copy(
-                        scheduledMessagesJson = json.encodeToString(existing.filterNot { it.delayId in due })
-                    )
-                }
-            }
-        }
     }
 
     private val deletedMessageVisibility = DeletedMessageVisibility { nowMs() }
@@ -908,7 +890,7 @@ class RoomViewModel(
             entry.contentJson ?: return Result.failure(IllegalStateException("missing event content")),
             delayMs,
         )
-        else -> service.port.sendDelayed(entry.roomId, body, delayMs)
+        else -> service.port.sendDelayed(entry.roomId, body, entry.formattedBody, delayMs)
     }
 
     private suspend fun forgetScheduled(delayId: String) {
@@ -953,7 +935,7 @@ class RoomViewModel(
         updateState { copy(input = "", editingScheduled = null) }
         launch {
             saveDraft(s.roomId, "")
-            service.port.sendDelayed(s.roomId, text, delayMs).onSuccess { delayId ->
+            service.port.sendDelayed(s.roomId, text, null, delayMs).onSuccess { delayId ->
                 rememberScheduled(delayId, text, delayMs, entry.cancelOnReply)
             }.onFailure { error ->
                 updateState { copy(input = text, editingScheduled = entry) }
@@ -1021,7 +1003,7 @@ class RoomViewModel(
                     ).getOrThrow()
                 }
             } else {
-                service.port.sendDelayed(s.roomId, outgoing?.body.orEmpty(), delayMs)
+                service.port.sendDelayed(s.roomId, outgoing?.body.orEmpty(), outgoing?.formattedBody, delayMs)
             }
             result.onSuccess { delayId ->
                 rememberScheduled(
@@ -1241,6 +1223,7 @@ class RoomViewModel(
             val result = service.port.sendDelayed(
                 currentState.roomId,
                 command.message,
+                null,
                 command.delayMs,
             )
             result.onSuccess { delayId ->

@@ -20,6 +20,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import org.mlm.mages.AttachmentInfo
+import org.mlm.mages.AttachmentKind
 import org.mlm.mages.LinkPreview
 import org.mlm.mages.MessageEvent
 import org.mlm.mages.RoomSummary
@@ -1886,10 +1887,11 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
     override suspend fun sendDelayed(
         roomId: String,
         body: String,
+        formattedBody: String?,
         delayMs: Long,
     ): Result<String> =
         requireClient()
-            .sendMessageDelayed(roomId, body, null, delayMs.toDouble().toJsNumber())
+            .sendMessageDelayed(roomId, body, formattedBody, delayMs.toDouble().toJsNumber())
             .awaitStringResult()
 
     override suspend fun sendDelayedAttachment(
@@ -1930,8 +1932,28 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
         path: String,
         mime: String,
         filename: String,
-    ): Result<String> =
-        requireClient().uploadAttachmentForDelayed(path, mime, filename).awaitStringResult()
+    ): Result<String> {
+        val bytes = retrieveWebBlob(path)
+            ?: return Result.failure(IllegalStateException("attachment no longer available"))
+        val mxc = uploadBytes(bytes, mime).getOrThrow()
+        val kind = when {
+            mime.startsWith("image/") -> AttachmentKind.Image
+            mime.startsWith("video/") -> AttachmentKind.Video
+            mime.startsWith("audio/") -> AttachmentKind.Audio
+            else -> AttachmentKind.File
+        }
+        return Result.success(
+            wasmJson.encodeToString(
+                AttachmentInfo(
+                    kind = kind,
+                    mxcUri = mxc,
+                    fileName = filename,
+                    mime = mime,
+                    sizeBytes = bytes.size.toLong(),
+                )
+            )
+        )
+    }
 
     override suspend fun sendDelayedRaw(
         roomId: String,

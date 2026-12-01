@@ -316,9 +316,10 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
     override suspend fun sendDelayed(
         roomId: String,
         body: String,
+        formattedBody: String?,
         delayMs: Long,
     ): Result<String> = withContext(matrixDispatcher) {
-        runWithFfiResult { withClient { it.sendMessageDelayed(roomId, body, null, delayMs.toULong()) } }
+        runWithFfiResult { withClient { it.sendMessageDelayed(roomId, body, formattedBody, delayMs.toULong()) } }
     }
 
     override suspend fun sendDelayedAttachment(

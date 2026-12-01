@@ -31,6 +31,7 @@ fun PollCreatorSheet(
     initialMaxSelections: Int = 1,
 ) {
     var scheduleExpanded by remember { mutableStateOf(false) }
+    var creatorVisible by remember { mutableStateOf(true) }
     var question by remember(isEditing, initialQuestion) { mutableStateOf(initialQuestion) }
     var answers by remember(isEditing, initialAnswers) {
         mutableStateOf(if (initialAnswers.size >= 2) initialAnswers else listOf("", ""))
@@ -41,6 +42,34 @@ fun PollCreatorSheet(
 
     val focusManager = LocalFocusManager.current
     val isValid = question.isNotBlank() && answers.count { it.isNotBlank() } >= 2
+
+    if (!creatorVisible) {
+        if (scheduleExpanded && onSchedulePoll != null) {
+            ScheduleMessageSheet(
+                onSchedule = { delayMs, cancelOnReply ->
+                    scheduleExpanded = false
+                    val validAnswers = answers.filter { it.isNotBlank() }
+                    if (question.isNotBlank() && validAnswers.size >= 2) {
+                        onSchedulePoll(
+                            question.trim(),
+                            validAnswers.map { it.trim() },
+                            if (allowMultipleAnswers) validAnswers.size else 1,
+                            delayMs,
+                            cancelOnReply,
+                        )
+                        onDismiss()
+                    } else {
+                        creatorVisible = true
+                    }
+                },
+                onDismiss = {
+                    scheduleExpanded = false
+                    creatorVisible = true
+                },
+            )
+        }
+        return
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -165,7 +194,10 @@ fun PollCreatorSheet(
                 Spacer(Modifier.width(Spacing.sm))
                 if (onSchedulePoll != null && !isEditing) {
                     TextButton(
-                        onClick = { scheduleExpanded = true },
+                        onClick = {
+                            scheduleExpanded = true
+                            creatorVisible = false
+                        },
                         enabled = isValid,
                     ) {
                         Text(stringResource(Res.string.send_later))
@@ -191,24 +223,5 @@ fun PollCreatorSheet(
                 }
             }
         }
-    }
-    if (scheduleExpanded && onSchedulePoll != null) {
-        ScheduleMessageSheet(
-            onSchedule = { delayMs, cancelOnReply ->
-                scheduleExpanded = false
-                val validAnswers = answers.filter { it.isNotBlank() }
-                if (question.isNotBlank() && validAnswers.size >= 2) {
-                    onSchedulePoll(
-                        question.trim(),
-                        validAnswers.map { it.trim() },
-                        if (allowMultipleAnswers) validAnswers.size else 1,
-                        delayMs,
-                        cancelOnReply,
-                    )
-                    onDismiss()
-                }
-            },
-            onDismiss = { scheduleExpanded = false },
-        )
     }
 }

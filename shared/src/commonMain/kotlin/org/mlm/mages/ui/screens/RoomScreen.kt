@@ -2535,7 +2535,12 @@ private fun ScheduledMessageBubble(
                     )
                 }
                 .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
-                .combinedClickable(onClick = { showReschedule = true }, onLongClick = { showActions = true })
+                .combinedClickable(
+                    role = Role.Button,
+                    onClick = { showReschedule = true },
+                    onLongClick = { showActions = true },
+                    onLongClickLabel = stringResource(Res.string.send_later),
+                )
                 .padding(horizontal = Spacing.md, vertical = Spacing.sm),
         ) {
             Text(scheduled.body, maxLines = 4, overflow = TextOverflow.Ellipsis)
