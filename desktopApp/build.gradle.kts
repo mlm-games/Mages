@@ -136,6 +136,15 @@ tasks.withType<JavaExec>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
+// The Compose desktop plugin wires `appImage` into the installers only on macOS.
+// On Linux the deb/rpm installers still read that input directory, which the
+// plugin declares as an output of `packageAppImage`, so Gradle 9's implicit
+// dependency validation rejects the configuration. Declare the ordering the
+// installers already assume: the app image directory exists before they run.
+tasks.matching { it.name == "packageDeb" || it.name == "packageRpm" }.configureEach {
+    dependsOn("packageAppImage")
+}
+
 // ================ Element Call Embedded Assets
 val elementCallAar by configurations.creating {
     isTransitive = false
