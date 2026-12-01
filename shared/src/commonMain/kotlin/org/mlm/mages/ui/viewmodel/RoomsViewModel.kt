@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import io.github.mlmgames.settings.core.SettingsRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import mages.shared.generated.resources.*
 import org.koin.core.component.inject
 import org.mlm.mages.AttachmentInfo
@@ -35,6 +36,7 @@ import org.mlm.mages.ui.RoomTypeFilter
 import org.mlm.mages.ui.RoomsUiState
 import org.mlm.mages.ui.ScheduledMessage
 import org.mlm.mages.ui.SpaceBadgeUi
+import org.mlm.mages.ui.util.nowMs
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.StringResource
 import mages.shared.generated.resources.Res
@@ -83,6 +85,32 @@ class RoomsViewModel(
                 prefetchVisibleStickerPreviews(current.mediaPreviews)
                 prefetchVisibleImagePreviews(current.mediaPreviews)
                 loadRoomListHeroes()
+            }
+        }
+
+        launch {
+            // A scheduled entry only exists once the homeserver accepted it, so
+            // an entry whose send time is long past was delivered while the app
+            // was closed or another room was open. Drop the stale bookkeeping.
+            val json = kotlinx.serialization.json.Json
+            while (isActive) {
+                val now = nowMs()
+                val due = runCatching {
+                    json.decodeFromString<List<ScheduledMessage>>(settings.value.scheduledMessagesJson)
+                }.getOrDefault(emptyList()).filter { now - it.sendAtMs > SCHEDULE_STALE_AFTER_MS }
+                if (due.isNotEmpty()) {
+                    settingsRepo.update { settings ->
+                        val existing = runCatching {
+                            json.decodeFromString<List<ScheduledMessage>>(settings.scheduledMessagesJson)
+                        }.getOrDefault(emptyList())
+                        settings.copy(
+                            scheduledMessagesJson = json.encodeToString(
+                                existing.filterNot { entry -> due.any { it.delayId == entry.delayId } }
+                            )
+                        )
+                    }
+                }
+                delay(STALE_SWEEP_INTERVAL_MS)
             }
         }
 
@@ -952,5 +980,11 @@ class RoomsViewModel(
         connToken?.let { token ->
             runCatching { service.portOrNull?.stopConnectionObserver(token) }
         }
+    }
+
+    private companion object {
+        /** Grace before a past-due schedule is treated as delivered elsewhere. */
+        const val SCHEDULE_STALE_AFTER_MS = 10 * 60 * 1000L
+        const val STALE_SWEEP_INTERVAL_MS = 60 * 1000L
     }
 }
