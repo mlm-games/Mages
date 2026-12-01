@@ -51,7 +51,7 @@ This is experimental-stage software. It is still in its early stages, and might 
   - Koin for dependency injection.
   - ViewModels for state, backed by the Rust core.
 
-Most Matrix-specific logic lives in Rust; Kotlin mostly handles presentation.
+Most Matrix-specific logic lives in Rust (sdk and exports); Kotlin mostly handles presentation.
 
 ## Building from source
 
