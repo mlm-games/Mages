@@ -46,6 +46,13 @@
     <content_attribute id="social-audio">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="5.5.1" date="2026-12-01" type="stable">
+      <description>
+        <ul>
+          <li>Previous release desktop build failure fix</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.5.0" date="2026-12-01" type="stable">
       <description>
         <ul>

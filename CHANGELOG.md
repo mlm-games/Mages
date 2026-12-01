@@ -1,3 +1,8 @@
+## v5.5.1
+
+- Previous release desktop build failure fix
+
+
 ## v5.5.0
 
 - Bump sdk to 0.20 and add send later functionality (long press send on supported homeservers)
