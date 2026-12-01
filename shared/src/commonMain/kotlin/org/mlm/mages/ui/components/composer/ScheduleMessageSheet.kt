@@ -128,7 +128,7 @@ fun ScheduleMessageSheet(
                 TextButton(onClick = {
                     pickDate = false
                     dateState.selectedDateMillis?.let { chosenDateMs = it; pickTime = true }
-                }) { Text(stringResource(Res.string.send_later_pick_date_and_time)) }
+                }) { Text(stringResource(Res.string.next)) }
             },
             dismissButton = {
                 TextButton(onClick = { pickDate = false }) { Text(stringResource(Res.string.cancel)) }

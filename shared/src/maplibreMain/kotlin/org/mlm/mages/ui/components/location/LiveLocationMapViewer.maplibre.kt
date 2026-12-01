@@ -532,14 +532,24 @@ actual fun LiveLocationMapViewer(
                             onLongClickLabel = stringResource(Res.string.send_later),
                         ),
                 ) {
-                    if (isSending) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.sending))
-                    } else {
-                        Icon(painterResource(Res.drawable.ic_location_on), contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.map_send_location))
+                    Row(
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        if (isSending) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.sending))
+                        } else {
+                            Icon(painterResource(Res.drawable.ic_location_on), contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.map_send_location))
+                        }
                     }
                 }
 

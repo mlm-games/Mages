@@ -2597,31 +2597,27 @@ private fun ScheduledMessageBubble(
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
             Column(Modifier.fillMaxWidth().padding(bottom = Spacing.xl)) {
-                Text(
-                    stringResource(Res.string.send_now),
-                    modifier = Modifier.fillMaxWidth()
-                        .clickable { showActions = false; onSendNow() }
-                        .padding(Spacing.lg),
+                ListItem(
+                    headlineContent = { Text(stringResource(Res.string.send_now)) },
+                    leadingContent = { Icon(painterResource(Res.drawable.ic_send), contentDescription = null) },
+                    modifier = Modifier.clickable { showActions = false; onSendNow() },
                 )
                 if (scheduled.kind == "text") {
-                    Text(
-                        stringResource(Res.string.edit),
-                        modifier = Modifier.fillMaxWidth()
-                            .clickable { showActions = false; onEdit() }
-                            .padding(Spacing.lg),
+                    ListItem(
+                        headlineContent = { Text(stringResource(Res.string.edit)) },
+                        leadingContent = { Icon(painterResource(Res.drawable.ic_edit), contentDescription = null) },
+                        modifier = Modifier.clickable { showActions = false; onEdit() },
                     )
                 }
-                Text(
-                    stringResource(Res.string.reschedule),
-                    modifier = Modifier.fillMaxWidth()
-                        .clickable { showActions = false; showReschedule = true }
-                        .padding(Spacing.lg),
+                ListItem(
+                    headlineContent = { Text(stringResource(Res.string.reschedule)) },
+                    leadingContent = { Icon(painterResource(Res.drawable.ic_schedule), contentDescription = null) },
+                    modifier = Modifier.clickable { showActions = false; showReschedule = true },
                 )
-                Text(
-                    stringResource(Res.string.delete_without_sending),
-                    modifier = Modifier.fillMaxWidth()
-                        .clickable { showActions = false; onDelete() }
-                        .padding(Spacing.lg),
+                ListItem(
+                    headlineContent = { Text(stringResource(Res.string.delete_without_sending)) },
+                    leadingContent = { Icon(painterResource(Res.drawable.ic_delete), contentDescription = null) },
+                    modifier = Modifier.clickable { showActions = false; onDelete() },
                 )
             }
         }
