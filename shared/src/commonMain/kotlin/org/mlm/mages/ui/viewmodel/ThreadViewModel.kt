@@ -804,7 +804,6 @@ class ThreadViewModel(
                 put("m.relates_to", kotlinx.serialization.json.buildJsonObject {
                     put("rel_type", kotlinx.serialization.json.JsonPrimitive("m.thread"))
                     put("event_id", kotlinx.serialization.json.JsonPrimitive(rootEventId))
-                    put("is_falling_back", kotlinx.serialization.json.JsonPrimitive(true))
                 })
             }
             service.port.sendDelayedRaw(roomId, "m.room.message", json.toString(), delayMs)

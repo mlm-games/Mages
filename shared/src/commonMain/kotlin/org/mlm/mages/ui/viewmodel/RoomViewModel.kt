@@ -961,6 +961,8 @@ class RoomViewModel(
                     pollQuestion = entry.pollQuestion,
                     pollAnswers = entry.pollAnswers,
                     pollMaxSelections = entry.pollMaxSelections,
+                    eventType = entry.eventType,
+                    contentJson = entry.contentJson,
                 )
             }
         }
@@ -1103,6 +1105,7 @@ class RoomViewModel(
     fun schedulePollEnd(pollEventId: String, delayMs: Long, cancelOnReply: Boolean = true) {
         val json = kotlinx.serialization.json.buildJsonObject {
             put("org.matrix.msc1767.text", kotlinx.serialization.json.JsonPrimitive("Poll ended"))
+            put("org.matrix.msc3381.poll.end", kotlinx.serialization.json.buildJsonObject {})
             put("m.relates_to", kotlinx.serialization.json.buildJsonObject {
                 put("rel_type", kotlinx.serialization.json.JsonPrimitive("m.reference"))
                 put("event_id", kotlinx.serialization.json.JsonPrimitive(pollEventId))
