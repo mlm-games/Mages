@@ -642,6 +642,7 @@
     <string name="setting_dynamic_colors">Dynamic Colors</string>
     <string name="setting_dynamic_colors_description">Use Material You colors (Android 12+)</string>
     <string name="setting_oled_black">Pure black (OLED)</string>
+    <string name="setting_oled_grey_ramp">Keep grey ramp (less pure)</string>
     <string name="setting_oled_black_description">Use a true black background in dark mode for OLED displays</string>
     <string name="setting_use_24_hour_time">Use 24-hour time</string>
     <string name="setting_use_24_hour_time_description">Show timestamps as a 24-hour clock instead of AM/PM</string>

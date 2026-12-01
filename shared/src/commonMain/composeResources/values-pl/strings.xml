@@ -1567,4 +1567,5 @@
     <string name="send_later_empty">Brak zaplanowanych wiadomości. Użyj zegara w polu wpisywania, aby wysłać wiadomość później.</string>
     <string name="send_later_unsupported">Ten serwer nie obsługuje zaplanowanych wiadomości.</string>
     <string name="schedule_one_attachment">Planuj po jednym załączniku.</string>
+    <string name="setting_oled_grey_ramp">Zachowaj szarą skalę (mniej czysta)</string>
 </resources>

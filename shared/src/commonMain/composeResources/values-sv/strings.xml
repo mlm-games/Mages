@@ -1565,4 +1565,5 @@
     <string name="send_later_empty">Inga planerade meddelanden. Använd klockan i textfältet för att skicka senare.</string>
     <string name="send_later_unsupported">Den här hemservern har inte stöd för schemalagda meddelanden.</string>
     <string name="schedule_one_attachment">Planera en bilaga i taget.</string>
+    <string name="setting_oled_grey_ramp">Behåll gråskala (mindre ren)</string>
 </resources>

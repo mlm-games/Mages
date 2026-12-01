@@ -1565,4 +1565,5 @@
     <string name="send_later_empty">Δεν υπάρχουν προγραμματισμένα μηνύματα. Χρησιμοποιήστε το ρολόι στο πεδίο σύνταξης για αποστολή αργότερα.</string>
     <string name="send_later_unsupported">Αυτός ο διακομιστής δεν υποστηρίζει προγραμματισμένα μηνύματα.</string>
     <string name="schedule_one_attachment">Προγραμματίστε ένα συνημμένο κάθε φορά.</string>
+    <string name="setting_oled_grey_ramp">Διατήρηση γκρί κλίμακας (λιγότερο καθαρή)</string>
 </resources>

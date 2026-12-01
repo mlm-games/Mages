@@ -1565,4 +1565,5 @@
     <string name="send_later_empty">Geen geplande berichten. Gebruik de klok in de invoerbalk om een bericht later te verzenden.</string>
     <string name="send_later_unsupported">Deze homeserver ondersteunt geen geplande berichten.</string>
     <string name="schedule_one_attachment">Plan één bijlage tegelijk.</string>
+    <string name="setting_oled_grey_ramp">Grijstrap behouden (minder zuiver)</string>
 </resources>

@@ -1569,4 +1569,5 @@
     <string name="send_later_empty">لا توجد رسائل مجدولة. استخدم الساعة في شريط الكتابة لإرسال رسالة لاحقًا.</string>
     <string name="send_later_unsupported">هذا الخادم لا يدعم جدولة الرسائل.</string>
     <string name="schedule_one_attachment">جدولة مرفق واحد في كل مرة.</string>
+    <string name="setting_oled_grey_ramp">الاحتفاظ بتدرج رمادي (أقل نقاءً)</string>
 </resources>

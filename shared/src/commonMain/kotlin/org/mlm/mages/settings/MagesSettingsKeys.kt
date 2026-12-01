@@ -13,6 +13,7 @@ object MagesSettingsKeys {
     const val THEME_MODE = "setting_theme"
     const val DYNAMIC_COLORS = "setting_dynamic_colors"
     const val OLED_BLACK = "setting_oled_black"
+    const val OLED_GREY_RAMP = "setting_oled_grey_ramp"
     const val USE_24_HOUR_TIME = "setting_use_24_hour_time"
     const val CHAT_WALLPAPER = "setting_chat_wallpaper"
     const val LANGUAGE = "setting_language"

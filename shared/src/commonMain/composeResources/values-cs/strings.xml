@@ -1567,4 +1567,5 @@
     <string name="send_later_empty">Žádné naplánované zprávy. K odeslání později použijte hodiny v psacím řádku.</string>
     <string name="send_later_unsupported">Tento domovský server nepodporuje plánované zprávy.</string>
     <string name="schedule_one_attachment">Naplánujte vždy jen jednu přílohu.</string>
+    <string name="setting_oled_grey_ramp">Ponechat šedý přechod (méně čistá)</string>
 </resources>

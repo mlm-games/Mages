@@ -1567,4 +1567,5 @@
     <string name="send_later_empty">Немає запланованих повідомлень. Використовуйте годинник у полі вводу, щоб надіслати пізніше.</string>
     <string name="send_later_unsupported">Цей сервер не підтримує заплановані повідомлення.</string>
     <string name="schedule_one_attachment">Плануйте по одному вкладенню за раз.</string>
+    <string name="setting_oled_grey_ramp">Зберегти сіру шкалу (менш чисто)</string>
 </resources>

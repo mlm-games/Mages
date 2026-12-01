@@ -1564,4 +1564,5 @@
     <string name="send_later_empty">沒有已排程的訊息。使用輸入列中的時鐘即可稍後傳送。</string>
     <string name="send_later_unsupported">此伺服器不支援排程傳送訊息。</string>
     <string name="schedule_one_attachment">每次只排程一個附件。</string>
+    <string name="setting_oled_grey_ramp">保留灰階（不那麼純）</string>
 </resources>

@@ -264,6 +264,7 @@ private fun AppContent(
                 darkTheme = isDark,
                 dynamicColors = settings.dynamicColors,
                 oledBlack = settings.oledBlack,
+                    oledGreyRamp = settings.oledGreyRamp,
                 use24HourTime = settings.use24HourTime,
                 fontFamily = appFontFamily(settings.appFont, settings.appFontWidth, settings.appFontRoundness),
                 reduceMotion = settings.reduceMotion,

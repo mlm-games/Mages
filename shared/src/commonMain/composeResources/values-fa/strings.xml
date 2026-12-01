@@ -1565,4 +1565,5 @@
     <string name="send_later_empty">هیچ پیام زمان بندی شده‌ای وجود ندارد. برای ارسال بعدی از ساعت در نوار نوشتن استفاده کنید.</string>
     <string name="send_later_unsupported">این سرور از زمان‌بندی پیام‌ها پشتیبانی نمی‌کند.</string>
     <string name="schedule_one_attachment">هر بار فقط یک پیوست را زمان بندی کنید.</string>
+    <string name="setting_oled_grey_ramp">حفظ طیف خاکستری (کمتر خالص)</string>
 </resources>

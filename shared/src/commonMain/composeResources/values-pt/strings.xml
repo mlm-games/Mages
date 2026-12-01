@@ -1565,4 +1565,5 @@
     <string name="send_later_empty">Nenhuma mensagem agendada. Use o relógio na caixa de texto para enviar depois.</string>
     <string name="send_later_unsupported">Este servidor não permite agendar mensagens.</string>
     <string name="schedule_one_attachment">Agende um anexo por vez.</string>
+    <string name="setting_oled_grey_ramp">Manter escala de cinza (menos pura)</string>
 </resources>

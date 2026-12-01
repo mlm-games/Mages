@@ -1566,4 +1566,5 @@
     <string name="send_later_empty">Nema zakazanih poruka. Koristi sat u traci za pisanje za slanje kasnije.</string>
     <string name="send_later_unsupported">Ovaj poslužitelj ne podržava zakazane poruke.</string>
     <string name="schedule_one_attachment">Zakaži jedan prilog odjednom.</string>
+    <string name="setting_oled_grey_ramp">Zadrži sivu ljestvicu (manje čisto)</string>
 </resources>

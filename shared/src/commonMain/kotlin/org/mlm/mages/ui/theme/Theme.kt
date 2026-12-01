@@ -103,6 +103,7 @@ fun MainTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColors: Boolean = true,
     oledBlack: Boolean = false,
+    oledGreyRamp: Boolean = false,
     use24HourTime: Boolean = true,
     fontFamily: FontFamily = FontFamily.Default,
     reduceMotion: Boolean = false,
@@ -111,23 +112,44 @@ fun MainTheme(
     val baseScheme = getDynamicColorScheme(darkTheme, dynamicColors)
         ?: if (darkTheme) DarkColorScheme else LightColorScheme
 
-    // OLED override (only in dark mode, can reuse in other apps too)
+    // OLED override (only in dark mode, can reuse in other apps too).
+    // Two flavours: the grey ramp keeps a hint of depth between surfaces, while
+    // the default collapses the whole ramp to true black and relies on
+    // outline/outlineVariant to separate them.
     val colorScheme = if (darkTheme && oledBlack) {
-        baseScheme.copy(
-            background = Color.Black,
-            surface = Color.Black,
-            surfaceDim = Color.Black,
-            surfaceBright = Color(0xFF1A1A1A),
-            surfaceContainerLowest = Color.Black,
-            surfaceContainerLow = Color(0xFF0A0A0A),
-            surfaceContainer = Color(0xFF121212),
-            surfaceContainerHigh = Color(0xFF1A1A1A),
-            surfaceContainerHighest = Color(0xFF222222),
-            surfaceVariant = Color(0xFF121212),
-            outline = Color(0xFF2E2E2E),
-            outlineVariant = Color(0xFF1A1A1A),
-            scrim = Color.Black,
-        )
+        if (oledGreyRamp) {
+            baseScheme.copy(
+                background = Color.Black,
+                surface = Color.Black,
+                surfaceDim = Color.Black,
+                surfaceBright = Color(0xFF1A1A1A),
+                surfaceContainerLowest = Color.Black,
+                surfaceContainerLow = Color(0xFF0A0A0A),
+                surfaceContainer = Color(0xFF121212),
+                surfaceContainerHigh = Color(0xFF1A1A1A),
+                surfaceContainerHighest = Color(0xFF222222),
+                surfaceVariant = Color(0xFF121212),
+                outline = Color(0xFF2E2E2E),
+                outlineVariant = Color(0xFF1A1A1A),
+                scrim = Color.Black,
+            )
+        } else {
+            baseScheme.copy(
+                background = Color.Black,
+                surface = Color.Black,
+                surfaceDim = Color.Black,
+                surfaceBright = Color.Black,
+                surfaceContainerLowest = Color.Black,
+                surfaceContainerLow = Color.Black,
+                surfaceContainer = Color.Black,
+                surfaceContainerHigh = Color.Black,
+                surfaceContainerHighest = Color.Black,
+                surfaceVariant = Color(0xFF0C0C0C),
+                outline = Color(0xFF3A3A3A),
+                outlineVariant = Color(0xFF242424),
+                scrim = Color.Black,
+            )
+        }
     } else {
         baseScheme
     }

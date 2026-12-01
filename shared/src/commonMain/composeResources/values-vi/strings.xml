@@ -1565,4 +1565,5 @@
     <string name="send_later_empty">Không có tin nhắn đã đặt lịch. Dùng đồng hồ trong thanh soạn để gửi sau.</string>
     <string name="send_later_unsupported">Máy chủ này không hỗ trợ gửi tin nhắn theo lịch.</string>
     <string name="schedule_one_attachment">Chỉ đặt lịch một tệp đính kèm mỗi lần.</string>
+    <string name="setting_oled_grey_ramp">Giữ thang xám (ít thuần khiết hơn)</string>
 </resources>

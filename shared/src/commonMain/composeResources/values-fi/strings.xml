@@ -1565,4 +1565,5 @@
     <string name="send_later_empty">Ei ajastettuja viestejä. Käytä kirjoituskentän kelloa lähettääksesi viestin myöhemmin.</string>
     <string name="send_later_unsupported">Tämä kotipalvelin ei tue ajastettuja viestejä.</string>
     <string name="schedule_one_attachment">Ajasta yksi liite kerrallaan.</string>
+    <string name="setting_oled_grey_ramp">Säilytä harmaa asteikko (vähemmän puhdas)</string>
 </resources>

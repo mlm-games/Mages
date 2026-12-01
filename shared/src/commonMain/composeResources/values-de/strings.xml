@@ -1565,4 +1565,5 @@
     <string name="send_later_empty">Keine geplanten Nachrichten. Nutzen Sie die Uhr in der Texteingabe, um eine Nachricht später zu senden.</string>
     <string name="send_later_unsupported">Dieser Homeserver unterstützt keine geplanten Nachrichten.</string>
     <string name="schedule_one_attachment">Jeweils nur einen Anhang planen.</string>
+    <string name="setting_oled_grey_ramp">Graustufen behalten (weniger rein)</string>
 </resources>

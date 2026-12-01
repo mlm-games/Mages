@@ -1567,4 +1567,5 @@
     <string name="send_later_empty">Нет запланированных сообщений. Используйте часы в поле ввода, чтобы отправить сообщение позже.</string>
     <string name="send_later_unsupported">Этот сервер не поддерживает отложенную отправку сообщений.</string>
     <string name="schedule_one_attachment">Планируйте по одному вложению за раз.</string>
+    <string name="setting_oled_grey_ramp">Сохранить серую шкалу (менее чисто)</string>
 </resources>
