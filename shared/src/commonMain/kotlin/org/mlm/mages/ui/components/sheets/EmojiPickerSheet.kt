@@ -1,7 +1,7 @@
 package org.mlm.mages.ui.components.sheets
 
 import org.jetbrains.compose.resources.painterResource
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -25,6 +25,7 @@ import org.jetbrains.compose.resources.stringResource
 fun EmojiPickerSheet(
     onDismiss: () -> Unit,
     onEmojiSelected: (String) -> Unit,
+    onScheduleEmoji: ((String) -> Unit)? = null,
     onOpenPacks: (() -> Unit)? = null,
 ) {
     val recentStore: RecentEmojiStore = koinInject()
@@ -101,6 +102,7 @@ fun EmojiPickerSheet(
                     emojis = selectedCategory.emojis,
                     state = gridState,
                     onEmojiSelected = onEmojiSelected,
+                    onScheduleEmoji = onScheduleEmoji,
                     onDismiss = onDismiss,
                 )
             } else if (matches.isEmpty()) {
@@ -115,6 +117,7 @@ fun EmojiPickerSheet(
                     emojis = matches,
                     state = searchGridState,
                     onEmojiSelected = onEmojiSelected,
+                    onScheduleEmoji = onScheduleEmoji,
                     onDismiss = onDismiss,
                 )
             }
@@ -127,6 +130,7 @@ private fun EmojiGrid(
     emojis: List<EmojiEntry>,
     state: LazyGridState,
     onEmojiSelected: (String) -> Unit,
+    onScheduleEmoji: ((String) -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     LazyVerticalGrid(
@@ -146,7 +150,11 @@ private fun EmojiGrid(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .clickable { onEmojiSelected(entry.emoji); onDismiss() },
+                    .combinedClickable(
+                        onClick = { onEmojiSelected(entry.emoji); onDismiss() },
+                        onLongClick = { onScheduleEmoji?.invoke(entry.emoji); onDismiss() },
+                        onLongClickLabel = stringResource(Res.string.send_later),
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(entry.emoji, fontSize = 24.sp, textAlign = TextAlign.Center)

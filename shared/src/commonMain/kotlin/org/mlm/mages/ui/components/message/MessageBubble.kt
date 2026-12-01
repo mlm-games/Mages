@@ -204,7 +204,9 @@ fun MessageBubble(
     onOpenAttachment: (() -> Unit)? = null,
     onShowPreview: (() -> Unit)? = null,
     onVote: ((String) -> Unit)? = null,
+    onScheduleVote: ((String) -> Unit)? = null,
     onEndPoll: (() -> Unit)? = null,
+    onScheduleEnd: (() -> Unit)? = null,
     onReplyPreviewClick: (() -> Unit)? = null,
     onOpenThread: (() -> Unit)? = null,
     onSenderClick: (() -> Unit)? = null,
@@ -505,7 +507,9 @@ fun MessageBubble(
                                     poll = model.poll,
                                     isMine = isMine,
                                     onVote = { optId -> onVote?.invoke(optId) },
-                                    onEndPoll = { onEndPoll?.invoke() }
+                                    onScheduleVote = onScheduleVote,
+                                    onEndPoll = { onEndPoll?.invoke() },
+                                    onScheduleEnd = onScheduleEnd
                                 )
                                 Spacer(Modifier.height(Spacing.xs))
                                 MessageTimeAndStatus(

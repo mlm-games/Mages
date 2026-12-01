@@ -21,6 +21,7 @@ expect fun LiveLocationMapViewer(
     onStopSharing: (() -> Unit)? = null,
     isSending: Boolean = false,
     onSendPickedLocation: ((lat: Double, lon: Double) -> Unit)? = null,
+    onSchedulePickedLocation: ((lat: Double, lon: Double) -> Unit)? = null,
     onCenterOnMyLocation: (() -> Unit)? = null,
     initialLat: Double? = null,
     initialLon: Double? = null,

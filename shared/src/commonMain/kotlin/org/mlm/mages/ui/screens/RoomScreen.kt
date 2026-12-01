@@ -328,6 +328,7 @@ fun RoomScreen(
 
     var isDragging by remember { mutableStateOf(false) }
     var scheduleExpanded by remember { mutableStateOf(true) }
+    var pendingSchedule by remember { mutableStateOf<((Long, Boolean) -> Unit)?>(null) }
     var sheetEvent by remember { mutableStateOf<MessageEvent?>(null) }
     var openedImageKey by remember { mutableStateOf<String?>(null) }
     var openedImageItems by remember { mutableStateOf<List<ImageViewerItem>?>(null) }
@@ -1017,6 +1018,25 @@ fun RoomScreen(
                                                         viewModel.react(bubbleItem.event, emoji)
                                                     }
                                                 },
+                                                onScheduleVote = { optionId ->
+                                                    pendingSchedule = { delayMs, cancelOnReply ->
+                                                        viewModel.schedulePollVote(
+                                                            bubbleItem.event.eventId,
+                                                            optionId,
+                                                            delayMs,
+                                                            cancelOnReply,
+                                                        )
+                                                    }
+                                                },
+                                                onScheduleEndPoll = {
+                                                    pendingSchedule = { delayMs, cancelOnReply ->
+                                                        viewModel.schedulePollEnd(
+                                                            bubbleItem.event.eventId,
+                                                            delayMs,
+                                                            cancelOnReply,
+                                                        )
+                                                    }
+                                                },
                                                 onOpenAttachment = {
                                                     val event = bubbleItem.event
                                                     if (state.isSelectionMode) {
@@ -1276,6 +1296,11 @@ fun RoomScreen(
             onDismiss = viewModel::hideShareLocation,
             mode = LocationViewerMode.PickStatic,
             onSendPickedLocation = { lat, lon -> viewModel.sendStaticLocation(lat, lon) },
+            onSchedulePickedLocation = { lat, lon ->
+                pendingSchedule = { delayMs, cancelOnReply ->
+                    viewModel.scheduleLocation("geo:$lat,$lon", "Location", delayMs, cancelOnReply)
+                }
+            },
             isSending = state.isSendingShareLocation,
             initialLat = state.shareLocationInitialLat,
             initialLon = state.shareLocationInitialLon,
@@ -1390,6 +1415,11 @@ fun RoomScreen(
             },
             onReport = { viewModel.showReportDialog(event) },
             onShowMessageInfo = { viewModel.showMessageInfo(event) },
+            onScheduleReaction = { emoji ->
+                pendingSchedule = { delayMs, cancelOnReply ->
+                    viewModel.scheduleReaction(emoji, event.eventId, delayMs, cancelOnReply)
+                }
+            },
             onReact = { emoji ->
                 if (state.sendReactionAction.isEnabled) {
                     viewModel.react(event, emoji)
@@ -1456,6 +1486,16 @@ fun RoomScreen(
                 onOpenForwardPicker(state.roomId, listOf(eventId))
             },
             onDismiss = viewModel::hidePinnedMessagesSheet
+        )
+    }
+
+    pendingSchedule?.let { action ->
+        ScheduleMessageSheet(
+            onSchedule = { delayMs, cancelOnReply ->
+                pendingSchedule = null
+                action(delayMs, cancelOnReply)
+            },
+            onDismiss = { pendingSchedule = null },
         )
     }
 
@@ -2004,6 +2044,8 @@ private fun MessageItem(
     onReply: () -> Unit,
     onOpenActions: () -> Unit,
     onReact: (String) -> Unit,
+    onScheduleVote: ((String) -> Unit)? = null,
+    onScheduleEndPoll: (() -> Unit)? = null,
     onOpenAttachment: () -> Unit,
     onOpenThread: () -> Unit,
     onSaveReturnPosition: (String) -> Unit,
@@ -2333,6 +2375,8 @@ private fun MessageItem(
                             event.pollData?.let { p -> viewModel.votePoll(event.eventId, p, optionId) }
                         },
                         onEndPoll = { viewModel.endPoll(event.eventId) },
+                        onScheduleVote = onScheduleVote,
+                        onScheduleEnd = onScheduleEndPoll,
                         onMentionClick = viewModel::selectMemberForAction,
                         onReplyPreviewClick = event.replyToEventId?.let { rid ->
                             {

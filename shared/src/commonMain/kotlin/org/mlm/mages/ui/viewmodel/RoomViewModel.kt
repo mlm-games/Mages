@@ -1048,6 +1048,78 @@ class RoomViewModel(
         }
     }
 
+    private fun scheduleRawEvent(
+        eventType: String,
+        contentJson: String,
+        body: String,
+        delayMs: Long,
+        cancelOnReply: Boolean,
+    ) {
+        val roomId = currentState.roomId
+        launch {
+            service.port.sendDelayedRaw(roomId, eventType, contentJson, delayMs).onSuccess { delayId ->
+                rememberScheduled(
+                    delayId = delayId,
+                    body = body,
+                    delayMs = delayMs,
+                    cancelOnReply = cancelOnReply,
+                    kind = "raw",
+                    eventType = eventType,
+                    contentJson = contentJson,
+                )
+                _events.send(Event.ShowSuccess("Scheduled event: $delayId"))
+            }.onFailure { error ->
+                _events.send(Event.ShowError(error.message ?: getString(Res.string.send_failed)))
+            }
+        }
+    }
+
+    fun scheduleReaction(emoji: String, targetEventId: String, delayMs: Long, cancelOnReply: Boolean = true) {
+        val json = kotlinx.serialization.json.buildJsonObject {
+            put("m.relates_to", kotlinx.serialization.json.buildJsonObject {
+                put("rel_type", kotlinx.serialization.json.JsonPrimitive("m.annotation"))
+                put("event_id", kotlinx.serialization.json.JsonPrimitive(targetEventId))
+                put("key", kotlinx.serialization.json.JsonPrimitive(emoji))
+            })
+        }
+        scheduleRawEvent("m.reaction", json.toString(), emoji, delayMs, cancelOnReply)
+    }
+
+    fun schedulePollVote(pollEventId: String, optionId: String, delayMs: Long, cancelOnReply: Boolean = true) {
+        val json = kotlinx.serialization.json.buildJsonObject {
+            put("org.matrix.msc3381.poll.response", kotlinx.serialization.json.buildJsonObject {
+                put("answers", kotlinx.serialization.json.buildJsonArray {
+                    add(kotlinx.serialization.json.JsonPrimitive(optionId))
+                })
+            })
+            put("m.relates_to", kotlinx.serialization.json.buildJsonObject {
+                put("rel_type", kotlinx.serialization.json.JsonPrimitive("m.reference"))
+                put("event_id", kotlinx.serialization.json.JsonPrimitive(pollEventId))
+            })
+        }
+        scheduleRawEvent("org.matrix.msc3381.poll.response", json.toString(), optionId, delayMs, cancelOnReply)
+    }
+
+    fun schedulePollEnd(pollEventId: String, delayMs: Long, cancelOnReply: Boolean = true) {
+        val json = kotlinx.serialization.json.buildJsonObject {
+            put("org.matrix.msc1767.text", kotlinx.serialization.json.JsonPrimitive("Poll ended"))
+            put("m.relates_to", kotlinx.serialization.json.buildJsonObject {
+                put("rel_type", kotlinx.serialization.json.JsonPrimitive("m.reference"))
+                put("event_id", kotlinx.serialization.json.JsonPrimitive(pollEventId))
+            })
+        }
+        scheduleRawEvent("org.matrix.msc3381.poll.end", json.toString(), "Poll ended", delayMs, cancelOnReply)
+    }
+
+    fun scheduleLocation(geoUri: String, label: String, delayMs: Long, cancelOnReply: Boolean = true) {
+        val json = kotlinx.serialization.json.buildJsonObject {
+            put("msgtype", kotlinx.serialization.json.JsonPrimitive("m.location"))
+            put("body", kotlinx.serialization.json.JsonPrimitive(label))
+            put("geo_uri", kotlinx.serialization.json.JsonPrimitive(geoUri))
+        }
+        scheduleRawEvent("m.room.message", json.toString(), label, delayMs, cancelOnReply)
+    }
+
     fun send() {
         val s = currentState
         val pending = s.attachments

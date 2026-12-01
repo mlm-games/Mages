@@ -5,7 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -28,7 +28,9 @@ fun PollBubble(
     poll: PollData,
     isMine: Boolean,
     onVote: (String) -> Unit,
+    onScheduleVote: ((String) -> Unit)? = null,
     onEndPoll: () -> Unit,
+    onScheduleEnd: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val showResults = poll.isEnded || poll.kind == PollKind.Disclosed
@@ -92,7 +94,8 @@ fun PollBubble(
                 showResults = showResults,
                 enabled = !poll.isEnded,
                 isMine = isMine,
-                onClick = { onVote(option.id) }
+                onClick = { onVote(option.id) },
+                onScheduleVote = onScheduleVote,
             )
             if (index < poll.options.lastIndex) {
                 Spacer(Modifier.height(6.dp))
@@ -120,7 +123,11 @@ fun PollBubble(
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier
                         .clip(RoundedCornerShape(4.dp))
-                        .clickable(onClick = onEndPoll)
+                        .combinedClickable(
+                            onClick = onEndPoll,
+                            onLongClick = { onScheduleEnd?.invoke() },
+                            onLongClickLabel = stringResource(Res.string.send_later),
+                        )
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 )
             }
@@ -135,7 +142,8 @@ private fun PollOptionItem(
     showResults: Boolean,
     enabled: Boolean,
     isMine: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onScheduleVote: ((String) -> Unit)? = null,
 ) {
     val contentColor = if (isMine) MaterialTheme.colorScheme.onPrimaryContainer
     else MaterialTheme.colorScheme.onSurfaceVariant
@@ -163,7 +171,12 @@ private fun PollOptionItem(
             .clip(RoundedCornerShape(8.dp))
             .background(contentColor.copy(alpha = 0.06f))
             .border(1.dp, borderColor, RoundedCornerShape(8.dp))
-            .clickable(enabled = enabled, onClick = onClick)
+            .combinedClickable(
+                enabled = enabled,
+                onClick = onClick,
+                onLongClick = { onScheduleVote?.invoke(option.id) },
+                onLongClickLabel = stringResource(Res.string.send_later),
+            )
     ) {
         if (showResults && percentage > 0) {
             Box(

@@ -58,6 +58,7 @@ import org.mlm.mages.ui.displayPreview
 import org.mlm.mages.ui.components.composer.ActionBanner
 import org.mlm.mages.ui.components.composer.EmoteSuggestion
 import org.mlm.mages.ui.components.composer.MessageComposer
+import org.mlm.mages.ui.components.composer.ScheduleMessageSheet
 import org.mlm.mages.ui.components.AttachmentData
 import org.mlm.mages.ui.components.AttachmentSourceKind
 import org.mlm.mages.ui.components.attachment.AttachmentPicker
@@ -250,6 +251,8 @@ fun ThreadRoute(
         onClearFocus = viewModel::clearFocusedEvent,
         onFocusMissing = { postError(messageNotFound) },
         onSend = viewModel::send,
+        onSendDelayed = viewModel::sendDelayed,
+        canOpenSendLater = viewModel::checkSendLaterSupport,
         onInputChange = viewModel::setInput,
         onStartReply = viewModel::startReply,
         onCancelReply = viewModel::cancelReply,
@@ -396,6 +399,8 @@ fun ThreadScreen(
     onClearFocus: () -> Unit = {},
     onFocusMissing: () -> Unit = {},
     onSend: () -> Unit,
+    onSendDelayed: (Long, Boolean) -> Unit,
+    canOpenSendLater: suspend () -> Boolean,
     onInputChange: (String) -> Unit,
     onStartReply: (MessageEvent) -> Unit,
     onCancelReply: () -> Unit,
@@ -455,6 +460,7 @@ fun ThreadScreen(
     onShowPreview: ((MessageEvent) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
+    var pendingSchedule by remember { mutableStateOf<((Long, Boolean) -> Unit)?>(null) }
     var sheetItemId by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     val rootListIndex = state.replies.size + if (state.hasMore) 1 else 0
@@ -593,6 +599,12 @@ fun ThreadScreen(
                         isUploadingAttachment = isUploadingAttachment,
                         onValueChange = onInputChange,
                         onSend = onSend,
+                        onSendLater = { _, _ ->
+                            pendingSchedule = { scheduledMs, scheduledCancel ->
+                                onSendDelayed(scheduledMs, scheduledCancel)
+                            }
+                        },
+                        canOpenSendLater = canOpenSendLater,
                         onCancelReply = onCancelReply,
                         onCancelEdit = onCancelEdit,
                         onAttach = onAttach,
@@ -949,6 +961,16 @@ fun ThreadScreen(
                 }
             }
         }
+    }
+
+    pendingSchedule?.let { action ->
+        ScheduleMessageSheet(
+            onSchedule = { delayMs, cancelOnReply ->
+                pendingSchedule = null
+                action(delayMs, cancelOnReply)
+            },
+            onDismiss = { pendingSchedule = null },
+        )
     }
 
     val sheetEvent = sheetItemId?.let { id -> state.allMessages.firstOrNull { it.itemId == id } }

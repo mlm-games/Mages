@@ -1,6 +1,7 @@
 package org.mlm.mages.ui.components.sheets
 
 import org.jetbrains.compose.resources.painterResource
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -12,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -192,34 +194,40 @@ fun PollCreatorSheet(
                     Text(stringResource(Res.string.cancel))
                 }
                 Spacer(Modifier.width(Spacing.sm))
-                if (onSchedulePoll != null && !isEditing) {
-                    TextButton(
-                        onClick = {
-                            scheduleExpanded = true
-                            creatorVisible = false
-                        },
+                Surface(
+                    modifier = Modifier.combinedClickable(
                         enabled = isValid,
-                    ) {
-                        Text(stringResource(Res.string.send_later))
-                    }
-                    Spacer(Modifier.width(Spacing.sm))
-                }
-                Button(
-                    onClick = {
-                        val validAnswers = answers.filter { it.isNotBlank() }
-                        if (question.isNotBlank() && validAnswers.size >= 2) {
-                            val maxSelections = if (allowMultipleAnswers) validAnswers.size else 1
-                            onCreatePoll(question.trim(), validAnswers.map { it.trim() }, maxSelections)
-                            onDismiss()
-                        }
-                    },
-                    enabled = isValid
+                        role = Role.Button,
+                        onLongClickLabel = stringResource(Res.string.send_later),
+                        onClick = {
+                            val validAnswers = answers.filter { it.isNotBlank() }
+                            if (question.isNotBlank() && validAnswers.size >= 2) {
+                                val maxSelections = if (allowMultipleAnswers) validAnswers.size else 1
+                                onCreatePoll(question.trim(), validAnswers.map { it.trim() }, maxSelections)
+                                onDismiss()
+                            }
+                        },
+                        onLongClick = {
+                            if (!isEditing && onSchedulePoll != null) {
+                                scheduleExpanded = true
+                                creatorVisible = false
+                            }
+                        },
+                    ),
+                    shape = ButtonDefaults.shape,
+                    color = if (isValid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = if (isValid) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                 ) {
-                    if (!isEditing) {
-                        Icon(painterResource(Res.drawable.ic_send_filled), null)
-                        Spacer(Modifier.width(Spacing.sm))
+                    Row(
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (!isEditing) {
+                            Icon(painterResource(Res.drawable.ic_send_filled), null)
+                            Spacer(Modifier.width(Spacing.sm))
+                        }
+                        Text(if (isEditing) stringResource(Res.string.save_poll) else stringResource(Res.string.create_poll))
                     }
-                    Text(if (isEditing) stringResource(Res.string.save_poll) else stringResource(Res.string.create_poll))
                 }
             }
         }

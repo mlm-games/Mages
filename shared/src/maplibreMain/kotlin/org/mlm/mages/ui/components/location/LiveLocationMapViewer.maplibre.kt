@@ -3,6 +3,7 @@ package org.mlm.mages.ui.components.location
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -182,6 +183,7 @@ actual fun LiveLocationMapViewer(
     onStopSharing: (() -> Unit)?,
     isSending: Boolean,
     onSendPickedLocation: ((lat: Double, lon: Double) -> Unit)?,
+    onSchedulePickedLocation: ((lat: Double, lon: Double) -> Unit)?,
     onCenterOnMyLocation: (() -> Unit)?,
     initialLat: Double?,
     initialLon: Double?,
@@ -509,16 +511,26 @@ actual fun LiveLocationMapViewer(
                         },
                 )
 
-                Button(
-                    onClick = {
-                        val target = mapState.cameraPosition.target
-                        onSendPickedLocation?.invoke(target.latitude, target.longitude)
-                    },
-                    enabled = !isSending,
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(24.dp)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .combinedClickable(
+                            enabled = !isSending,
+                            onClick = {
+                                val target = mapState.cameraPosition.target
+                                onSendPickedLocation?.invoke(target.latitude, target.longitude)
+                            },
+                            onLongClick = {
+                                val target = mapState.cameraPosition.target
+                                onSchedulePickedLocation?.invoke(target.latitude, target.longitude)
+                            },
+                            onLongClickLabel = stringResource(Res.string.send_later),
+                        ),
                 ) {
                     if (isSending) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)

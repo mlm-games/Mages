@@ -779,6 +779,70 @@ class ThreadViewModel(
         }
     }
 
+    suspend fun checkSendLaterSupport(): Boolean {
+        val port = service.portOrNull ?: return false
+        val supported = runCatching { port.supportsDelayedEvents() }.getOrNull()?.getOrNull()
+        if (supported == true) return true
+        _events.send(Event.ShowError(getString(Res.string.send_later_unsupported)))
+        return false
+    }
+
+    fun sendDelayed(delayMs: Long, cancelOnReply: Boolean = true) {
+        val text = currentState.input.trim()
+        if (text.isBlank()) return
+        updateState { copy(input = "") }
+        launch {
+            saveDraft("")
+            val outgoing = text.toOutgoingText()
+            val json = kotlinx.serialization.json.buildJsonObject {
+                put("msgtype", kotlinx.serialization.json.JsonPrimitive("m.text"))
+                put("body", kotlinx.serialization.json.JsonPrimitive(outgoing?.body ?: text))
+                outgoing?.formattedBody?.let {
+                    put("formatted_body", kotlinx.serialization.json.JsonPrimitive(it))
+                    put("format", kotlinx.serialization.json.JsonPrimitive("org.matrix.custom.html"))
+                }
+                put("m.relates_to", kotlinx.serialization.json.buildJsonObject {
+                    put("rel_type", kotlinx.serialization.json.JsonPrimitive("m.thread"))
+                    put("event_id", kotlinx.serialization.json.JsonPrimitive(rootEventId))
+                    put("is_falling_back", kotlinx.serialization.json.JsonPrimitive(true))
+                })
+            }
+            service.port.sendDelayedRaw(roomId, "m.room.message", json.toString(), delayMs)
+                .onSuccess { delayId ->
+                    val now = kotlin.time.Clock.System.now().toEpochMilliseconds()
+                    val entry = org.mlm.mages.ui.ScheduledMessage(
+                        delayId = delayId,
+                        roomId = roomId,
+                        body = outgoing?.body ?: text,
+                        sendAtMs = now + delayMs,
+                        createdAtMs = now,
+                        cancelOnReply = cancelOnReply,
+                        kind = "raw",
+                        formattedBody = outgoing?.formattedBody,
+                        eventType = "m.room.message",
+                        contentJson = json.toString(),
+                    )
+                    settingsRepo.update { settings ->
+                        val serializer = kotlinx.serialization.json.Json
+                        val existing = runCatching {
+                            serializer.decodeFromString<List<org.mlm.mages.ui.ScheduledMessage>>(
+                                settings.scheduledMessagesJson
+                            )
+                        }.getOrDefault(emptyList())
+                        settings.copy(
+                            scheduledMessagesJson = serializer.encodeToString(existing + entry)
+                        )
+                    }
+                    _events.send(Event.ShowSuccess("Scheduled thread reply: $delayId"))
+                }
+                .onFailure { error ->
+                    updateState { copy(input = text) }
+                    saveDraft(text)
+                    _events.send(Event.ShowError(error.message ?: getString(Res.string.send_failed)))
+                }
+        }
+    }
+
     fun send() {
         if (currentState.isUploadingAttachment) return
         if (currentState.editingEvent != null) {

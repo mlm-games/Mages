@@ -1,6 +1,7 @@
 package org.mlm.mages.ui.components.sheets
 
 import org.jetbrains.compose.resources.painterResource
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -59,6 +60,7 @@ fun MessageActionSheet(
     onReport: (() -> Unit)? = null,
     onShowMessageInfo: (() -> Unit)? = null,
     onReact: (String) -> Unit,
+    onScheduleReaction: ((String) -> Unit)? = null,
     onMarkReadHere: () -> Unit,
     onReplyInThread: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
@@ -93,6 +95,7 @@ fun MessageActionSheet(
     if (showEmojiPicker) {
         EmojiPickerSheet(
             onEmojiSelected = { emoji -> onReact(emoji); onDismiss() },
+            onScheduleEmoji = onScheduleReaction,
             onDismiss = { showEmojiPicker = false }
         )
         return
@@ -120,6 +123,7 @@ fun MessageActionSheet(
                         resolveReactionPreview(null, mxcUrl, reactionMimes[mxcUrl], false)
                     },
                     onReact = { emoji -> onReact(emoji); onDismiss() },
+                    onScheduleReaction = onScheduleReaction,
                     onOpenPicker = { showEmojiPicker = true },
                     onOpenImagePicker = { showImagePicker = true }
                 )
@@ -316,6 +320,7 @@ private fun QuickReactionsRow(
     reactions: List<String>,
     resolvePreview: suspend (String) -> String?,
     onReact: (String) -> Unit,
+    onScheduleReaction: ((String) -> Unit)? = null,
     onOpenPicker: () -> Unit,
     onOpenImagePicker: () -> Unit
 ) {
@@ -323,7 +328,15 @@ private fun QuickReactionsRow(
     Spacer(Modifier.height(Spacing.sm))
     LazyRow(contentPadding = PaddingValues(horizontal = Spacing.lg), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         items(reactions) { key ->
-            Surface(onClick = { onReact(key) }, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.size(48.dp)) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.size(48.dp).combinedClickable(
+                    onClick = { onReact(key) },
+                    onLongClick = { onScheduleReaction?.invoke(key) },
+                    onLongClickLabel = stringResource(Res.string.send_later),
+                ),
+            ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     ReactionGlyph(key = key, size = 26.dp, resolvePreview = resolvePreview)
                 }

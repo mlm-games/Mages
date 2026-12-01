@@ -40,6 +40,7 @@ actual fun LiveLocationMapViewer(
     onStopSharing: (() -> Unit)?,
     isSending: Boolean,
     onSendPickedLocation: ((lat: Double, lon: Double) -> Unit)?,
+    onSchedulePickedLocation: ((lat: Double, lon: Double) -> Unit)?,
     onCenterOnMyLocation: (() -> Unit)?,
     initialLat: Double?,
     initialLon: Double?,
