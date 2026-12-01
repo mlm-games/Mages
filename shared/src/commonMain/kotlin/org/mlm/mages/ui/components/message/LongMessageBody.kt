@@ -157,6 +157,10 @@ private fun FullMessageDialog(
                         .padding(Spacing.md)
                 ) {
                     SelectionContainer {
+                        // Text selection is the point of this dialog, and a
+                        // selectable inline pill swallows the drag: the mention
+                        // keeps its pill look but stops being clickable so a
+                        // selection can cross it.
                         FormattedBodyText(
                             formattedBody = formattedBody,
                             fallbackBody = fallbackBody,
@@ -165,7 +169,7 @@ private fun FullMessageDialog(
                             emotePaths = emotePaths,
                             mentionRefs = mentionRefs,
                             mentionsRoom = mentionsRoom,
-                            onMentionClick = onMentionClick,
+                            onMentionClick = null,
                         )
                     }
                 }
