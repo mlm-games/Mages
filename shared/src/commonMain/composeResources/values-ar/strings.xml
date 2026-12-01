@@ -1570,4 +1570,5 @@
     <string name="send_later_unsupported">هذا الخادم لا يدعم جدولة الرسائل.</string>
     <string name="schedule_one_attachment">جدولة مرفق واحد في كل مرة.</string>
     <string name="setting_oled_grey_ramp">الاحتفاظ بتدرج رمادي (أقل نقاءً)</string>
+    <string name="setting_show_total_unread_badge">إظهار شارة غير المقروء الكلي</string>
 </resources>

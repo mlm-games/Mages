@@ -1568,4 +1568,5 @@
     <string name="send_later_unsupported">Ten serwer nie obsługuje zaplanowanych wiadomości.</string>
     <string name="schedule_one_attachment">Planuj po jednym załączniku.</string>
     <string name="setting_oled_grey_ramp">Zachowaj szarą skalę (mniej czysta)</string>
+    <string name="setting_show_total_unread_badge">Pokaż łączną plakietkę nieprzeczytanych</string>
 </resources>

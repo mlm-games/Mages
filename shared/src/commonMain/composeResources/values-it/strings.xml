@@ -1566,4 +1566,5 @@
     <string name="send_later_unsupported">Questo server non supporta i messaggi programmati.</string>
     <string name="schedule_one_attachment">Pianifica un allegato alla volta.</string>
     <string name="setting_oled_grey_ramp">Mantieni la scala di grigi (meno puro)</string>
+    <string name="setting_show_total_unread_badge">Mostra badge totale non letti</string>
 </resources>

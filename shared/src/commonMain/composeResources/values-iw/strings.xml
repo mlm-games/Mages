@@ -1568,4 +1568,5 @@
     <string name="send_later_unsupported">שרת זה אינו תומך בהודעות מתוזמנות.</string>
     <string name="schedule_one_attachment">תזמן קובץ מצורף אחד בכל פעם.</string>
     <string name="setting_oled_grey_ramp">שמור מדרגות אפור (פחות טהור)</string>
+    <string name="setting_show_total_unread_badge">הצג תג סך הלא-נקרא</string>
 </resources>

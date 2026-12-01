@@ -1566,4 +1566,5 @@
     <string name="send_later_unsupported">Ez a kiszolgáló nem támogatja az ütemezett üzeneteket.</string>
     <string name="schedule_one_attachment">Egyszerre csak egy mellékletet ütemezzen.</string>
     <string name="setting_oled_grey_ramp">Szürke skála megtartása (kevésbé tiszta)</string>
+    <string name="setting_show_total_unread_badge">Összes olvasatlan jelvény megjelenítése</string>
 </resources>

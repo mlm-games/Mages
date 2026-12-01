@@ -1565,4 +1565,5 @@
     <string name="send_later_unsupported">此伺服器不支援排程傳送訊息。</string>
     <string name="schedule_one_attachment">每次只排程一個附件。</string>
     <string name="setting_oled_grey_ramp">保留灰階（不那麼純）</string>
+    <string name="setting_show_total_unread_badge">顯示全部未讀標記</string>
 </resources>

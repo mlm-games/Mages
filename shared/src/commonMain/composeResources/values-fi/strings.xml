@@ -1566,4 +1566,5 @@
     <string name="send_later_unsupported">Tämä kotipalvelin ei tue ajastettuja viestejä.</string>
     <string name="schedule_one_attachment">Ajasta yksi liite kerrallaan.</string>
     <string name="setting_oled_grey_ramp">Säilytä harmaa asteikko (vähemmän puhdas)</string>
+    <string name="setting_show_total_unread_badge">Näytä lukemattomien kokonaismerkki</string>
 </resources>

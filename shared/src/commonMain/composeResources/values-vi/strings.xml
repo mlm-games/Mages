@@ -1566,4 +1566,5 @@
     <string name="send_later_unsupported">Máy chủ này không hỗ trợ gửi tin nhắn theo lịch.</string>
     <string name="schedule_one_attachment">Chỉ đặt lịch một tệp đính kèm mỗi lần.</string>
     <string name="setting_oled_grey_ramp">Giữ thang xám (ít thuần khiết hơn)</string>
+    <string name="setting_show_total_unread_badge">Hiển thị huy hiệu tổng chưa đọc</string>
 </resources>

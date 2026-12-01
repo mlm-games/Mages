@@ -1566,4 +1566,5 @@
     <string name="send_later_unsupported">Bu sunucu zamanlanmış mesajları desteklemiyor.</string>
     <string name="schedule_one_attachment">Her seferinde bir ek zamanlayın.</string>
     <string name="setting_oled_grey_ramp">Gri skalayı kor (daha az saf)</string>
+    <string name="setting_show_total_unread_badge">Toplam okunmamış rozetini göster</string>
 </resources>

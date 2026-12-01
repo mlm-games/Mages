@@ -1682,4 +1682,5 @@
     <string name="send_later_unsupported">Este servidor no admite los mensajes programados.</string>
     <string name="schedule_one_attachment">Programa un archivo adjunto a la vez.</string>
     <string name="setting_oled_grey_ramp">Mantener escala de grises (menos pura)</string>
+    <string name="setting_show_total_unread_badge">Mostrar distintivo de no leídos totales</string>
 </resources>

@@ -144,6 +144,7 @@ fun RoomsScreen(
                     unreadDmsCount = state.unreadDmsCount,
                     spacesUnreadCount = state.spacesUnreadCount,
                     totalUnreadCount = state.totalUnreadCount,
+                    showTotalUnreadBadge = settings.showTotalUnreadBadge,
                     scheduledCount = state.scheduledMessages.size,
                     showSwitchAccountButton = settings.showSwitchAccountButton,
                     onOpenSpaces = onOpenSpaces,
@@ -581,6 +582,7 @@ private fun RoomsTopBar(
     unreadDmsCount: Int,
     spacesUnreadCount: Int,
     totalUnreadCount: ULong,
+    showTotalUnreadBadge: Boolean = false,
     scheduledCount: Int,
     showSwitchAccountButton: Boolean,
     onSearchChange: (String) -> Unit,
@@ -598,7 +600,7 @@ private fun RoomsTopBar(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(Res.string.rooms), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (totalUnreadCount > 0u) {
+                    if (showTotalUnreadBadge && totalUnreadCount > 0u) {
                         Spacer(Modifier.width(6.dp))
                         Badge {
                             Text(

@@ -320,6 +320,13 @@ data class AppSettings(
     val showSendLaterButton: Boolean = false,
 
     @Setting(
+        titleKey = MagesSettingsKeys.SHOW_TOTAL_UNREAD_BADGE,
+        category = Appearance::class,
+        type = Toggle::class,
+    )
+    val showTotalUnreadBadge: Boolean = false,
+
+    @Setting(
         titleKey = MagesSettingsKeys.HIDE_MEMBERSHIP_EVENTS,
         descriptionKey = MagesSettingsKeys.HIDE_MEMBERSHIP_EVENTS_DESCRIPTION,
         category = Timeline::class,

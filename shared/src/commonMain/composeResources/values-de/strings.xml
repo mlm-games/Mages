@@ -1566,4 +1566,5 @@
     <string name="send_later_unsupported">Dieser Homeserver unterstützt keine geplanten Nachrichten.</string>
     <string name="schedule_one_attachment">Jeweils nur einen Anhang planen.</string>
     <string name="setting_oled_grey_ramp">Graustufen behalten (weniger rein)</string>
+    <string name="setting_show_total_unread_badge">Gesamt-Ungelesen-Abzeichen anzeigen</string>
 </resources>

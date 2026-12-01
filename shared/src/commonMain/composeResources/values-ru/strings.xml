@@ -1568,4 +1568,5 @@
     <string name="send_later_unsupported">Этот сервер не поддерживает отложенную отправку сообщений.</string>
     <string name="schedule_one_attachment">Планируйте по одному вложению за раз.</string>
     <string name="setting_oled_grey_ramp">Сохранить серую шкалу (менее чисто)</string>
+    <string name="setting_show_total_unread_badge">Показывать общий значок непрочитанных</string>
 </resources>

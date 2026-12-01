@@ -1565,4 +1565,5 @@
     <string name="send_later_unsupported">このホームサーバーはメッセージの予約送信に対応していません。</string>
     <string name="schedule_one_attachment">添付ファイルは一度に1つずつ予約してください。</string>
     <string name="setting_oled_grey_ramp">グレー階調を維持する（純粋度は低め）</string>
+    <string name="setting_show_total_unread_badge">未読総数バッジを表示</string>
 </resources>

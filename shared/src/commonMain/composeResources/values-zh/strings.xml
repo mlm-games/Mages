@@ -1565,4 +1565,5 @@
     <string name="send_later_unsupported">此服务器不支持定时发送消息。</string>
     <string name="schedule_one_attachment">每次只定时发送一个附件。</string>
     <string name="setting_oled_grey_ramp">保留灰阶（不那么纯）</string>
+    <string name="setting_show_total_unread_badge">显示全部未读标记</string>
 </resources>
