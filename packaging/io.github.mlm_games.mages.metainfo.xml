@@ -46,6 +46,15 @@
     <content_attribute id="social-audio">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="5.5.0" date="2026-12-01" type="stable">
+      <description>
+        <ul>
+          <li>Bump sdk to 0.20 and add send later functionality (long press send on supported homeservers)</li>
+          <li>fix member permission display</li>
+          <li>Revert "chore: default shift enter send mode"</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.4.10" date="2026-11-24" type="stable">
       <description>
         <ul>

@@ -1,3 +1,10 @@
+## v5.5.0
+
+- Bump sdk to 0.20 and add send later functionality (long press send on supported homeservers)
+- fix member permission display
+- Revert "chore: default shift enter send mode"
+
+
 ## v5.4.10
 
 - No user-facing changes were mentioned since previous release
