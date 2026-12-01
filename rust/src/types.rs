@@ -791,6 +791,26 @@ pub struct OwnProfile {
     pub call_joined_ts_ms: Option<i64>,
 }
 
+/// Outcome of an account password change, so callers can localize the
+/// failure instead of showing a raw server error.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+pub enum ChangePasswordKind {
+    Success,
+    /// The current password was rejected.
+    WrongPassword,
+    /// The homeserver refused the new password (too weak or not allowed).
+    Rejected,
+    /// The homeserver offers no password stage, so this client cannot change it.
+    Unsupported,
+    Failed,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Record)]
+pub struct ChangePasswordOutcome {
+    pub kind: ChangePasswordKind,
+    pub message: Option<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Record)]
 pub struct RoomHeroInfo {
     pub user_id: String,

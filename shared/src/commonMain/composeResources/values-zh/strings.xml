@@ -1566,4 +1566,20 @@
     <string name="schedule_one_attachment">每次只定时发送一个附件。</string>
     <string name="setting_oled_grey_ramp">保留灰阶（不那么纯）</string>
     <string name="setting_show_total_unread_badge">显示全部未读标记</string>
+    <string name="change_password">修改密码</string>
+    <string name="change_password_description">修改用于登录此账号的密码</string>
+    <string name="current_password">当前密码</string>
+    <string name="new_password">新密码</string>
+    <string name="confirm_new_password">确认新密码</string>
+    <string name="sign_out_of_other_devices">退出其他设备</string>
+    <string name="password_changed">密码已修改</string>
+    <string name="enter_current_password">请输入当前密码</string>
+    <string name="enter_new_password">请输入新密码</string>
+    <string name="passwords_do_not_match">两次输入的密码不一致</string>
+    <string name="password_must_differ">新密码必须与当前密码不同</string>
+    <string name="password_too_short">密码至少需要 8 个字符</string>
+    <string name="password_is_incorrect">当前密码不正确</string>
+    <string name="password_rejected_by_server">服务器拒绝了此密码</string>
+    <string name="password_change_not_supported">此服务器不允许在应用中修改密码</string>
+    <string name="password_change_failed">无法修改密码</string>
 </resources>

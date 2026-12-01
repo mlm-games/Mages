@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -35,9 +36,13 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.verticalScroll
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import io.github.mlmgames.settings.core.SettingField
@@ -99,6 +104,7 @@ private sealed interface SecuritySheet {
 
 private const val TIME_ZONE_FIELD = "m.tz"
 private const val SETTINGS_TAB_INDEX = 2
+private const val PASSWORD_MIN_LENGTH = 8
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,6 +126,7 @@ fun SecurityScreen(
     var verifyUserId by remember { mutableStateOf("") }
     var showVerifyUserDialog by remember { mutableStateOf(false) }
     var showResetWarning by remember { mutableStateOf(false) }
+    var showChangePassword by remember { mutableStateOf(false) }
     var activeSheet by remember { mutableStateOf<SecuritySheet?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -337,7 +344,8 @@ fun SecurityScreen(
                     onSaveField = viewModel::saveProfileField,
                     onDeleteField = viewModel::deleteProfileField,
                     onSaveStatus = viewModel::saveStatus,
-                    onClearStatus = viewModel::clearStatus
+                    onClearStatus = viewModel::clearStatus,
+                    onChangePassword = { showChangePassword = true }
                 )
 
                 2 -> SettingsTab(
@@ -461,7 +469,216 @@ fun SecurityScreen(
         )
     }
 
+    if (showChangePassword) {
+        ChangePasswordDialog(
+            isChanging = state.isChangingPassword,
+            error = state.passwordChangeError,
+            onConfirm = { currentPassword, newPassword, logoutDevices ->
+                viewModel.changePassword(currentPassword, newPassword, logoutDevices)
+            },
+            onDismiss = {
+                showChangePassword = false
+                viewModel.dismissPasswordChange()
+            },
+        )
+    }
+
+    LaunchedEffect(state.passwordChangeSuccess) {
+        if (state.passwordChangeSuccess) {
+            showChangePassword = false
+            viewModel.dismissPasswordChange()
+        }
+    }
+
     AvatarViewerHost(avatarViewer)
+}
+
+@Composable
+private fun ChangePasswordDialog(
+    isChanging: Boolean,
+    error: String?,
+    onConfirm: (String, String, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var currentPassword by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var logoutDevices by remember { mutableStateOf(true) }
+    var visible by remember { mutableStateOf(false) }
+    var submitError by remember { mutableStateOf<String?>(null) }
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        runCatching { focusRequester.requestFocus() }
+    }
+
+    LaunchedEffect(error) {
+        submitError = error
+    }
+
+    val tooShort = newPassword.isNotEmpty() && newPassword.length < PASSWORD_MIN_LENGTH
+    val sameAsCurrent = newPassword.isNotEmpty() && newPassword == currentPassword
+    val mismatch = confirmPassword.isNotEmpty() && confirmPassword != newPassword
+    val canSubmit = currentPassword.isNotEmpty() &&
+        newPassword.length >= PASSWORD_MIN_LENGTH &&
+        newPassword == confirmPassword &&
+        newPassword != currentPassword &&
+        !isChanging
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(painterResource(Res.drawable.ic_lock), null) },
+        title = { Text(stringResource(Res.string.change_password)) },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+            ) {
+                OutlinedTextField(
+                    value = currentPassword,
+                    onValueChange = {
+                        currentPassword = it
+                        submitError = null
+                    },
+                    label = { Text(stringResource(Res.string.current_password)) },
+                    placeholder = { Text(stringResource(Res.string.enter_current_password)) },
+                    singleLine = true,
+                    enabled = !isChanging,
+                    visualTransformation = if (visible) VisualTransformation.None
+                    else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Next
+                    ),
+                    trailingIcon = {
+                        PasswordVisibilityToggle(visible = visible, onToggle = { visible = !visible })
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                )
+                OutlinedTextField(
+                    value = newPassword,
+                    onValueChange = {
+                        newPassword = it
+                        submitError = null
+                    },
+                    label = { Text(stringResource(Res.string.new_password)) },
+                    placeholder = { Text(stringResource(Res.string.enter_new_password)) },
+                    singleLine = true,
+                    enabled = !isChanging,
+                    visualTransformation = if (visible) VisualTransformation.None
+                    else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Next
+                    ),
+                    trailingIcon = {
+                        PasswordVisibilityToggle(visible = visible, onToggle = { visible = !visible })
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = confirmPassword,
+                    onValueChange = {
+                        confirmPassword = it
+                        submitError = null
+                    },
+                    label = { Text(stringResource(Res.string.confirm_new_password)) },
+                    singleLine = true,
+                    enabled = !isChanging,
+                    visualTransformation = if (visible) VisualTransformation.None
+                    else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done
+                    ),
+                    trailingIcon = {
+                        PasswordVisibilityToggle(visible = visible, onToggle = { visible = !visible })
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (tooShort) {
+                    Text(
+                        text = stringResource(Res.string.password_too_short),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (sameAsCurrent) {
+                    Text(
+                        text = stringResource(Res.string.password_must_differ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (mismatch) {
+                    Text(
+                        text = stringResource(Res.string.passwords_do_not_match),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !isChanging) { logoutDevices = !logoutDevices }
+                ) {
+                    Checkbox(
+                        checked = logoutDevices,
+                        onCheckedChange = { logoutDevices = it },
+                        enabled = !isChanging
+                    )
+                    Text(
+                        text = stringResource(Res.string.sign_out_of_other_devices),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                if (submitError != null) {
+                    Text(
+                        text = submitError,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(currentPassword, newPassword, logoutDevices) },
+                enabled = canSubmit
+            ) {
+                if (isChanging) {
+                    CircularWavyProgressIndicator(modifier = Modifier.size(18.dp))
+                } else {
+                    Text(stringResource(Res.string.save))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isChanging) {
+                Text(stringResource(Res.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun PasswordVisibilityToggle(visible: Boolean, onToggle: () -> Unit) {
+    IconButton(onClick = onToggle) {
+        Icon(
+            painterResource(
+                if (visible) Res.drawable.ic_visibility_off else Res.drawable.ic_visibility
+            ),
+            null
+        )
+    }
 }
 
 @Composable
@@ -486,7 +703,8 @@ private fun ProfileTab(
     onSaveField: (String, String) -> Unit,
     onDeleteField: (String) -> Unit,
     onSaveStatus: (emoji: String, text: String) -> Unit,
-    onClearStatus: () -> Unit
+    onClearStatus: () -> Unit,
+    onChangePassword: () -> Unit
 ) {
     var displayName by remember(accountId, profile?.displayName) {
         mutableStateOf(profile?.displayName.orEmpty())
@@ -849,6 +1067,24 @@ private fun ProfileTab(
                     }
                 )
             }
+        }
+
+        item {
+            HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.sm))
+            ListItem(
+                headlineContent = { Text(stringResource(Res.string.change_password)) },
+                supportingContent = {
+                    Text(stringResource(Res.string.change_password_description))
+                },
+                leadingContent = {
+                    Icon(
+                        painterResource(Res.drawable.ic_lock),
+                        null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                modifier = Modifier.clickable(onClick = onChangePassword)
+            )
         }
 
         if (accountManagementUrl != null) {

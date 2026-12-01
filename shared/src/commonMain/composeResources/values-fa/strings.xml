@@ -1567,4 +1567,20 @@
     <string name="schedule_one_attachment">هر بار فقط یک پیوست را زمان بندی کنید.</string>
     <string name="setting_oled_grey_ramp">حفظ طیف خاکستری (کمتر خالص)</string>
     <string name="setting_show_total_unread_badge">نمایش نشانگر کل خوانده نشده</string>
+    <string name="change_password">تغییر گذرواژه</string>
+    <string name="change_password_description">گذرواژهٔ مورد استفاده برای ورود به این حساب را تغییر دهید</string>
+    <string name="current_password">گذرواژهٔ کنونی</string>
+    <string name="new_password">گذرواژهٔ جدید</string>
+    <string name="confirm_new_password">تأیید گذرواژهٔ جدید</string>
+    <string name="sign_out_of_other_devices">خروج از دستگاه‌های دیگر</string>
+    <string name="password_changed">گذرواژه تغییر کرد</string>
+    <string name="enter_current_password">گذرواژهٔ کنونی خود را وارد کنید</string>
+    <string name="enter_new_password">گذرواژهٔ جدید خود را وارد کنید</string>
+    <string name="passwords_do_not_match">گذرواژه‌ها یکسان نیستند</string>
+    <string name="password_must_differ">گذرواژهٔ جدید باید با گذرواژهٔ کنونی متفاوت باشد</string>
+    <string name="password_too_short">گذرواژه باید حداقل ۸ نویسه باشد</string>
+    <string name="password_is_incorrect">گذرواژهٔ کنونی درست نیست</string>
+    <string name="password_rejected_by_server">کارساز این گذرواژه را رد کرد</string>
+    <string name="password_change_not_supported">این کارساز تغییر گذرواژه از درون برنامه را نمی‌پذیرد</string>
+    <string name="password_change_failed">تغییر گذرواژه امکان‌پذیر نبود</string>
 </resources>

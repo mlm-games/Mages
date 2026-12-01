@@ -1566,4 +1566,20 @@
     <string name="schedule_one_attachment">添付ファイルは一度に1つずつ予約してください。</string>
     <string name="setting_oled_grey_ramp">グレー階調を維持する（純粋度は低め）</string>
     <string name="setting_show_total_unread_badge">未読総数バッジを表示</string>
+    <string name="change_password">パスワードを変更</string>
+    <string name="change_password_description">このアカウントへのログインに使うパスワードを変更します</string>
+    <string name="current_password">現在のパスワード</string>
+    <string name="new_password">新しいパスワード</string>
+    <string name="confirm_new_password">新しいパスワードの確認</string>
+    <string name="sign_out_of_other_devices">他のデバイスからログアウト</string>
+    <string name="password_changed">パスワードを変更しました</string>
+    <string name="enter_current_password">現在のパスワードを入力</string>
+    <string name="enter_new_password">新しいパスワードを入力</string>
+    <string name="passwords_do_not_match">パスワードが一致しません</string>
+    <string name="password_must_differ">新しいパスワードは現在のパスワードと異なる必要があります</string>
+    <string name="password_too_short">パスワードは8文字以上にしてください</string>
+    <string name="password_is_incorrect">現在のパスワードが正しくありません</string>
+    <string name="password_rejected_by_server">サーバーがこのパスワードを拒否しました</string>
+    <string name="password_change_not_supported">このサーバーはアプリからのパスワード変更を許可していません</string>
+    <string name="password_change_failed">パスワードを変更できませんでした</string>
 </resources>

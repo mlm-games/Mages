@@ -1569,4 +1569,20 @@
     <string name="schedule_one_attachment">Naplánujte vždy jen jednu přílohu.</string>
     <string name="setting_oled_grey_ramp">Ponechat šedý přechod (méně čistá)</string>
     <string name="setting_show_total_unread_badge">Zobrazit celkový odznak nepřečtených</string>
+    <string name="change_password">Změnit heslo</string>
+    <string name="change_password_description">Změnit heslo používané k přihlášení k tomuto účtu</string>
+    <string name="current_password">Aktuální heslo</string>
+    <string name="new_password">Nové heslo</string>
+    <string name="confirm_new_password">Potvrdit nové heslo</string>
+    <string name="sign_out_of_other_devices">Odhlásit ostatní zařízení</string>
+    <string name="password_changed">Heslo změněno</string>
+    <string name="enter_current_password">Zadejte aktuální heslo</string>
+    <string name="enter_new_password">Zadejte nové heslo</string>
+    <string name="passwords_do_not_match">Hesla se neshodují</string>
+    <string name="password_must_differ">Nové heslo se musí lišit od aktuálního</string>
+    <string name="password_too_short">Heslo musí mít alespoň 8 znaků</string>
+    <string name="password_is_incorrect">Aktuální heslo není správné</string>
+    <string name="password_rejected_by_server">Server toto heslo odmítl</string>
+    <string name="password_change_not_supported">Tento server neumožňuje měnit heslo z aplikace</string>
+    <string name="password_change_failed">Heslo se nepodařilo změnit</string>
 </resources>

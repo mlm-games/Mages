@@ -1567,4 +1567,20 @@
     <string name="schedule_one_attachment">Agende um anexo por vez.</string>
     <string name="setting_oled_grey_ramp">Manter escala de cinza (menos pura)</string>
     <string name="setting_show_total_unread_badge">Mostrar distintivo de não lidos total</string>
+    <string name="change_password">Alterar palavra-passe</string>
+    <string name="change_password_description">Altera a palavra-passe usada para entrar nesta conta</string>
+    <string name="current_password">Palavra-passe atual</string>
+    <string name="new_password">Nova palavra-passe</string>
+    <string name="confirm_new_password">Confirmar nova palavra-passe</string>
+    <string name="sign_out_of_other_devices">Terminar sessão noutros dispositivos</string>
+    <string name="password_changed">Palavra-passe alterada</string>
+    <string name="enter_current_password">Introduz a tua palavra-passe atual</string>
+    <string name="enter_new_password">Introduz a tua nova palavra-passe</string>
+    <string name="passwords_do_not_match">As palavras-passe não coincidem</string>
+    <string name="password_must_differ">A nova palavra-passe tem de ser diferente da atual</string>
+    <string name="password_too_short">A palavra-passe precisa de pelo menos 8 caracteres</string>
+    <string name="password_is_incorrect">A palavra-passe atual está incorreta</string>
+    <string name="password_rejected_by_server">O servidor rejeitou esta palavra-passe</string>
+    <string name="password_change_not_supported">Este servidor não permite alterar a palavra-passe na aplicação</string>
+    <string name="password_change_failed">Não foi possível alterar a palavra-passe</string>
 </resources>

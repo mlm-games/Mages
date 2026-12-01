@@ -2167,6 +2167,23 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
             runWithFfiResult { withClient { it.setUserStatus(emoji, text) } }.map { }
         }
 
+    override suspend fun changePassword(
+        currentPassword: String,
+        newPassword: String,
+        logoutDevices: Boolean,
+    ): Result<ChangePasswordOutcome> =
+        withContext(matrixDispatcher) {
+            runWithFfiResult {
+                withClient {
+                    val outcome = it.changePassword(currentPassword, newPassword, logoutDevices)
+                    ChangePasswordOutcome(
+                        kind = ChangePasswordKind.valueOf(outcome.kind.name),
+                        message = outcome.message,
+                    )
+                }
+            }
+        }
+
     override suspend fun clearUserStatus(): Result<Unit> =
         withContext(matrixDispatcher) {
             runWithFfiResult { withClient { it.clearUserStatus() } }.map { }

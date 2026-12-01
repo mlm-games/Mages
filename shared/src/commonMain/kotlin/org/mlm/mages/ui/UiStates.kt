@@ -617,6 +617,11 @@ data class SecurityUiState(
     val profileFields: List<ProfileField> = emptyList(),
     val isSavingProfileField: Boolean = false,
 
+    // Password change
+    val isChangingPassword: Boolean = false,
+    val passwordChangeError: String? = null,
+    val passwordChangeSuccess: Boolean = false,
+
     val qrGrantActive: Boolean = false,
     val qrGrantPhase: QrGrantPhase = QrGrantPhase.Idle,
     val qrGrantCheckCode: Int? = null,

@@ -67,7 +67,7 @@ use serde_json;
 use tracing::warn;
 
 use crate::{
-    ActionAvailability, ActionPresentation, AttachmentInfo, AttachmentKind, DirectoryUser,
+    ActionAvailability, ActionPresentation, AttachmentInfo, AttachmentKind, ChangePasswordKind, ChangePasswordOutcome, DirectoryUser,
     FfiError, FfiPushRule, FfiPushRuleKind, FfiRoomNotificationMode, FfiStoreSizes, ForwardResult, ImagePackSummary,
     KnockRequestSummary, LinkPreview, MediaPreviewMode, MemberActionState, MemberRole, MemberSummary,
     MessageActionState, MessageEvent, MessageSendType, MutualRooms, OwnProfile, OwnReceipt, PasswordLoginKind,
@@ -466,6 +466,63 @@ fn parse_link_preview(url: &str, data: &str) -> Option<LinkPreview> {
         image_height: number("og:image:height").and_then(|n| u32::try_from(n).ok()),
         image_size_bytes: number("matrix:image:size"),
     })
+}
+
+/// Whether the homeserver offers the password stage this client can complete.
+fn uiaa_offers_password(
+    uiaa: &matrix_sdk::ruma::api::client::uiaa::UiaaInfo,
+) -> bool {
+    use matrix_sdk::ruma::api::client::uiaa::AuthType;
+
+    uiaa.flows
+        .iter()
+        .any(|flow| flow.stages.iter().any(|stage| matches!(stage, AuthType::Password)))
+}
+
+/// A rejected password comes back as a user-interactive auth response without
+/// an errcode, so the offered stages say whether the password was wrong or the
+/// homeserver wants a stage this client cannot complete.
+fn change_password_outcome(err: &matrix_sdk::HttpError) -> ChangePasswordOutcome {
+    use matrix_sdk::ruma::api::error::{ErrorBody, ErrorKind};
+
+    if let Some(uiaa) = err.as_uiaa_response() {
+        return ChangePasswordOutcome {
+            kind: if uiaa_offers_password(uiaa) {
+                ChangePasswordKind::WrongPassword
+            } else {
+                ChangePasswordKind::Unsupported
+            },
+            message: None,
+        };
+    }
+
+    let Some(api_error) = err.as_client_api_error() else {
+        return ChangePasswordOutcome {
+            kind: ChangePasswordKind::Failed,
+            message: Some(err.to_string()),
+        };
+    };
+
+    let ErrorBody::Standard(body) = &api_error.body else {
+        return ChangePasswordOutcome {
+            kind: ChangePasswordKind::Failed,
+            message: Some(err.to_string()),
+        };
+    };
+
+    let kind = match body.kind {
+        ErrorKind::Forbidden => ChangePasswordKind::WrongPassword,
+        ErrorKind::WeakPassword => ChangePasswordKind::Rejected,
+        ErrorKind::Unrecognized if api_error.status_code.as_u16() == 404 => {
+            ChangePasswordKind::Unsupported
+        }
+        _ => ChangePasswordKind::Failed,
+    };
+
+    ChangePasswordOutcome {
+        kind,
+        message: Some(body.message.clone()),
+    }
 }
 
 /// Surfaces `M_INVITE_BLOCKED` (MSC4380) as a typed error so callers can explain the
@@ -5773,6 +5830,66 @@ impl CoreClient {
 
     pub async fn clear_user_call(&self) -> Result<(), FfiError> {
         self.sdk.account().clear_call().await.map_err(FfiError::from)
+    }
+
+    /// Changes the account password. `m.login.password` is the only auth stage
+    /// this client can complete, so anything else is reported as unsupported.
+    pub async fn change_password(
+        &self,
+        current_password: String,
+        new_password: String,
+        logout_devices: bool,
+    ) -> Result<ChangePasswordOutcome, FfiError> {
+        use matrix_sdk::ruma::api::client::{
+            account::change_password,
+            uiaa::{AuthData, Password as UiaaPassword, UserIdentifier},
+        };
+        use matrix_sdk::ruma::assign;
+
+        let user_id = self.sdk.user_id().or_ffi("not logged in")?;
+
+        let request = |auth: Option<AuthData>| {
+            assign!(change_password::v3::Request::new(new_password.clone()), {
+                logout_devices,
+                auth,
+            })
+        };
+
+        // The first request carries no auth, which per spec always fails with
+        // the flows the homeserver allows. That answers whether a password
+        // stage exists before the user's credentials are spent.
+        let uiaa_session = match self.sdk.send(request(None)).await {
+            Ok(_) => {
+                return Ok(ChangePasswordOutcome {
+                    kind: ChangePasswordKind::Success,
+                    message: None,
+                });
+            }
+            Err(ref e) => match e.as_uiaa_response() {
+                Some(uiaa) if uiaa_offers_password(uiaa) => uiaa.session.clone(),
+                Some(_) => {
+                    return Ok(ChangePasswordOutcome {
+                        kind: ChangePasswordKind::Unsupported,
+                        message: None,
+                    });
+                }
+                None => return Ok(change_password_outcome(e)),
+            },
+        };
+
+        let mut auth_data = UiaaPassword::new(
+            UserIdentifier::Matrix(MatrixUserIdentifier::new(user_id.to_string())),
+            current_password,
+        );
+        auth_data.session = uiaa_session;
+
+        match self.sdk.send(request(Some(AuthData::Password(auth_data)))).await {
+            Ok(_) => Ok(ChangePasswordOutcome {
+                kind: ChangePasswordKind::Success,
+                message: None,
+            }),
+            Err(e) => Ok(change_password_outcome(&e)),
+        }
     }
 
     /// Whether the homeserver lets this account set extended profile fields (MSC4133).

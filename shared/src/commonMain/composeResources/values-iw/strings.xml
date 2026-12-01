@@ -1569,4 +1569,20 @@
     <string name="schedule_one_attachment">תזמן קובץ מצורף אחד בכל פעם.</string>
     <string name="setting_oled_grey_ramp">שמור מדרגות אפור (פחות טהור)</string>
     <string name="setting_show_total_unread_badge">הצג תג סך הלא-נקרא</string>
+    <string name="change_password">שינוי סיסמה</string>
+    <string name="change_password_description">שינוי הסיסמה המשמשת לכניסה לחשבון הזה</string>
+    <string name="current_password">סיסמה נוכחית</string>
+    <string name="new_password">סיסמה חדשה</string>
+    <string name="confirm_new_password">אישור הסיסמה החדשה</string>
+    <string name="sign_out_of_other_devices">התנתקות מהמכשירים האחרים</string>
+    <string name="password_changed">הסיסמה שונתה</string>
+    <string name="enter_current_password">הזן את הסיסמה הנוכחית שלך</string>
+    <string name="enter_new_password">הזן את הסיסמה החדשה שלך</string>
+    <string name="passwords_do_not_match">הסיסמות אינן זהות</string>
+    <string name="password_must_differ">הסיסמה החדשה חייבת להיות שונה מהנוכחית</string>
+    <string name="password_too_short">הסיסמה חייבת להכיל לפחות 8 תווים</string>
+    <string name="password_is_incorrect">הסיסמה הנוכחית שגויה</string>
+    <string name="password_rejected_by_server">השרת דחה סיסמה זו</string>
+    <string name="password_change_not_supported">השרת הזה אינו מאפשר שינוי סיסמה מהאפליקציה</string>
+    <string name="password_change_failed">לא ניתן לשנות את הסיסמה</string>
 </resources>

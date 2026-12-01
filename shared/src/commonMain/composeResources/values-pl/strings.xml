@@ -1569,4 +1569,20 @@
     <string name="schedule_one_attachment">Planuj po jednym załączniku.</string>
     <string name="setting_oled_grey_ramp">Zachowaj szarą skalę (mniej czysta)</string>
     <string name="setting_show_total_unread_badge">Pokaż łączną plakietkę nieprzeczytanych</string>
+    <string name="change_password">Zmień hasło</string>
+    <string name="change_password_description">Zmień hasło używane do logowania na to konto</string>
+    <string name="current_password">Aktualne hasło</string>
+    <string name="new_password">Nowe hasło</string>
+    <string name="confirm_new_password">Potwierdź nowe hasło</string>
+    <string name="sign_out_of_other_devices">Wyloguj inne urządzenia</string>
+    <string name="password_changed">Hasło zmienione</string>
+    <string name="enter_current_password">Wpisz aktualne hasło</string>
+    <string name="enter_new_password">Wpisz nowe hasło</string>
+    <string name="passwords_do_not_match">Hasła nie są identyczne</string>
+    <string name="password_must_differ">Nowe hasło musi różnić się od aktualnego</string>
+    <string name="password_too_short">Hasło musi mieć co najmniej 8 znaków</string>
+    <string name="password_is_incorrect">Aktualne hasło jest nieprawidłowe</string>
+    <string name="password_rejected_by_server">Serwer odrzucił to hasło</string>
+    <string name="password_change_not_supported">Ten serwer nie pozwala zmienić hasła z aplikacji</string>
+    <string name="password_change_failed">Nie udało się zmienić hasła</string>
 </resources>

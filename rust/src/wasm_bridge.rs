@@ -627,6 +627,7 @@ wasm_delegate! { webffi_value;
     "sendStickerMxc"   => send_sticker_mxc(room_id: String, mxc_url: String, body: String, info_json: Option<String>, thread_root_event_id: Option<String>);
     "ownProfile"       => own_profile();
     "ownProfileFields" => own_profile_fields();
+    "changePassword"   => change_password(current_password: String, new_password: String, logout_devices: bool);
     "mutualRooms"      => mutual_rooms(user_id: String);
     "profileCard"      => profile_card(user_id: String);
 }

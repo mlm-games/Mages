@@ -1683,4 +1683,20 @@
     <string name="schedule_one_attachment">Programa un archivo adjunto a la vez.</string>
     <string name="setting_oled_grey_ramp">Mantener escala de grises (menos pura)</string>
     <string name="setting_show_total_unread_badge">Mostrar distintivo de no leídos totales</string>
+    <string name="change_password">Cambiar contraseña</string>
+    <string name="change_password_description">Cambia la contraseña que usas para entrar a esta cuenta</string>
+    <string name="current_password">Contraseña actual</string>
+    <string name="new_password">Nueva contraseña</string>
+    <string name="confirm_new_password">Confirmar nueva contraseña</string>
+    <string name="sign_out_of_other_devices">Cerrar sesión en otros dispositivos</string>
+    <string name="password_changed">Contraseña cambiada</string>
+    <string name="enter_current_password">Escribe tu contraseña actual</string>
+    <string name="enter_new_password">Escribe tu nueva contraseña</string>
+    <string name="passwords_do_not_match">Las contraseñas no coinciden</string>
+    <string name="password_must_differ">La nueva contraseña debe ser distinta de la actual</string>
+    <string name="password_too_short">La contraseña debe tener al menos 8 caracteres</string>
+    <string name="password_is_incorrect">La contraseña actual no es correcta</string>
+    <string name="password_rejected_by_server">El servidor rechazó esta contraseña</string>
+    <string name="password_change_not_supported">Este servidor no permite cambiar la contraseña desde la aplicación</string>
+    <string name="password_change_failed">No se pudo cambiar la contraseña</string>
 </resources>

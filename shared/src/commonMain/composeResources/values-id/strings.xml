@@ -1567,4 +1567,20 @@
     <string name="schedule_one_attachment">Jadwalkan satu lampiran setiap kali.</string>
     <string name="setting_oled_grey_ramp">Pertahankan gradasi abu-abu (kurang murni)</string>
     <string name="setting_show_total_unread_badge">Tampilkan lencana total belum dibaca</string>
+    <string name="change_password">Ubah kata sandi</string>
+    <string name="change_password_description">Ubah kata sandi yang dipakai untuk masuk ke akun ini</string>
+    <string name="current_password">Kata sandi saat ini</string>
+    <string name="new_password">Kata sandi baru</string>
+    <string name="confirm_new_password">Konfirmasi kata sandi baru</string>
+    <string name="sign_out_of_other_devices">Keluar dari perangkat lain</string>
+    <string name="password_changed">Kata sandi diubah</string>
+    <string name="enter_current_password">Masukkan kata sandi Anda saat ini</string>
+    <string name="enter_new_password">Masukkan kata sandi baru Anda</string>
+    <string name="passwords_do_not_match">Kata sandi tidak cocok</string>
+    <string name="password_must_differ">Kata sandi baru harus berbeda dari yang sekarang</string>
+    <string name="password_too_short">Kata sandi minimal 8 karakter</string>
+    <string name="password_is_incorrect">Kata sandi saat ini salah</string>
+    <string name="password_rejected_by_server">Server menolak kata sandi ini</string>
+    <string name="password_change_not_supported">Server ini tidak mengizinkan pengubahan kata sandi dari aplikasi</string>
+    <string name="password_change_failed">Tidak dapat mengubah kata sandi</string>
 </resources>

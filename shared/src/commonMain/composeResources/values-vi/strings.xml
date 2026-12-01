@@ -1567,4 +1567,20 @@
     <string name="schedule_one_attachment">Chỉ đặt lịch một tệp đính kèm mỗi lần.</string>
     <string name="setting_oled_grey_ramp">Giữ thang xám (ít thuần khiết hơn)</string>
     <string name="setting_show_total_unread_badge">Hiển thị huy hiệu tổng chưa đọc</string>
+    <string name="change_password">Đổi mật khẩu</string>
+    <string name="change_password_description">Đổi mật khẩu dùng để đăng nhập vào tài khoản này</string>
+    <string name="current_password">Mật khẩu hiện tại</string>
+    <string name="new_password">Mật khẩu mới</string>
+    <string name="confirm_new_password">Xác nhận mật khẩu mới</string>
+    <string name="sign_out_of_other_devices">Đăng xuất các thiết bị khác</string>
+    <string name="password_changed">Đã đổi mật khẩu</string>
+    <string name="enter_current_password">Nhập mật khẩu hiện tại của bạn</string>
+    <string name="enter_new_password">Nhập mật khẩu mới của bạn</string>
+    <string name="passwords_do_not_match">Mật khẩu không khớp</string>
+    <string name="password_must_differ">Mật khẩu mới phải khác mật khẩu hiện tại</string>
+    <string name="password_too_short">Mật khẩu phải có ít nhất 8 ký tự</string>
+    <string name="password_is_incorrect">Mật khẩu hiện tại không đúng</string>
+    <string name="password_rejected_by_server">Máy chủ từ chối mật khẩu này</string>
+    <string name="password_change_not_supported">Máy chủ này không cho phép đổi mật khẩu từ ứng dụng</string>
+    <string name="password_change_failed">Không thể đổi mật khẩu</string>
 </resources>

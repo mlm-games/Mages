@@ -1567,4 +1567,20 @@
     <string name="schedule_one_attachment">Προγραμματίστε ένα συνημμένο κάθε φορά.</string>
     <string name="setting_oled_grey_ramp">Διατήρηση γκρί κλίμακας (λιγότερο καθαρή)</string>
     <string name="setting_show_total_unread_badge">Εμφάνιση συνολικής σήμανσης μη αναγνωσμένων</string>
+    <string name="change_password">Αλλαγή κωδικού πρόσβασης</string>
+    <string name="change_password_description">Αλλαγή του κωδικού πρόσβασης που χρησιμοποιείς για αυτόν τον λογαριασμό</string>
+    <string name="current_password">Τρέχων κωδικός πρόσβασης</string>
+    <string name="new_password">Νέος κωδικός πρόσβασης</string>
+    <string name="confirm_new_password">Επιβεβαίωση νέου κωδικού πρόσβασης</string>
+    <string name="sign_out_of_other_devices">Αποσύνδεση από άλλες συσκευές</string>
+    <string name="password_changed">Ο κωδικός πρόσβασης άλλαξε</string>
+    <string name="enter_current_password">Εισάγετε τον τρέχοντα κωδικό</string>
+    <string name="enter_new_password">Εισάγετε τον νέο κωδικό</string>
+    <string name="passwords_do_not_match">Οι κωδικοί δεν ταιριάζουν</string>
+    <string name="password_must_differ">Ο νέος κωδικός πρέπει να διαφέρει από τον τρέχοντα</string>
+    <string name="password_too_short">Ο κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες</string>
+    <string name="password_is_incorrect">Ο τρέχων κωδικός είναι λανθασμένος</string>
+    <string name="password_rejected_by_server">Ο διακομιστής απέρριψε αυτόν τον κωδικό</string>
+    <string name="password_change_not_supported">Αυτός ο διακομιστής δεν επιτρέπει αλλαγή κωδικού από την εφαρμογή</string>
+    <string name="password_change_failed">Δεν ήταν δυνατή η αλλαγή κωδικού</string>
 </resources>

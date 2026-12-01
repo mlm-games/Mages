@@ -1567,4 +1567,20 @@
     <string name="schedule_one_attachment">Pianifica un allegato alla volta.</string>
     <string name="setting_oled_grey_ramp">Mantieni la scala di grigi (meno puro)</string>
     <string name="setting_show_total_unread_badge">Mostra badge totale non letti</string>
+    <string name="change_password">Cambia password</string>
+    <string name="change_password_description">Cambia la password usata per accedere a questo account</string>
+    <string name="current_password">Password attuale</string>
+    <string name="new_password">Nuova password</string>
+    <string name="confirm_new_password">Conferma nuova password</string>
+    <string name="sign_out_of_other_devices">Disconnetti gli altri dispositivi</string>
+    <string name="password_changed">Password cambiata</string>
+    <string name="enter_current_password">Inserisci la password attuale</string>
+    <string name="enter_new_password">Inserisci la nuova password</string>
+    <string name="passwords_do_not_match">Le password non corrispondono</string>
+    <string name="password_must_differ">La nuova password deve essere diversa da quella attuale</string>
+    <string name="password_too_short">La password deve avere almeno 8 caratteri</string>
+    <string name="password_is_incorrect">La password attuale non è corretta</string>
+    <string name="password_rejected_by_server">Il server ha rifiutato questa password</string>
+    <string name="password_change_not_supported">Questo server non consente di cambiare la password dall'app</string>
+    <string name="password_change_failed">Impossibile cambiare la password</string>
 </resources>

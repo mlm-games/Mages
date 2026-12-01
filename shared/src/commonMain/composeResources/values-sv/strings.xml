@@ -1567,4 +1567,20 @@
     <string name="schedule_one_attachment">Planera en bilaga i taget.</string>
     <string name="setting_oled_grey_ramp">Behåll gråskala (mindre ren)</string>
     <string name="setting_show_total_unread_badge">Visa total antal olästa-märke</string>
+    <string name="change_password">Byt lösenord</string>
+    <string name="change_password_description">Byt lösenordet som används för att logga in på det här kontot</string>
+    <string name="current_password">Nuvarande lösenord</string>
+    <string name="new_password">Nytt lösenord</string>
+    <string name="confirm_new_password">Bekräfta nytt lösenord</string>
+    <string name="sign_out_of_other_devices">Logga ut andra enheter</string>
+    <string name="password_changed">Lösenordet är bytt</string>
+    <string name="enter_current_password">Ange ditt nuvarande lösenord</string>
+    <string name="enter_new_password">Ange ditt nya lösenord</string>
+    <string name="passwords_do_not_match">Lösenorden matchar inte</string>
+    <string name="password_must_differ">Det nya lösenordet måste skilja sig från det nuvarande</string>
+    <string name="password_too_short">Lösenordet måste vara minst 8 tecken</string>
+    <string name="password_is_incorrect">Nuvarande lösenord är felaktigt</string>
+    <string name="password_rejected_by_server">Servern avvisade det här lösenordet</string>
+    <string name="password_change_not_supported">Den här servern tillåter inte lösenordsbyte från appen</string>
+    <string name="password_change_failed">Det gick inte att byta lösenord</string>
 </resources>

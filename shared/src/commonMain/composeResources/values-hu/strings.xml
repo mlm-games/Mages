@@ -1567,4 +1567,20 @@
     <string name="schedule_one_attachment">Egyszerre csak egy mellékletet ütemezzen.</string>
     <string name="setting_oled_grey_ramp">Szürke skála megtartása (kevésbé tiszta)</string>
     <string name="setting_show_total_unread_badge">Összes olvasatlan jelvény megjelenítése</string>
+    <string name="change_password">Jelszó megváltoztatása</string>
+    <string name="change_password_description">Változtasd meg a fiókhoz használt jelszót</string>
+    <string name="current_password">Jelenlegi jelszó</string>
+    <string name="new_password">Új jelszó</string>
+    <string name="confirm_new_password">Új jelszó megerősítése</string>
+    <string name="sign_out_of_other_devices">Kijelentkezés más eszközökről</string>
+    <string name="password_changed">A jelszó megváltozott</string>
+    <string name="enter_current_password">Add meg a jelenlegi jelszavad</string>
+    <string name="enter_new_password">Add meg az új jelszavad</string>
+    <string name="passwords_do_not_match">A jelszavak nem egyeznek</string>
+    <string name="password_must_differ">Az új jelszónak különböznie kell a jelenlegitől</string>
+    <string name="password_too_short">A jelszónak legalább 8 karakterből kell állnia</string>
+    <string name="password_is_incorrect">A jelenlegi jelszó helytelen</string>
+    <string name="password_rejected_by_server">A kiszolgáló elutasította ezt a jelszót</string>
+    <string name="password_change_not_supported">Ez a kiszolgáló nem engedi a jelszó megváltoztatását az alkalmazásból</string>
+    <string name="password_change_failed">A jelszó megváltoztatása nem sikerült</string>
 </resources>

@@ -240,6 +240,7 @@ delegate! { result RoomHistoryVisibility; room_history_visibility(room_id: Strin
 delegate! { option String; room_inviter(room_id: String); }
 delegate! { result Vec<SeenByEntry>; seen_by_for_event(room_id: String, event_id: String, limit: u32); }
 delegate! { result OwnProfile; own_profile(); }
+delegate! { result ChangePasswordOutcome; change_password(current_password: String, new_password: String, logout_devices: bool); }
 delegate! { result String; upgrade_room(room_id: String, new_version: String); ensure_dm(user_id: String); ensure_dm_if_allowed(room_id: String, user_id: String); }
 delegate! { result RoomActionState; room_action_state(room_id: String); }
 delegate! { result MemberActionState; member_action_state(room_id: String, user_id: String); }

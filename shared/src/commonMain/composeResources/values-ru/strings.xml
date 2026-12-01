@@ -1569,4 +1569,20 @@
     <string name="schedule_one_attachment">Планируйте по одному вложению за раз.</string>
     <string name="setting_oled_grey_ramp">Сохранить серую шкалу (менее чисто)</string>
     <string name="setting_show_total_unread_badge">Показывать общий значок непрочитанных</string>
+    <string name="change_password">Изменить пароль</string>
+    <string name="change_password_description">Изменить пароль, который используется для входа в эту учётную запись</string>
+    <string name="current_password">Текущий пароль</string>
+    <string name="new_password">Новый пароль</string>
+    <string name="confirm_new_password">Подтвердите новый пароль</string>
+    <string name="sign_out_of_other_devices">Выйти на других устройствах</string>
+    <string name="password_changed">Пароль изменён</string>
+    <string name="enter_current_password">Введите текущий пароль</string>
+    <string name="enter_new_password">Введите новый пароль</string>
+    <string name="passwords_do_not_match">Пароли не совпадают</string>
+    <string name="password_must_differ">Новый пароль должен отличаться от текущего</string>
+    <string name="password_too_short">Пароль должен содержать не менее 8 символов</string>
+    <string name="password_is_incorrect">Текущий пароль неверен</string>
+    <string name="password_rejected_by_server">Сервер отклонил этот пароль</string>
+    <string name="password_change_not_supported">Этот сервер не позволяет менять пароль из приложения</string>
+    <string name="password_change_failed">Не удалось изменить пароль</string>
 </resources>

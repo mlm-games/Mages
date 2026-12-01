@@ -1568,4 +1568,20 @@
     <string name="schedule_one_attachment">Zakaži jedan prilog odjednom.</string>
     <string name="setting_oled_grey_ramp">Zadrži sivu ljestvicu (manje čisto)</string>
     <string name="setting_show_total_unread_badge">Prikaži ukupnu oznaku nepročitanih</string>
+    <string name="change_password">Promijeni zaporku</string>
+    <string name="change_password_description">Promijeni zaporku kojom se prijavljuješ u ovaj račun</string>
+    <string name="current_password">Trenutna zaporka</string>
+    <string name="new_password">Nova zaporka</string>
+    <string name="confirm_new_password">Potvrdi novu zaporku</string>
+    <string name="sign_out_of_other_devices">Odjavi druge uređaje</string>
+    <string name="password_changed">Zaporka promijenjena</string>
+    <string name="enter_current_password">Unesi svoju trenutnu zaporku</string>
+    <string name="enter_new_password">Unesi svoju novu zaporku</string>
+    <string name="passwords_do_not_match">Zaporke se ne podudaraju</string>
+    <string name="password_must_differ">Nova zaporka mora biti drugačija od trenutne</string>
+    <string name="password_too_short">Zaporka mora imati najmanje 8 znakova</string>
+    <string name="password_is_incorrect">Trenutna zaporka nije ispravna</string>
+    <string name="password_rejected_by_server">Poslužitelj je odbio ovu zaporku</string>
+    <string name="password_change_not_supported">Ovaj poslužitelj ne dopušta promjenu zaporke iz aplikacije</string>
+    <string name="password_change_failed">Nije bilo moguće promijeniti zaporku</string>
 </resources>

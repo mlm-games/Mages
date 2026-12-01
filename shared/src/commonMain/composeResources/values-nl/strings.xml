@@ -1567,4 +1567,20 @@
     <string name="schedule_one_attachment">Plan één bijlage tegelijk.</string>
     <string name="setting_oled_grey_ramp">Grijstrap behouden (minder zuiver)</string>
     <string name="setting_show_total_unread_badge">Totaal ongelezen-badge weergeven</string>
+    <string name="change_password">Wachtwoord wijzigen</string>
+    <string name="change_password_description">Wijzig het wachtwoord waarmee je op dit account inlogt</string>
+    <string name="current_password">Huidig wachtwoord</string>
+    <string name="new_password">Nieuw wachtwoord</string>
+    <string name="confirm_new_password">Nieuw wachtwoord bevestigen</string>
+    <string name="sign_out_of_other_devices">Andere apparaten uitloggen</string>
+    <string name="password_changed">Wachtwoord gewijzigd</string>
+    <string name="enter_current_password">Voer je huidige wachtwoord in</string>
+    <string name="enter_new_password">Voer je nieuwe wachtwoord in</string>
+    <string name="passwords_do_not_match">De wachtwoorden komen niet overeen</string>
+    <string name="password_must_differ">Het nieuwe wachtwoord moet anders zijn dan het huidige</string>
+    <string name="password_too_short">Het wachtwoord moet minstens 8 tekens hebben</string>
+    <string name="password_is_incorrect">Het huidige wachtwoord is onjuist</string>
+    <string name="password_rejected_by_server">De server heeft dit wachtwoord afgewezen</string>
+    <string name="password_change_not_supported">Deze server laat wachtwoordwijziging in de app niet toe</string>
+    <string name="password_change_failed">Wachtwoord kon niet worden gewijzigd</string>
 </resources>

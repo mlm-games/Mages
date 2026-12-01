@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import mages.shared.generated.resources.*
 import org.mlm.mages.MatrixService
+import org.mlm.mages.matrix.ChangePasswordKind
 import org.mlm.mages.matrix.MatrixPort
 import org.mlm.mages.settings.AppSettings
 import org.mlm.mages.settings.CopyUnifiedPushEndpointAction
@@ -592,6 +593,65 @@ class SecurityViewModel(
                 _events.send(Event.ShowError(getString(Res.string.profile_field_could_not_be_removed)))
             } else {
                 fetchProfileFields(version)
+            }
+        }
+    }
+
+    /** Clears a submitted password change so the dialog starts clean next time. */
+    fun dismissPasswordChange() {
+        updateState {
+            copy(
+                isChangingPassword = false,
+                passwordChangeError = null,
+                passwordChangeSuccess = false,
+            )
+        }
+    }
+
+    fun changePassword(currentPassword: String, newPassword: String, logoutDevices: Boolean) {
+        val version = accountDataVersion
+
+        launch {
+            val port = service.portOrNull
+            if (port == null || !service.isLoggedInSuspend()) {
+                _events.send(Event.ShowError(getString(Res.string.not_logged_in)))
+                return@launch
+            }
+
+            updateStateIfCurrent(version) {
+                copy(isChangingPassword = true, passwordChangeError = null)
+            }
+
+            val result = port.changePassword(currentPassword, newPassword, logoutDevices)
+            val outcome = result.getOrNull()
+            if (outcome == null) {
+                val message = result.exceptionOrNull()?.message
+                    ?: getString(Res.string.password_change_failed)
+                updateStateIfCurrent(version) {
+                    copy(isChangingPassword = false, passwordChangeError = message)
+                }
+                return@launch
+            }
+
+            if (outcome.kind == ChangePasswordKind.Success) {
+                updateStateIfCurrent(version) {
+                    copy(isChangingPassword = false, passwordChangeSuccess = true)
+                }
+                if (isCurrentAccountData(version)) {
+                    _events.send(Event.ShowSuccess(getString(Res.string.password_changed)))
+                }
+                return@launch
+            }
+
+            val message = when (outcome.kind) {
+                ChangePasswordKind.WrongPassword -> getString(Res.string.password_is_incorrect)
+                ChangePasswordKind.Rejected -> outcome.message
+                    ?: getString(Res.string.password_rejected_by_server)
+                ChangePasswordKind.Unsupported -> getString(Res.string.password_change_not_supported)
+                else -> outcome.message ?: getString(Res.string.password_change_failed)
+            }
+            updateStateIfCurrent(version) {
+                copy(isChangingPassword = false, passwordChangeError = message)
             }
         }
     }

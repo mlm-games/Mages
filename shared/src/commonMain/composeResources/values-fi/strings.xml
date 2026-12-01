@@ -1567,4 +1567,20 @@
     <string name="schedule_one_attachment">Ajasta yksi liite kerrallaan.</string>
     <string name="setting_oled_grey_ramp">Säilytä harmaa asteikko (vähemmän puhdas)</string>
     <string name="setting_show_total_unread_badge">Näytä lukemattomien kokonaismerkki</string>
+    <string name="change_password">Vaihda salasana</string>
+    <string name="change_password_description">Vaihda tähän tiliin kirjautumiseen käytetty salasana</string>
+    <string name="current_password">Nykyinen salasana</string>
+    <string name="new_password">Uusi salasana</string>
+    <string name="confirm_new_password">Vahvista uusi salasana</string>
+    <string name="sign_out_of_other_devices">Kirjaa ulos muilta laitteilta</string>
+    <string name="password_changed">Salasana vaihdettu</string>
+    <string name="enter_current_password">Syötä nykyinen salasanasi</string>
+    <string name="enter_new_password">Syötä uusi salasanasi</string>
+    <string name="passwords_do_not_match">Salasanat eivät täsmää</string>
+    <string name="password_must_differ">Uuden salasanan on poikuttava nykyisestä</string>
+    <string name="password_too_short">Salasanassa on oltava vähintään 8 merkkiä</string>
+    <string name="password_is_incorrect">Nykyinen salasana on väärä</string>
+    <string name="password_rejected_by_server">Palvelin hylkäsi tämän salasanan</string>
+    <string name="password_change_not_supported">Tämä palvelin ei salli salasanan vaihtoa sovelluksesta</string>
+    <string name="password_change_failed">Salasanaa ei voitu vaihtaa</string>
 </resources>

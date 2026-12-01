@@ -889,6 +889,16 @@ data class OwnProfile(
 @Serializable
 data class ProfileField(val name: String, val value: String)
 
+/** Outcome of a password change, so the UI can localize the failure. */
+@Serializable
+enum class ChangePasswordKind { Success, WrongPassword, Rejected, Unsupported, Failed }
+
+@Serializable
+data class ChangePasswordOutcome(
+    val kind: ChangePasswordKind,
+    val message: String? = null,
+)
+
 @Serializable
 data class ProfileCard(
     val userId: String,
@@ -1669,6 +1679,16 @@ interface MatrixPort {
     suspend fun fetchRoomHeroes(roomIds: List<String>): Result<Map<String, List<RoomHero>>>
 
     suspend fun ownProfile(): OwnProfile?
+
+    /**
+     * Changes the account password through user-interactive auth. Homeservers
+     * that offer no password stage come back as [ChangePasswordKind.Unsupported].
+     */
+    suspend fun changePassword(
+        currentPassword: String,
+        newPassword: String,
+        logoutDevices: Boolean,
+    ): Result<ChangePasswordOutcome>
 
     suspend fun setDisplayName(name: String?): Result<Unit>
 

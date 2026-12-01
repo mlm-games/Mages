@@ -1571,4 +1571,20 @@
     <string name="schedule_one_attachment">جدولة مرفق واحد في كل مرة.</string>
     <string name="setting_oled_grey_ramp">الاحتفاظ بتدرج رمادي (أقل نقاءً)</string>
     <string name="setting_show_total_unread_badge">إظهار شارة غير المقروء الكلي</string>
+    <string name="change_password">تغيير كلمة المرور</string>
+    <string name="change_password_description">تغيير كلمة المرور المستخدمة لتسجيل الدخول إلى هذا الحساب</string>
+    <string name="current_password">كلمة المرور الحالية</string>
+    <string name="new_password">كلمة المرور الجديدة</string>
+    <string name="confirm_new_password">تأكيد كلمة المرور الجديدة</string>
+    <string name="sign_out_of_other_devices">تسجيل الخروج من الأجهزة الأخرى</string>
+    <string name="password_changed">تم تغيير كلمة المرور</string>
+    <string name="enter_current_password">أدخل كلمة مرورك الحالية</string>
+    <string name="enter_new_password">أدخل كلمة مرورك الجديدة</string>
+    <string name="passwords_do_not_match">كلمتا المرور غير متطابقتين</string>
+    <string name="password_must_differ">يجب أن تختلف كلمة المرور الجديدة عن الحالية</string>
+    <string name="password_too_short">يجب أن تكون كلمة المرور 8 أحرف على الأقل</string>
+    <string name="password_is_incorrect">كلمة المرور الحالية غير صحيحة</string>
+    <string name="password_rejected_by_server">رفض الخادم كلمة المرور هذه</string>
+    <string name="password_change_not_supported">لا يسمح هذا الخادم بتغيير كلمة المرور من التطبيق</string>
+    <string name="password_change_failed">تعذر تغيير كلمة المرور</string>
 </resources>

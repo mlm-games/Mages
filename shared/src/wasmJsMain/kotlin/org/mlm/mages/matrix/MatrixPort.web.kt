@@ -1680,6 +1680,26 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
         return unitResult(result.ok, "set display name", result.error)
     }
 
+    override suspend fun changePassword(
+        currentPassword: String,
+        newPassword: String,
+        logoutDevices: Boolean,
+    ): Result<ChangePasswordOutcome> {
+        val obj = requireClient()
+            .changePassword(currentPassword, newPassword, logoutDevices)
+            .await<JsAny?>()
+            ?.toJsonObject()
+            ?: return Result.failure(Exception("change password returned no response"))
+
+        if ((obj["ok"] as? JsonPrimitive)?.booleanOrNull != true) {
+            val error = (obj["error"] as? JsonPrimitive)?.contentOrNull
+            return Result.failure(ffiException(error ?: "Unknown error"))
+        }
+
+        val value = obj["value"] ?: return Result.failure(Exception("Missing value"))
+        return Result.success(wasmJson.decodeFromJsonElement<ChangePasswordOutcome>(value))
+    }
+
     override suspend fun setUserStatus(emoji: String, text: String): Result<Unit> {
         val result = requireClient().setUserStatus(emoji, text).awaitResult()
         return unitResult(result.ok, "set user status", result.error)
