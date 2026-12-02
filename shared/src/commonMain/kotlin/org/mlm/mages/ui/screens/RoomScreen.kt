@@ -459,7 +459,7 @@ fun RoomScreen(
         }
     }
 
-    LaunchedEffect(state.hasTimelineSnapshot, state.events.size, pendingJumpEventId, state.hasLoadedLastRead, openAtUnread) {
+    LaunchedEffect(state.hasTimelineSnapshot, state.events.size, pendingJumpEventId, state.hasLoadedLastRead, openAtUnread, state.lastReadTs) {
         if (!state.hasTimelineSnapshot || state.events.isEmpty()) return@LaunchedEffect
         if (pendingJumpEventId != null) return@LaunchedEffect
         if (!state.hasLoadedLastRead) return@LaunchedEffect
@@ -467,7 +467,7 @@ fun RoomScreen(
             didInitialScroll = true
             return@LaunchedEffect
         }
-        if (didInitialScroll || seekingUnread) return@LaunchedEffect
+        if (seekingUnread) return@LaunchedEffect
 
         if (needsUnreadSeek) {
             seekingUnread = true
@@ -475,6 +475,10 @@ fun RoomScreen(
             return@LaunchedEffect
         }
 
+        // The read receipt can land after the timeline is already on screen, so the
+        // unread target is resolved before deciding whether positioning happened; a
+        // marker that arrives late still moves the list instead of latching an early
+        // position that was computed from a stale receipt.
         val unreadIdx = state.events
             .indexOfFirst { it.timestampMs > (state.lastReadTs ?: Long.MAX_VALUE) }
             .takeIf { it >= 0 }
@@ -482,6 +486,7 @@ fun RoomScreen(
             didInitialScroll = true
             return@LaunchedEffect
         }
+        if (didInitialScroll) return@LaunchedEffect
         if (atNewest()) listState.scrollToItem(listIndexForEventIndex(unreadIdx))
         didInitialScroll = true
     }
