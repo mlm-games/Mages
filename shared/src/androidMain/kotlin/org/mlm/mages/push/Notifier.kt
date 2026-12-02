@@ -472,7 +472,10 @@ object AndroidNotificationHelper : KoinComponent {
 
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
             setPackage(ctx.packageName)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            // LAUNCH_ADJACENT lets the notification open into the free pane of an existing
+            // split screen instead of taking over full screen.
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
         }
 
         return PendingIntent.getActivity(
@@ -499,7 +502,10 @@ object AndroidNotificationHelper : KoinComponent {
 
         return Intent(Intent.ACTION_VIEW, uriBuilder.build()).apply {
             setPackage(ctx.packageName)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            // LAUNCH_ADJACENT lets the notification open into the free pane of an existing
+            // split screen instead of taking over full screen.
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
         }
     }
 
@@ -522,7 +528,10 @@ object AndroidNotificationHelper : KoinComponent {
 
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
             setPackage(ctx.packageName)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            // LAUNCH_ADJACENT lets the notification open into the free pane of an existing
+            // split screen instead of taking over full screen.
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
         }
 
         return PendingIntent.getActivity(
@@ -1179,6 +1188,9 @@ private fun threadShortcutIntent(context: Context, roomId: String, threadId: Str
         .build()
     return Intent(Intent.ACTION_VIEW, uri).apply {
         setPackage(context.packageName)
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        // LAUNCH_ADJACENT lets the notification open into the free pane of an existing
+            // split screen instead of taking over full screen.
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
     }
 }
