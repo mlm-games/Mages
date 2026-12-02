@@ -1584,4 +1584,12 @@
     <string name="password_rejected_by_server">Poslužitelj je odbio ovu zaporku</string>
     <string name="password_change_not_supported">Ovaj poslužitelj ne dopušta promjenu zaporke iz aplikacije</string>
     <string name="password_change_failed">Nije bilo moguće promijeniti zaporku</string>
+    <string name="setting_nav_animation">Prijelaz među zaslonima</string>
+    <string name="setting_nav_animation_description">Kako se zasloni animiraju pri otvaranju i izlasku</string>
+    <string-array name="setting_nav_animation_options">
+        <item>Klizanje</item>
+        <item>Izbljedjelost</item>
+        <item>Kartica postavki</item>
+        <item>Bez</item>
+    </string-array>
 </resources>

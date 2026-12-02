@@ -1583,4 +1583,12 @@
     <string name="password_rejected_by_server">Máy chủ từ chối mật khẩu này</string>
     <string name="password_change_not_supported">Máy chủ này không cho phép đổi mật khẩu từ ứng dụng</string>
     <string name="password_change_failed">Không thể đổi mật khẩu</string>
+    <string name="setting_nav_animation">Chuyển tiếp màn hình</string>
+    <string name="setting_nav_animation_description">Cách màn hình chuyển động khi mở hoặc rời đi</string>
+    <string-array name="setting_nav_animation_options">
+        <item>Trượt</item>
+        <item>Mờ dần</item>
+        <item>Thẻ cài đặt</item>
+        <item>Không</item>
+    </string-array>
 </resources>

@@ -1582,4 +1582,12 @@
     <string name="password_rejected_by_server">サーバーがこのパスワードを拒否しました</string>
     <string name="password_change_not_supported">このサーバーはアプリからのパスワード変更を許可していません</string>
     <string name="password_change_failed">パスワードを変更できませんでした</string>
+    <string name="setting_nav_animation">画面遷移のアニメーション</string>
+    <string name="setting_nav_animation_description">画面を開いたり閉じたりするときの動き</string>
+    <string-array name="setting_nav_animation_options">
+        <item>スライド</item>
+        <item>フェード</item>
+        <item>設定のカード</item>
+        <item>なし</item>
+    </string-array>
 </resources>

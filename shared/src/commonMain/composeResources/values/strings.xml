@@ -660,6 +660,14 @@
     <string name="password_rejected_by_server">The homeserver rejected this password</string>
     <string name="password_change_not_supported">This homeserver does not allow changing passwords from the app</string>
     <string name="password_change_failed">Could not change password</string>
+    <string name="setting_nav_animation">Screen transition</string>
+    <string name="setting_nav_animation_description">How screens animate when you open or leave them</string>
+    <string-array name="setting_nav_animation_options">
+        <item>Slide</item>
+        <item>Fade</item>
+        <item>Settings card</item>
+        <item>None</item>
+    </string-array>
     <string name="setting_oled_black_description">Use a true black background in dark mode for OLED displays</string>
     <string name="setting_use_24_hour_time">Use 24-hour time</string>
     <string name="setting_use_24_hour_time_description">Show timestamps as a 24-hour clock instead of AM/PM</string>

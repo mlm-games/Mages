@@ -1585,4 +1585,12 @@
     <string name="password_rejected_by_server">Сервер отклонил этот пароль</string>
     <string name="password_change_not_supported">Этот сервер не позволяет менять пароль из приложения</string>
     <string name="password_change_failed">Не удалось изменить пароль</string>
+    <string name="setting_nav_animation">Переход между экранами</string>
+    <string name="setting_nav_animation_description">Как экраны анимируются при открытии и закрытии</string>
+    <string-array name="setting_nav_animation_options">
+        <item>Сдвиг</item>
+        <item>Затухание</item>
+        <item>Карточка настроек</item>
+        <item>Нет</item>
+    </string-array>
 </resources>

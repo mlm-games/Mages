@@ -1583,4 +1583,12 @@
     <string name="password_rejected_by_server">De server heeft dit wachtwoord afgewezen</string>
     <string name="password_change_not_supported">Deze server laat wachtwoordwijziging in de app niet toe</string>
     <string name="password_change_failed">Wachtwoord kon niet worden gewijzigd</string>
+    <string name="setting_nav_animation">Schermovergang</string>
+    <string name="setting_nav_animation_description">Hoe schermen animeren bij openen en verlaten</string>
+    <string-array name="setting_nav_animation_options">
+        <item>Verschuiven</item>
+        <item>Vervagen</item>
+        <item>Instellingenkaart</item>
+        <item>Geen</item>
+    </string-array>
 </resources>

@@ -1583,4 +1583,12 @@
     <string name="password_rejected_by_server">Der Server hat dieses Passwort abgelehnt</string>
     <string name="password_change_not_supported">Dieser Server erlaubt keine Passwortänderung in der App</string>
     <string name="password_change_failed">Passwort konnte nicht geändert werden</string>
+    <string name="setting_nav_animation">Bildschirmwechsel</string>
+    <string name="setting_nav_animation_description">Wie Bildschirme beim Öffnen und Verlassen animiert werden</string>
+    <string-array name="setting_nav_animation_options">
+        <item>Schieben</item>
+        <item>Überblenden</item>
+        <item>Einstellungskarte</item>
+        <item>Keine</item>
+    </string-array>
 </resources>

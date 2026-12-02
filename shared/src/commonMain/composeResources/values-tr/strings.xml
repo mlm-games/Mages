@@ -1583,4 +1583,12 @@
     <string name="password_rejected_by_server">Sunucu bu şifreyi reddetti</string>
     <string name="password_change_not_supported">Bu sunucu uygulamadan şifre değiştirmeye izin vermiyor</string>
     <string name="password_change_failed">Şifre değiştirilemedi</string>
+    <string name="setting_nav_animation">Ekran geçişi</string>
+    <string name="setting_nav_animation_description">Ekranlar açılırken ve kapanırken nasıl canlanır</string>
+    <string-array name="setting_nav_animation_options">
+        <item>Kaydırma</item>
+        <item>Solma</item>
+        <item>Ayarlar kartı</item>
+        <item>Yok</item>
+    </string-array>
 </resources>

@@ -1582,4 +1582,12 @@
     <string name="password_rejected_by_server">服务器拒绝了此密码</string>
     <string name="password_change_not_supported">此服务器不允许在应用中修改密码</string>
     <string name="password_change_failed">无法修改密码</string>
+    <string name="setting_nav_animation">屏幕切换动画</string>
+    <string name="setting_nav_animation_description">打开或离开屏幕时的动画方式</string>
+    <string-array name="setting_nav_animation_options">
+        <item>滑动</item>
+        <item>淡入淡出</item>
+        <item>设置卡片</item>
+        <item>无</item>
+    </string-array>
 </resources>

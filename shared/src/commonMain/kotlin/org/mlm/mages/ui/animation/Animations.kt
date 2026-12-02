@@ -78,3 +78,37 @@ val fadeTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> Content
     {
         fadeIn(tween(Durations.short)) togetherWith fadeOut(tween(Durations.short))
     }
+
+val instantTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform) =
+    {
+        ContentTransform(EnterTransition.None, ExitTransition.None)
+    }
+
+private const val AOSP_ENTER_SCALE = 0.92f
+private const val AOSP_BEHIND_SCALE = 1.06f
+
+val aospForwardTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform) =
+    {
+        scaleIn(initialScale = AOSP_ENTER_SCALE, animationSpec = tween(NAV_ANIM_DURATION)) +
+                fadeIn(tween(NAV_ANIM_DURATION)) togetherWith
+                scaleOut(targetScale = AOSP_BEHIND_SCALE, animationSpec = tween(NAV_ANIM_DURATION)) +
+                fadeOut(tween(NAV_ANIM_DURATION))
+    }
+
+val aospPopTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform) =
+    {
+        scaleIn(initialScale = AOSP_BEHIND_SCALE, animationSpec = tween(NAV_ANIM_DURATION)) +
+                fadeIn(tween(NAV_ANIM_DURATION)) togetherWith
+                scaleOut(targetScale = AOSP_ENTER_SCALE, animationSpec = tween(NAV_ANIM_DURATION)) +
+                fadeOut(tween(NAV_ANIM_DURATION))
+    }
+
+// Navigation3 seeks this transform with the live back-gesture progress, so the page
+// shrinks and dims under the finger instead of animating after the release.
+val aospPopPredictiveTransition:
+    (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform) = {
+        ContentTransform(
+            targetContentEnter = scaleIn(initialScale = AOSP_BEHIND_SCALE) + fadeIn(),
+            initialContentExit = scaleOut(targetScale = AOSP_ENTER_SCALE) + fadeOut(),
+        )
+    }

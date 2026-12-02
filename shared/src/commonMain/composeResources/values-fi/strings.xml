@@ -1583,4 +1583,12 @@
     <string name="password_rejected_by_server">Palvelin hylkäsi tämän salasanan</string>
     <string name="password_change_not_supported">Tämä palvelin ei salli salasanan vaihtoa sovelluksesta</string>
     <string name="password_change_failed">Salasanaa ei voitu vaihtaa</string>
+    <string name="setting_nav_animation">Näytön vaihto</string>
+    <string name="setting_nav_animation_description">Miten näytöt animoituvat avattaessa ja poistuttaessa</string>
+    <string-array name="setting_nav_animation_options">
+        <item>Liu'utus</item>
+        <item>Häivytys</item>
+        <item>Asetuskortti</item>
+        <item>Ei mitään</item>
+    </string-array>
 </resources>

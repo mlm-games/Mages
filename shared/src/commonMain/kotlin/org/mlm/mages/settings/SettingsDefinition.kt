@@ -40,6 +40,9 @@ enum class AppFontFamily { System, GoogleSansFlex }
 enum class PresenceMode { Online, Offline, Unavailable }
 
 @Serializable
+enum class NavAnimation { Slide, Fade, Aosp, Instant }
+
+@Serializable
 enum class MediaPreviewsMode { On, Private, Off }
 
 @Serializable
@@ -311,6 +314,15 @@ data class AppSettings(
         type = Toggle::class,
     )
     val reduceMotion: Boolean = false,
+
+    @Setting(
+        titleKey = MagesSettingsKeys.NAV_ANIMATION,
+        descriptionKey = MagesSettingsKeys.NAV_ANIMATION_DESCRIPTION,
+        category = Appearance::class,
+        type = Dropdown::class,
+        optionsKey = MagesSettingsKeys.NAV_ANIMATION_OPTIONS,
+    )
+    val navAnimation: NavAnimation = NavAnimation.Slide,
 
     @Setting(
         titleKey = MagesSettingsKeys.SHOW_SEND_LATER_BUTTON,

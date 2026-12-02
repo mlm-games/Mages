@@ -1583,4 +1583,12 @@
     <string name="password_rejected_by_server">O servidor rejeitou esta palavra-passe</string>
     <string name="password_change_not_supported">Este servidor não permite alterar a palavra-passe na aplicação</string>
     <string name="password_change_failed">Não foi possível alterar a palavra-passe</string>
+    <string name="setting_nav_animation">Transição de ecrã</string>
+    <string name="setting_nav_animation_description">Como os ecrãs animam ao abrir e ao sair</string>
+    <string-array name="setting_nav_animation_options">
+        <item>Deslizar</item>
+        <item>Esbatimento</item>
+        <item>Cartão de definições</item>
+        <item>Nenhuma</item>
+    </string-array>
 </resources>

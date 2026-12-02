@@ -97,6 +97,7 @@ import org.mlm.mages.platform.rememberFileOpener
 import org.mlm.mages.platform.rememberQuitApp
 import org.mlm.mages.platform.toTransferItem
 import org.mlm.mages.settings.AppSettings
+import org.mlm.mages.settings.NavAnimation
 import org.mlm.mages.settings.PresenceMode
 import org.mlm.mages.settings.ThemeMode
 import org.mlm.mages.settings.appLanguageTagOrNull
@@ -104,8 +105,12 @@ import org.mlm.mages.settings.toSeconds
 import org.mlm.mages.ui.GlobalCallOverlay
 import org.mlm.mages.ui.IncomingCallOverlay
 import org.mlm.mages.ui.OngoingCallBanner
+import org.mlm.mages.ui.animation.aospForwardTransition
+import org.mlm.mages.ui.animation.aospPopPredictiveTransition
+import org.mlm.mages.ui.animation.aospPopTransition
 import org.mlm.mages.ui.animation.fadeTransition
 import org.mlm.mages.ui.animation.forwardTransition
+import org.mlm.mages.ui.animation.instantTransition
 import org.mlm.mages.ui.animation.popTransition
 import org.mlm.mages.ui.components.dialogs.SasDialog
 import org.mlm.mages.ui.components.sheets.AccountSwitcherSheet
@@ -627,16 +632,36 @@ private fun AppContent(
                         onBackCompleted = { chatSelection = null },
                     )
 
+                    val navForward = when {
+                        settings.reduceMotion -> fadeTransition
+                        settings.navAnimation == NavAnimation.Fade -> fadeTransition
+                        settings.navAnimation == NavAnimation.Aosp -> aospForwardTransition
+                        settings.navAnimation == NavAnimation.Instant -> instantTransition
+                        else -> forwardTransition
+                    }
+                    val navPop = when {
+                        settings.reduceMotion -> fadeTransition
+                        settings.navAnimation == NavAnimation.Fade -> fadeTransition
+                        settings.navAnimation == NavAnimation.Aosp -> aospPopTransition
+                        settings.navAnimation == NavAnimation.Instant -> instantTransition
+                        else -> popTransition
+                    }
+
                     NavDisplay(
                     backStack = backStack,
                     entryDecorators = listOf(
                         rememberSaveableStateHolderNavEntryDecorator(),
                         rememberViewModelStoreNavEntryDecorator(navEntryViewModelStore)
                     ),
-                    transitionSpec = if (settings.reduceMotion) fadeTransition else forwardTransition,
-                    popTransitionSpec = if (settings.reduceMotion) fadeTransition else popTransition,
+                    transitionSpec = navForward,
+                    popTransitionSpec = navPop,
                     predictivePopTransitionSpec = { _ ->
-                        (if (settings.reduceMotion) fadeTransition else popTransition).invoke(this)
+                        (when {
+                            settings.reduceMotion -> fadeTransition
+                            settings.navAnimation == NavAnimation.Aosp -> aospPopPredictiveTransition
+                            settings.navAnimation == NavAnimation.Instant -> instantTransition
+                            else -> navPop
+                        }).invoke(this)
                     },
                     onBack = {
                         if (appLocked) return@NavDisplay
