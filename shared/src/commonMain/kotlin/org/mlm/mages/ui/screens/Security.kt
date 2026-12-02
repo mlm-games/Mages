@@ -504,7 +504,9 @@ private fun ChangePasswordDialog(
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var logoutDevices by remember { mutableStateOf(true) }
-    var visible by remember { mutableStateOf(false) }
+    var currentVisible by remember { mutableStateOf(false) }
+    var newVisible by remember { mutableStateOf(false) }
+    var confirmVisible by remember { mutableStateOf(false) }
     var submitError by remember { mutableStateOf<String?>(null) }
     val focusRequester = remember { FocusRequester() }
 
@@ -546,14 +548,14 @@ private fun ChangePasswordDialog(
                     placeholder = { Text(stringResource(Res.string.enter_current_password)) },
                     singleLine = true,
                     enabled = !isChanging,
-                    visualTransformation = if (visible) VisualTransformation.None
+                    visualTransformation = if (currentVisible) VisualTransformation.None
                     else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Next
                     ),
                     trailingIcon = {
-                        PasswordVisibilityToggle(visible = visible, onToggle = { visible = !visible })
+                        PasswordVisibilityToggle(visible = currentVisible, onToggle = { currentVisible = !currentVisible })
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -569,14 +571,14 @@ private fun ChangePasswordDialog(
                     placeholder = { Text(stringResource(Res.string.enter_new_password)) },
                     singleLine = true,
                     enabled = !isChanging,
-                    visualTransformation = if (visible) VisualTransformation.None
+                    visualTransformation = if (newVisible) VisualTransformation.None
                     else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Next
                     ),
                     trailingIcon = {
-                        PasswordVisibilityToggle(visible = visible, onToggle = { visible = !visible })
+                        PasswordVisibilityToggle(visible = newVisible, onToggle = { newVisible = !newVisible })
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -589,14 +591,14 @@ private fun ChangePasswordDialog(
                     label = { Text(stringResource(Res.string.confirm_new_password)) },
                     singleLine = true,
                     enabled = !isChanging,
-                    visualTransformation = if (visible) VisualTransformation.None
+                    visualTransformation = if (confirmVisible) VisualTransformation.None
                     else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done
                     ),
                     trailingIcon = {
-                        PasswordVisibilityToggle(visible = visible, onToggle = { visible = !visible })
+                        PasswordVisibilityToggle(visible = confirmVisible, onToggle = { confirmVisible = !confirmVisible })
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
