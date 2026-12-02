@@ -608,7 +608,11 @@ fun RoomScreen(
     val markReadTrigger = settings.autoMarkReadTrigger
     LaunchedEffect(events.lastOrNull()?.itemId, isNearBottom, seekingUnread, seekingJump, didInitialScroll) {
         if (markReadTrigger != AutoMarkReadTrigger.WhileOpen) return@LaunchedEffect
-        if (didInitialScroll && isNearBottom && !seekingUnread && !seekingJump) viewModel.markRoomSeen()
+        if (didInitialScroll && isNearBottom && !seekingUnread && !seekingJump &&
+            viewModel.isAppForeground()
+        ) {
+            viewModel.markRoomSeen()
+        }
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current

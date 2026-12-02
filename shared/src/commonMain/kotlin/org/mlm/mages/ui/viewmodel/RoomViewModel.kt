@@ -1897,6 +1897,10 @@ class RoomViewModel(
         }
     }
 
+    /** Whether the app window currently owns the screen, so read marks are not sent for a
+     * backgrounded tab that the user is not looking at. */
+    fun isAppForeground(): Boolean = service.portOrNull?.isForegrounded() == true
+
     fun markRoomSeen() {
         val readTs = currentState.events
             .asReversed()
