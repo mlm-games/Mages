@@ -640,9 +640,10 @@ private fun ChangePasswordDialog(
                     )
                 }
 
-                if (submitError != null) {
+                val errorText = submitError
+                if (errorText != null) {
                     Text(
-                        text = submitError,
+                        text = errorText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
