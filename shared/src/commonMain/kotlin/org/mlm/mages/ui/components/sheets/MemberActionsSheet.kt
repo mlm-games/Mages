@@ -4,10 +4,8 @@ import org.jetbrains.compose.resources.painterResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -84,8 +82,11 @@ fun MemberActionsSheet(
     }
 
     val reduceMotion = LocalReduceMotion.current
-    val detailEnter: EnterTransition = fadeIn() + expandVertically()
-    val detailExit: ExitTransition = fadeOut() + shrinkVertically()
+    // The sheet animates its own height when content appears, so these details must
+    // not also expand vertically: the two height animations fight and the sheet
+    // measures too tall before settling.
+    val detailEnter: EnterTransition = fadeIn()
+    val detailExit: ExitTransition = fadeOut()
     val scope = rememberCoroutineScope()
     val shareHandler = rememberShareHandler()
     val snackbarManager: SnackbarManager = koinInject()
