@@ -28,17 +28,22 @@ class AccountStore(
         val settings = settingsRepository.flow.first()
         Logger.i { "AccountStore: accountsJson length=${settings.accountsJson?.length ?: 0}, activeAccountId=${settings.activeAccountId}" }
 
-        _accounts.value = decodeAccounts(settings.accountsJson)
+        _accounts.value = decodeAccounts(settings.accountsJson, settings.corruptAccountsBackup)
         _activeAccountId.value = settings.activeAccountId
         _isInitialized.value = true
     }
 
-    private fun decodeAccounts(raw: String?): List<MatrixAccount> {
+    private suspend fun decodeAccounts(raw: String?, existingBackup: String): List<MatrixAccount> {
         if (raw.isNullOrBlank()) return emptyList()
         return try {
             json.decodeFromString<List<MatrixAccount>>(raw)
         } catch (e: Exception) {
-            Logger.w { "AccountStore: corrupt accountsJson (${raw.length} chars), resetting: ${e.message}" }
+            // A decode failure must not become a write: the next save would persist the
+            // empty list and destroy the only copy. Keep the raw payload for recovery.
+            Logger.e(e) { "AccountStore: accountsJson failed to decode (${raw.length} chars), keeping a backup" }
+            if (existingBackup != raw) {
+                runCatching { settingsRepository.update { it.copy(corruptAccountsBackup = raw) } }
+            }
             emptyList()
         }
     }

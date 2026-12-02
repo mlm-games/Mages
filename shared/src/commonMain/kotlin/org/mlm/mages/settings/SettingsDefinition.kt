@@ -107,6 +107,10 @@ data class AppSettings(
     @Persisted
     val accountsJson: String = "",
 
+    /** Last accountsJson that failed to decode, kept so it can be recovered by hand. */
+    @Persisted
+    val corruptAccountsBackup: String = "",
+
     @Persisted
     val activeAccountId: String? = null,
 
