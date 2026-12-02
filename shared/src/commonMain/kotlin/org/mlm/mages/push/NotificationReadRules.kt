@@ -11,7 +11,9 @@ internal suspend fun roomIsRead(
     val serverCleared = serverNotifications == 0L && serverMentions == 0L
     val localCleared = notifications == 0L && mentions == 0L
     if (!serverCleared && !localCleared) return false
-    if (latestTsMs == null) return serverCleared && localCleared
+    // Without the event the notification carries there is nothing to compare the read
+    // marker against, so the room stays unproven and its notification is left alone.
+    if (latestTsMs == null) return false
     val ts = readTs() ?: return false
     return ts >= latestTsMs
 }

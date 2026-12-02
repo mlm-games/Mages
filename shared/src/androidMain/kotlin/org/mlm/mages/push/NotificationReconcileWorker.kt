@@ -54,17 +54,24 @@ class NotificationReconcileWorker(
         val unread = inputData.getInt(KEY_UNREAD, -1)
         val mentions = inputData.getInt(KEY_MENTIONS, -1)
         val hasCounts = inputData.getBoolean(KEY_HAS_COUNTS, false)
+
+        // A counts update saying zero unread is not proof a notification is stale: it can
+        // arrive while the message it contradicts is still being fetched and posted. Only
+        // cancel once the read marker covers the event the notification is for.
         if (hasCounts && unread <= 0 && mentions <= 0) {
-            if (targetRoomId != null) {
-                if (!PlatformNotifier.isRoomVisible(targetRoomId)) {
-                    AndroidNotificationHelper.cancelRoomNotification(ctx, targetRoomId)
+            runCatching { service.initFromDisk() }
+            val countsPort = service.portOrNull
+            if (countsPort != null) {
+                val countsTargets = if (targetRoomId != null) {
+                    listOf(targetRoomId)
+                } else {
+                    mgr.activeNotifications?.mapNotNull { entry ->
+                        entry.notification.extras?.getString(EXTRA_MATRIX_ROOM_ID)
+                    }?.distinct() ?: emptyList()
                 }
-            } else {
-                for (notif in mgr.activeNotifications) {
-                    val roomId = notif.notification.extras
-                        .getString(EXTRA_MATRIX_ROOM_ID)
-                        ?: continue
+                for (roomId in countsTargets) {
                     if (PlatformNotifier.isRoomVisible(roomId)) continue
+                    if (!notificationIsRead(countsPort, mgr, roomId)) continue
                     AndroidNotificationHelper.cancelRoomNotification(ctx, roomId)
                 }
             }
@@ -159,6 +166,26 @@ class NotificationReconcileWorker(
                 runCatching { service.portOrNull?.enterBackground() }
             }
         }
+    }
+
+    /** A live notification is only cancelled when the account's read marker already
+     * covers the event it was posted for, so a lagging counts update cannot drop it. */
+    private suspend fun notificationIsRead(
+        port: MatrixPort,
+        mgr: NotificationManager,
+        roomId: String,
+    ): Boolean {
+        val ts = mgr.activeNotifications
+            ?.firstOrNull { entry ->
+                entry.notification.extras?.getString(EXTRA_MATRIX_ROOM_ID) == roomId
+            }
+            ?.notification
+            ?.extras
+            ?.getLong(EXTRA_MATRIX_TS, 0L)
+            ?: 0L
+        if (ts <= 0L) return false
+        val readTs = runCatching { port.ownLastRead(roomId).second }.getOrNull() ?: return false
+        return readTs >= ts
     }
 
     companion object {
