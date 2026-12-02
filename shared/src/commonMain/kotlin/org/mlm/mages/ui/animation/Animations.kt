@@ -84,23 +84,28 @@ val instantTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> Cont
         ContentTransform(EnterTransition.None, ExitTransition.None)
     }
 
-private const val AOSP_ENTER_SCALE = 0.92f
-private const val AOSP_BEHIND_SCALE = 1.06f
+// Motion spec from the Android design docs for full-screen predictive back:
+// exit scale 100% -> 90%, enter scale 110% -> 100%, easing (.1, .1, 0, 1).
+private const val AOSP_EXIT_SCALE = 0.90f
+private const val AOSP_BEHIND_SCALE = 1.10f
+private val AOSP_EASING = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
+
+private fun aospTween() = tween<Float>(NAV_ANIM_DURATION, easing = AOSP_EASING)
 
 val aospForwardTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform) =
     {
-        scaleIn(initialScale = AOSP_ENTER_SCALE, animationSpec = tween(NAV_ANIM_DURATION)) +
-                fadeIn(tween(NAV_ANIM_DURATION)) togetherWith
-                scaleOut(targetScale = AOSP_BEHIND_SCALE, animationSpec = tween(NAV_ANIM_DURATION)) +
-                fadeOut(tween(NAV_ANIM_DURATION))
+        scaleIn(initialScale = AOSP_EXIT_SCALE, animationSpec = aospTween()) +
+                fadeIn(aospTween()) togetherWith
+                scaleOut(targetScale = AOSP_BEHIND_SCALE, animationSpec = aospTween()) +
+                fadeOut(aospTween())
     }
 
 val aospPopTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform) =
     {
-        scaleIn(initialScale = AOSP_BEHIND_SCALE, animationSpec = tween(NAV_ANIM_DURATION)) +
-                fadeIn(tween(NAV_ANIM_DURATION)) togetherWith
-                scaleOut(targetScale = AOSP_ENTER_SCALE, animationSpec = tween(NAV_ANIM_DURATION)) +
-                fadeOut(tween(NAV_ANIM_DURATION))
+        scaleIn(initialScale = AOSP_BEHIND_SCALE, animationSpec = aospTween()) +
+                fadeIn(aospTween()) togetherWith
+                scaleOut(targetScale = AOSP_EXIT_SCALE, animationSpec = aospTween()) +
+                fadeOut(aospTween())
     }
 
 // Navigation3 seeks this transform with the live back-gesture progress, so the page
@@ -109,6 +114,6 @@ val aospPopPredictiveTransition:
     (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform) = {
         ContentTransform(
             targetContentEnter = scaleIn(initialScale = AOSP_BEHIND_SCALE) + fadeIn(),
-            initialContentExit = scaleOut(targetScale = AOSP_ENTER_SCALE) + fadeOut(),
+            initialContentExit = scaleOut(targetScale = AOSP_EXIT_SCALE) + fadeOut(),
         )
     }
