@@ -1092,7 +1092,6 @@ private fun ProfileTab(
 
         if (accountManagementUrl != null) {
             item {
-                HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.sm))
                 ListItem(
                     headlineContent = { Text(stringResource(Res.string.manage_account)) },
                     leadingContent = {
