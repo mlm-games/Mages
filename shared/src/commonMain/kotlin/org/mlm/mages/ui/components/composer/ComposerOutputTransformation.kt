@@ -18,15 +18,6 @@ class ComposerOutputTransformation : OutputTransformation {
 internal fun composerReplacements(source: String): List<Pair<IntRange, String>> {
     val found = mutableListOf<Pair<IntRange, String>>()
 
-    for (match in MENTION_MARKDOWN.findAll(source)) {
-        val label = unescapeMarkdown(match.groupValues[1])
-        found += Pair(match.range, if (label.startsWith("@")) label else "@$label")
-    }
-
-    for (match in ROOM_MENTION_MARKDOWN.findAll(source)) {
-        found += Pair(match.range, "@room")
-    }
-
     for (match in EMOTE_WITH_SHORTCODE.findAll(source)) {
         val shortcode = match.groupValues[1]
         if (shortcode.isNotBlank()) found += Pair(match.range, ":$shortcode:")

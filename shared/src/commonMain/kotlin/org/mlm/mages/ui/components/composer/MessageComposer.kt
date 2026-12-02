@@ -96,42 +96,58 @@ fun MessageComposer(
     val scope = rememberCoroutineScope()
     val fieldState = remember { TextFieldState() }
     var reportedText by remember { mutableStateOf(value) }
+    val mentionEntries = remember { mutableStateListOf<ComposerMention>() }
     val allowSendLater = onSendLater != null && canOpenSendLater != null &&
         editing == null && !isConfirmingEdit
 
     fun currentFieldValue(): TextFieldValue =
         TextFieldValue(fieldState.text.toString(), fieldState.selection)
 
+    /**
+     * What the parent stores. The field itself holds plain text, so the caret can
+     * move anywhere a mention is; this is where the mention markdown is rebuilt.
+     */
+    fun publishableText(): String =
+        composerTextWithMentionMarkdown(
+            fieldState.text.toString(),
+            composerMentionRanges(fieldState, mentionEntries),
+        )
+
+    fun publishText() {
+        val published = publishableText()
+        if (published != reportedText) {
+            reportedText = published
+            onValueChange(published)
+        }
+    }
+
     fun applyFieldValue(updated: TextFieldValue) {
         fieldState.edit {
             replace(0, length, updated.text)
             selection = updated.selection
         }
-        if (updated.text != reportedText) {
-            reportedText = updated.text
-            onValueChange(updated.text)
-        }
+        publishText()
     }
 
     LaunchedEffect(Unit) {
         snapshotFlow { fieldState.text.toString() }
             .distinctUntilChanged()
-            .collect { text ->
-                if (text != reportedText) {
-                    reportedText = text
-                    onValueChange(text)
-                }
-            }
+            .collect { publishText() }
     }
 
     LaunchedEffect(value) {
-        if (value != fieldState.text.toString()) {
-            reportedText = value
-            fieldState.edit {
-                replace(0, length, value)
-                selection = TextRange(value.length)
+        if (value == reportedText || value == publishableText()) return@LaunchedEffect
+        val draft = composerPlainWithMentions(value)
+        mentionEntries.clear()
+        mentionEntries.addAll(draft.mentions)
+        fieldState.edit {
+            replace(0, length, draft.text)
+            selection = TextRange(draft.text.length)
+            for (range in draft.ranges) {
+                addStyle(MENTION_STYLE, range.start, range.end)
             }
         }
+        reportedText = value
     }
 
     val fieldValue = currentFieldValue()
@@ -215,13 +231,28 @@ fun MessageComposer(
                     onRoomMentionSelected = {
                         val query = insertQuery
                         if (query != null) {
-                            applyFieldValue(insertRoomMentionInternal(insertValue, query))
+                            fieldState.insertComposerMention(
+                                start = query.start,
+                                insertText = mentionInsertText("@room"),
+                                label = "@room",
+                                userId = ROOM_MENTION_MARKER,
+                            )
+                            mentionEntries += ComposerMention("@room", ROOM_MENTION_MARKER)
+                            publishText()
                         }
                     },
                     onMemberSelected = { member ->
                         val query = insertQuery
                         if (query != null) {
-                            applyFieldValue(insertMentionInternal(insertValue, member, query))
+                            val label = memberMentionLabel(member)
+                            fieldState.insertComposerMention(
+                                start = query.start,
+                                insertText = mentionInsertText(label),
+                                label = label,
+                                userId = member.userId,
+                            )
+                            mentionEntries += ComposerMention(label, member.userId)
+                            publishText()
                         }
                     },
                     modifier = Modifier
@@ -586,28 +617,6 @@ private fun filterMentionSuggestionsInternal(members: List<MemberSummary>, query
     }
     return (prefix.sortedForDisplay() + contains.sortedForDisplay())
         .take(MEMBER_SUGGESTION_LIMIT)
-}
-
-private fun insertRoomMentionInternal(current: TextFieldValue, mentionQuery: MentionQueryInternal): TextFieldValue {
-    val mentionText = "$ROOM_MENTION_LINK "
-    val newText = buildString {
-        append(current.text.substring(0, mentionQuery.start))
-        append(mentionText)
-        append(current.text.substring(mentionQuery.end))
-    }
-    return TextFieldValue(newText, selection = TextRange(mentionQuery.start + mentionText.length))
-}
-
-private fun insertMentionInternal(current: TextFieldValue, member: MemberSummary, mentionQuery: MentionQueryInternal): TextFieldValue {
-    val label = member.displayName ?: member.userId.substringAfter("@").substringBefore(":")
-    val mentionText = mentionMarkdown(label, member.userId) + " "
-    val newText = buildString {
-        append(current.text.substring(0, mentionQuery.start))
-        append(mentionText)
-        append(current.text.substring(mentionQuery.end))
-    }
-    val newCursor = mentionQuery.start + mentionText.length
-    return TextFieldValue(newText, selection = TextRange(newCursor))
 }
 
 internal data class EmoteQueryInternal(
