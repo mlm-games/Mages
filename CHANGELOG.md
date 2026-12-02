@@ -1,3 +1,8 @@
+## v5.5.2
+
+- No user-facing changes were mentioned since previous release
+
+
 ## v5.5.1
 
 - Previous release desktop build failure fix
