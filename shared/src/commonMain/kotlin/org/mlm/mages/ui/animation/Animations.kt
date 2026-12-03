@@ -8,6 +8,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import org.mlm.mages.nav.NAV_ANIM_DURATION
@@ -88,9 +89,11 @@ val instantTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> Cont
 // exit scale 100% -> 90%, enter scale 110% -> 100%, easing (.1, .1, 0, 1).
 private const val AOSP_EXIT_SCALE = 0.90f
 private const val AOSP_BEHIND_SCALE = 1.10f
-private val AOSP_EASING = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
+internal val AOSP_EASING = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
+internal val AOSP_SCRIM: Color = Color.Black.copy(alpha = 0.25f)
 
 private fun aospTween() = tween<Float>(NAV_ANIM_DURATION, easing = AOSP_EASING)
+private fun aospColorTween() = tween<Color>(NAV_ANIM_DURATION, easing = AOSP_EASING)
 
 val aospForwardTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform) =
     {
@@ -109,11 +112,15 @@ val aospPopTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> Cont
     }
 
 // Navigation3 seeks this transform with the live back-gesture progress, so the page
-// shrinks and dims under the finger instead of animating after the release.
+// shrinks and dims under the finger instead of animating after the release. The
+// scrim rides on the entering scene and the card is kept on top by the negative
+// z-index, so the veil darkens the page being revealed rather than the card.
 val aospPopPredictiveTransition:
     (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform) = {
         ContentTransform(
-            targetContentEnter = scaleIn(initialScale = AOSP_BEHIND_SCALE) + fadeIn(),
+            targetContentEnter = scaleIn(initialScale = AOSP_BEHIND_SCALE) + fadeIn() +
+                unveilIn(animationSpec = aospColorTween(), initialColor = AOSP_SCRIM),
             initialContentExit = scaleOut(targetScale = AOSP_EXIT_SCALE) + fadeOut(),
+            targetContentZIndex = -1f,
         )
     }

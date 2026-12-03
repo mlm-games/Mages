@@ -108,6 +108,7 @@ import org.mlm.mages.ui.OngoingCallBanner
 import org.mlm.mages.ui.animation.aospForwardTransition
 import org.mlm.mages.ui.animation.aospPopPredictiveTransition
 import org.mlm.mages.ui.animation.aospPopTransition
+import org.mlm.mages.ui.components.nav.rememberPredictiveBackCardDecorator
 import org.mlm.mages.ui.animation.fadeTransition
 import org.mlm.mages.ui.animation.forwardTransition
 import org.mlm.mages.ui.animation.instantTransition
@@ -649,10 +650,13 @@ private fun AppContent(
 
                     NavDisplay(
                     backStack = backStack,
-                    entryDecorators = listOf(
-                        rememberSaveableStateHolderNavEntryDecorator(),
-                        rememberViewModelStoreNavEntryDecorator(navEntryViewModelStore)
-                    ),
+                    entryDecorators = buildList {
+                        add(rememberSaveableStateHolderNavEntryDecorator())
+                        add(rememberViewModelStoreNavEntryDecorator(navEntryViewModelStore))
+                        if (settings.navAnimation == NavAnimation.Aosp && !settings.reduceMotion) {
+                            add(rememberPredictiveBackCardDecorator())
+                        }
+                    },
                     transitionSpec = navForward,
                     popTransitionSpec = navPop,
                     predictivePopTransitionSpec = { _ ->
