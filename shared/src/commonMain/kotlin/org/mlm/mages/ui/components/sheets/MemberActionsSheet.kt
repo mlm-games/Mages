@@ -4,8 +4,10 @@ import org.jetbrains.compose.resources.painterResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -82,11 +84,26 @@ fun MemberActionsSheet(
     }
 
     val reduceMotion = LocalReduceMotion.current
-    // The sheet animates its own height when content appears, so these details must
-    // not also expand vertically: the two height animations fight and the sheet
-    // measures too tall before settling.
-    val detailEnter: EnterTransition = fadeIn()
-    val detailExit: ExitTransition = fadeOut()
+    // The sheet's Expanded anchor is the screen height minus the sheet's measured
+    // height, so every content change re-anchors the sheet: while it is animating
+    // open that restart shows as the sheet growing and shrinking, and afterwards it
+    // snaps to the new height. The details therefore wait for the sheet to settle at
+    // Expanded, and expand vertically so the sheet follows them one frame at a time
+    // instead of jumping.
+    val detailEnter: EnterTransition = if (reduceMotion) {
+        EnterTransition.None
+    } else {
+        fadeIn() + expandVertically()
+    }
+    val detailExit: ExitTransition = if (reduceMotion) ExitTransition.None else fadeOut() + shrinkVertically()
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    var detailsReady by remember { mutableStateOf(false) }
+    LaunchedEffect(sheetState.currentValue) {
+        if (sheetState.currentValue == SheetValue.Expanded) detailsReady = true
+    }
     val scope = rememberCoroutineScope()
     val shareHandler = rememberShareHandler()
     val snackbarManager: SnackbarManager = koinInject()
@@ -94,7 +111,7 @@ fun MemberActionsSheet(
     val shareFailedLabel = stringResource(Res.string.share_failed)
     val profileLink = remember(member.userId) { matrixToUserLink(member.userId) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -127,9 +144,9 @@ fun MemberActionsSheet(
                         ?.joinToString(", ")
                         ?.takeIf { it.isNotBlank() }
                     AnimatedVisibility(
-                        visible = pronouns != null,
-                        enter = if (reduceMotion) EnterTransition.None else detailEnter,
-                        exit = if (reduceMotion) ExitTransition.None else detailExit,
+                        visible = detailsReady && pronouns != null,
+                        enter = detailEnter,
+                        exit = detailExit,
                     ) {
                         if (pronouns != null) {
                             Text(
@@ -154,9 +171,9 @@ fun MemberActionsSheet(
                         ?: member.statusText?.takeIf { it.isNotBlank() }
                     val statusLine = listOfNotNull(statusEmoji, statusText).joinToString(" ")
                     AnimatedVisibility(
-                        visible = statusLine.isNotBlank(),
-                        enter = if (reduceMotion) EnterTransition.None else detailEnter,
-                        exit = if (reduceMotion) ExitTransition.None else detailExit,
+                        visible = detailsReady && statusLine.isNotBlank(),
+                        enter = detailEnter,
+                        exit = detailExit,
                     ) {
                         if (statusLine.isNotBlank()) {
                             Text(
@@ -186,9 +203,9 @@ fun MemberActionsSheet(
                     }
                     val sharedCount = sharedRoomCount?.takeIf { it > 0 }
                     AnimatedVisibility(
-                        visible = sharedCount != null,
-                        enter = if (reduceMotion) EnterTransition.None else detailEnter,
-                        exit = if (reduceMotion) ExitTransition.None else detailExit,
+                        visible = detailsReady && sharedCount != null,
+                        enter = detailEnter,
+                        exit = detailExit,
                     ) {
                         if (sharedCount != null) {
                             Text(
@@ -207,9 +224,9 @@ fun MemberActionsSheet(
 
             val bio = profileCard?.bio?.takeIf { it.isNotBlank() }
             AnimatedVisibility(
-                visible = bio != null,
-                enter = if (reduceMotion) EnterTransition.None else detailEnter,
-                exit = if (reduceMotion) ExitTransition.None else detailExit,
+                visible = detailsReady && bio != null,
+                enter = detailEnter,
+                exit = detailExit,
             ) {
                 if (bio != null) {
                     Surface(
