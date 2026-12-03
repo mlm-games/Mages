@@ -1,5 +1,7 @@
 package org.mlm.mages.ui.components.composer
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.ui.text.TextRange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -44,5 +46,24 @@ class ComposerOutputTransformationTest {
     fun keepsOnlyEmoteReplacementInSourceOrder() {
         val source = "![a](mxc://x/a \"a\") ![b](mxc://x/b \"b\")"
         assertTrue(displayOf(source) == ":a: :b:", displayOf(source))
+    }
+
+    @Test
+    fun mentionHighlightFollowsTheTextItWasAppliedTo() {
+        val state = TextFieldState("hi @Alice there", TextRange(10))
+        val mention = ComposerMention("Alice", "@alice:example.org")
+        state.edit { addComposerMentionStyle(mention, 3, 9) }
+
+        state.edit { replace(9, 10, "\n") }
+
+        assertEquals("hi @Alice\nthere", state.text.toString())
+        assertEquals(
+            listOf(ComposerMentionRange(3, 9, "@alice:example.org")),
+            composerMentionRanges(state, listOf(mention)),
+        )
+        assertEquals("hi [@Alice](https://matrix.to/#/@alice:example.org)\nthere", composerTextWithMentionMarkdown(
+            state.text.toString(),
+            composerMentionRanges(state, listOf(mention)),
+        ))
     }
 }

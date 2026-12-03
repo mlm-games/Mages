@@ -3854,9 +3854,9 @@ impl CoreClient {
         if event_type == "m.room.message"
             && let Some(content) = value.as_object_mut()
         {
-            let body = content.get("body").and_then(|body| body.as_str()).unwrap_or_default();
-            let formatted = content.get("formatted_body").and_then(|html| html.as_str());
-            if let Some(mentions) = mentions_for(body, formatted)
+            let body = content.get("body").and_then(|body| body.as_str()).unwrap_or_default().to_owned();
+            let formatted = content.get("formatted_body").and_then(|html| html.as_str()).map(str::to_owned);
+            if let Some(mentions) = mentions_for(&body, formatted.as_deref())
                 && content.get("m.mentions").is_none()
             {
                 content.insert(
@@ -3864,8 +3864,8 @@ impl CoreClient {
                     serde_json::to_value(mentions).map_err(|e| FfiError::Msg(e.to_string()))?,
                 );
             }
-            if let Some(cleaned) = cleaned_formatted_body(formatted) {
-                content.insert("formatted_body", serde_json::Value::String(cleaned));
+            if let Some(cleaned) = cleaned_formatted_body(formatted.as_deref()) {
+                content.insert("formatted_body".to_owned(), serde_json::Value::String(cleaned));
             }
         }
         self.send_delayed_raw(&room_id, &event_type, value, delay_ms).await

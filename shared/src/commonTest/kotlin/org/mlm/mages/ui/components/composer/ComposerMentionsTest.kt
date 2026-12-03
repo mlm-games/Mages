@@ -20,8 +20,10 @@ class ComposerMentionsTest {
         assertEquals(MentionQuery(4, 10, "al"), query)
         val state = TextFieldState(text, TextRange(8))
         state.insertComposerMention(query.start, query.end, ComposerMention("Alice", "@alice:example.org"))
+        assertEquals("Hi (@Alice ), next", state.text.toString())
+        assertEquals(TextRange(11), state.selection)
+        state.edit { replace(10, 11, "") }
         assertEquals("Hi (@Alice), next", state.text.toString())
-        assertEquals(TextRange(10), state.selection)
         assertNull(findMentionQuery("sam@example.org", TextRange(9)))
         assertNull(findMentionQuery("@alice", TextRange(1, 3)))
         assertNull(findMentionQuery("@Alice", TextRange(4), listOf(ComposerMentionRange(0, 6, "@alice:example.org"))))
@@ -58,17 +60,32 @@ class ComposerMentionsTest {
     }
 
     @Test
+    fun typingAfterAnInsertedMentionKeepsItsRecipient() {
+        val state = TextFieldState("hi @alxx there", TextRange(6))
+        val alice = ComposerMention("Alice", "@alice:example.org")
+
+        state.insertComposerMention(3, 8, alice)
+        state.edit { replace(selection.min, selection.max, "x") }
+
+        assertEquals("hi @Alice xthere", state.text.toString())
+        assertEquals(
+            "hi $aliceMarkdown xthere",
+            composerTextWithMentionMarkdown(state.text.toString(), composerMentionRanges(state, listOf(alice))),
+        )
+    }
+
+    @Test
     fun selectingAMentionReplacesTheWholeQueryAndPreservesTheSuffix() {
         val state = TextFieldState("hi @alxx there", TextRange(6))
         val alice = ComposerMention("Alice", "@alice:example.org")
 
         state.insertComposerMention(3, 8, alice)
         assertEquals(TextRange(10), state.selection)
-        state.edit { replace(selection.min, selection.max, "\n") }
+        state.edit { replace(9, 10, "\n") }
 
-        assertEquals("hi @Alice \nthere", state.text.toString())
+        assertEquals("hi @Alice\nthere", state.text.toString())
         assertEquals(
-            "hi $aliceMarkdown \nthere",
+            "hi $aliceMarkdown\nthere",
             composerTextWithMentionMarkdown(state.text.toString(), composerMentionRanges(state, listOf(alice))),
         )
     }

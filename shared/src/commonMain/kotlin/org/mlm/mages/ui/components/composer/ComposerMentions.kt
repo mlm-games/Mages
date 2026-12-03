@@ -65,14 +65,19 @@ internal fun TextFieldState.insertComposerMention(
 ) {
     val label = mentionPlainText(mention.label)
     val nextChar = text.getOrNull(end)
-    val needsTrailingSpace = nextChar == null ||
+    val insertText = if (nextChar == null ||
         (!nextChar.isWhitespace() && nextChar !in MENTION_CLOSERS && nextChar != '.')
-    val insertText = if (needsTrailingSpace) "$label " else label
+    ) "$label " else label
     val advancePastExistingSeparator = if (nextChar == ' ' || nextChar == '\t') 1 else 0
     edit {
         replace(start, end, insertText)
         addComposerMentionStyle(mention, start, start + label.length)
         selection = TextRange(start + insertText.length + advancePastExistingSeparator)
+    }
+    if (nextChar == null || nextChar == ' ' || nextChar == '\t') return
+    edit {
+        replace(start + insertText.length, start + insertText.length, " ")
+        selection = TextRange(start + insertText.length + 1)
     }
 }
 
