@@ -5,12 +5,16 @@ import androidx.compose.animation.core.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
@@ -89,19 +93,21 @@ val instantTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> Cont
     }
 
 // Values read from the framework's DefaultCrossActivityBackAnimation
-// (WindowManager Shell), not from the design docs: the closing card reaches
-// MAX_SCALE under the finger, the entering page waits at INITIAL_ENTERING_SCALE
-// behind the scrim, and once the gesture commits the entering page slides in from
-// the 96dp offset while the card flings to a rect offset by its own left plus that
-// offset and is gone within a fifth of the release.
+// (WindowManager Shell) and cross-checked against GrapheneOS Messaging's own
+// Compose port of the same animation, not from the design docs: the closing card
+// reaches MAX_SCALE under the finger, the entering page waits at
+// INITIAL_ENTERING_SCALE behind the scrim offset by the entering start offset,
+// and once the gesture commits the entering page slides that offset in while the
+// card is gone within a fifth of the release.
 private const val AOSP_CARD_SCALE = 0.85f
 private const val AOSP_BEHIND_SCALE = 0.95f
 private const val AOSP_RELEASE_MS = 450
 private const val AOSP_RELEASE_FADE_MS = 90
 private const val AOSP_DRIFT = 0.045f
-private const val AOSP_RELEASE_FLING = 0.42f
+private val AOSP_REVEAL_OFFSET = 96.dp
 private val AOSP_ORIGIN = TransformOrigin(0.75f, 0.5f)
-internal val AOSP_SCRIM: Color = Color.Black.copy(alpha = 0.28f)
+private val AOSP_SCRIM_DARK = Color.Black.copy(alpha = 0.8f)
+private val AOSP_SCRIM_LIGHT = Color.Black.copy(alpha = 0.2f)
 
 /** `Interpolators.EMPHASIZED` from the shell: fast out, extra slow in. */
 private fun cubicComponent(p0: Float, p1: Float, p2: Float, p3: Float, t: Float): Float {
@@ -152,30 +158,49 @@ val aospForwardTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> 
                 fadeOut(releaseFadeTween())
     }
 
-val aospPopTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform) =
-    {
-        ContentTransform(
-            targetContentEnter = slideInHorizontally(animationSpec = releaseOffsetTween()) { -it } +
-                scaleIn(initialScale = AOSP_BEHIND_SCALE, animationSpec = releaseTween()) +
-                unveilIn(animationSpec = releaseColorTween(), initialColor = AOSP_SCRIM),
-            initialContentExit = slideOutHorizontally(animationSpec = releaseOffsetTween()) { (it * AOSP_RELEASE_FLING).roundToInt() } +
-                scaleOut(targetScale = 1f, transformOrigin = AOSP_ORIGIN, animationSpec = releaseTween()) +
-                fadeOut(releaseFadeTween()),
-            targetContentZIndex = -1f,
-        )
-    }
+/**
+ * The two back transforms, bound to the density and theme they are measured in.
+ * NavDisplay's transition specs are not composable, so the offsets and the scrim
+ * are read here once and closed over, exactly as the framework's dimensions are
+ * resolved once per animation.
+ */
+class AospBackTransforms(
+    val pop: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform),
+    val predictive: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform),
+)
 
-// Navigation3 seeks this transform with the live back-gesture progress, so the page
-// shrinks and dims under the finger instead of animating after the release. The
-// scrim rides on the entering scene and the card is kept on top by the negative
-// z-index, so the veil darkens the page being revealed rather than the card.
-val aospPopPredictiveTransition:
-    (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform) = {
-        ContentTransform(
-            targetContentEnter = scaleIn(initialScale = AOSP_BEHIND_SCALE, animationSpec = gestureTween()) +
-                unveilIn(animationSpec = gestureColorTween(), initialColor = AOSP_SCRIM),
-            initialContentExit = scaleOut(targetScale = AOSP_CARD_SCALE, transformOrigin = AOSP_ORIGIN, animationSpec = gestureTween()) +
-                slideOutHorizontally(animationSpec = gestureOffsetTween()) { (it * AOSP_DRIFT).roundToInt() },
-            targetContentZIndex = -1f,
+@Composable
+fun rememberAospBackTransforms(): AospBackTransforms {
+    val revealOffsetPx = with(LocalDensity.current) { AOSP_REVEAL_OFFSET.roundToPx() }
+    val scrim = if (isSystemInDarkTheme()) AOSP_SCRIM_DARK else AOSP_SCRIM_LIGHT
+
+    return remember(revealOffsetPx, scrim) {
+        AospBackTransforms(
+            pop = {
+                ContentTransform(
+                    targetContentEnter =
+                        slideInHorizontally(animationSpec = releaseOffsetTween()) { -revealOffsetPx } +
+                        scaleIn(initialScale = AOSP_BEHIND_SCALE, animationSpec = releaseTween()) +
+                        unveilIn(animationSpec = releaseColorTween(), initialColor = scrim),
+                    initialContentExit =
+                        slideOutHorizontally(animationSpec = releaseOffsetTween()) { revealOffsetPx } +
+                        scaleOut(targetScale = 1f, transformOrigin = AOSP_ORIGIN, animationSpec = releaseTween()) +
+                        fadeOut(releaseFadeTween()),
+                    targetContentZIndex = -1f,
+                )
+            },
+            predictive = {
+                ContentTransform(
+                    targetContentEnter =
+                        slideInHorizontally(animationSpec = releaseOffsetTween()) { -revealOffsetPx } +
+                        scaleIn(initialScale = AOSP_BEHIND_SCALE, animationSpec = gestureTween()) +
+                        unveilIn(animationSpec = gestureColorTween(), initialColor = scrim),
+                    initialContentExit =
+                        scaleOut(targetScale = AOSP_CARD_SCALE, transformOrigin = AOSP_ORIGIN, animationSpec = gestureTween()) +
+                        slideOutHorizontally(animationSpec = gestureOffsetTween()) { (it * AOSP_DRIFT).roundToInt() },
+                    targetContentZIndex = -1f,
+                )
+            },
         )
     }
+}

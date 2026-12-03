@@ -106,8 +106,7 @@ import org.mlm.mages.ui.GlobalCallOverlay
 import org.mlm.mages.ui.IncomingCallOverlay
 import org.mlm.mages.ui.OngoingCallBanner
 import org.mlm.mages.ui.animation.aospForwardTransition
-import org.mlm.mages.ui.animation.aospPopPredictiveTransition
-import org.mlm.mages.ui.animation.aospPopTransition
+import org.mlm.mages.ui.animation.rememberAospBackTransforms
 import org.mlm.mages.ui.components.nav.rememberPredictiveBackCardDecorator
 import org.mlm.mages.ui.animation.fadeTransition
 import org.mlm.mages.ui.animation.forwardTransition
@@ -633,6 +632,7 @@ private fun AppContent(
                         onBackCompleted = { chatSelection = null },
                     )
 
+                    val aospBackTransforms = rememberAospBackTransforms()
                     val navForward = when {
                         settings.reduceMotion -> fadeTransition
                         settings.navAnimation == NavAnimation.Fade -> fadeTransition
@@ -643,7 +643,7 @@ private fun AppContent(
                     val navPop = when {
                         settings.reduceMotion -> fadeTransition
                         settings.navAnimation == NavAnimation.Fade -> fadeTransition
-                        settings.navAnimation == NavAnimation.Aosp -> aospPopTransition
+                        settings.navAnimation == NavAnimation.Aosp -> aospBackTransforms.pop
                         settings.navAnimation == NavAnimation.Instant -> instantTransition
                         else -> popTransition
                     }
@@ -662,7 +662,7 @@ private fun AppContent(
                     predictivePopTransitionSpec = { _ ->
                         (when {
                             settings.reduceMotion -> fadeTransition
-                            settings.navAnimation == NavAnimation.Aosp -> aospPopPredictiveTransition
+                            settings.navAnimation == NavAnimation.Aosp -> aospBackTransforms.predictive
                             settings.navAnimation == NavAnimation.Instant -> instantTransition
                             else -> navPop
                         }).invoke(this)
