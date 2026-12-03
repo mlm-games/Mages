@@ -11,8 +11,8 @@ use matrix_sdk::{
     deserialized_responses::SyncOrStrippedState,
     notification_settings::RoomNotificationMode,
     ruma::{
-        EventId, MatrixId, MatrixToUri, OwnedEventId, OwnedRoomAliasId, OwnedRoomId, OwnedRoomOrAliasId, OwnedServerName,
-        OwnedUserId, RoomVersionId, SpaceChildOrder, UInt, UserId,
+        EventId, MatrixToUri, OwnedEventId, OwnedRoomAliasId, OwnedRoomId, OwnedRoomOrAliasId,
+        OwnedServerName, OwnedUserId, RoomVersionId, SpaceChildOrder, UInt, UserId,
         api::client::{
             directory::get_public_rooms_filtered,
             presence::{get_presence::v3 as get_presence_v3, set_presence::v3 as set_presence_v3},
@@ -22,6 +22,7 @@ use matrix_sdk::{
         },
         directory::{Filter, PublicRoomsChunk, RoomTypeFilter},
         html::{Html, NodeRef},
+        matrix_uri::MatrixId,
         events::{
             AnyGlobalAccountDataEventContent, AnyMessageLikeEventContent, GlobalAccountDataEventType,
             Mentions,
