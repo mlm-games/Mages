@@ -1887,39 +1887,44 @@ class RoomViewModel(
         if (event.eventId.isBlank()) return
 
         launch {
-            runCatching {
-                service.markFullyReadAt(
-                    event.roomId,
-                    event.eventId,
-                    settings.value.readReceiptsForRoom(event.roomId)
-                )
+            val result = service.markFullyReadAt(
+                event.roomId,
+                event.eventId,
+                settings.value.readReceiptsForRoom(event.roomId)
+            )
+            if (result.isSuccess) {
+                service.recordLocallyRead(event.roomId, event.eventId, event.timestampMs)
+                updateReadMarker(event.eventId, event.timestampMs)
             }
         }
     }
 
-    /** Whether the app window currently owns the screen, so read marks are not sent for a
-     * backgrounded tab that the user is not looking at. */
-    fun isAppForeground(): Boolean = service.portOrNull?.isForegrounded() == true
+    fun markRoomSeenOnClose() {
+        val roomId = currentState.roomId
+        latestReadEvent()?.let { service.recordLocallyRead(roomId, it.eventId, it.timestampMs) }
+        service.markRoomSeenInBackground(
+            roomId,
+            settings.value.readReceiptsForRoom(roomId)
+        )
+    }
 
     fun markRoomSeen() {
-        val readTs = currentState.events
-            .asReversed()
-            .firstOrNull { it.sendState == null && it.eventId.isNotBlank() }
-            ?.timestampMs
-        if (readTs != null) {
-            updateState {
-                copy(lastReadTs = maxOf(lastReadTs ?: 0L, readTs), hasLoadedLastRead = true)
-            }
-        }
+        val roomId = currentState.roomId
+        val latest = latestReadEvent()
         launch {
-            runCatching {
-                service.markRoomSeenLatest(
-                    currentState.roomId,
-                    settings.value.readReceiptsForRoom(currentState.roomId)
-                )
+            val result = service.markRoomSeenLatest(
+                roomId,
+                settings.value.readReceiptsForRoom(roomId)
+            )
+            if (result.isSuccess && latest != null) {
+                service.recordLocallyRead(roomId, latest.eventId, latest.timestampMs)
+                updateReadMarker(latest.eventId, latest.timestampMs)
             }
         }
     }
+
+    private fun latestReadEvent() =
+        currentState.allEvents.lastOrNull { it.sendState == null && it.eventId.isNotBlank() }
 
     //  Attachments
 
@@ -3615,25 +3620,51 @@ class RoomViewModel(
     }
 
     private fun observeOwnReceipt() {
-        launch { refreshOwnLastRead() }
-
         launch {
             ownReceiptToken?.let { runCatching { service.portOrNull?.stopReceiptsObserver(it) } }
-            ownReceiptToken = service.port.observeOwnReceipt(currentState.roomId, object : ReceiptsObserver {
-                override fun onChanged() {
-                    launch { refreshOwnLastRead() }
-                }
-            })
+            ownReceiptToken = runSafe {
+                service.port.observeOwnReceipt(currentState.roomId, object : ReceiptsObserver {
+                    override fun onChanged() {
+                        launch { refreshOwnLastRead() }
+                    }
+                })
+            }
+            refreshOwnLastRead()
         }
     }
 
     private suspend fun refreshOwnLastRead() {
-        val ts = runSafe { service.port.ownLastRead(currentState.roomId) }?.second
+        val roomId = currentState.roomId
+        val receipt = runSafe { service.port.ownLastRead(roomId) }
+        val local = service.locallyReadEvent(roomId)
+        if (local != null && (receipt == null || (receipt.second ?: Long.MIN_VALUE) <= local.second)) {
+            updateReadMarker(local.first, local.second)
+        } else {
+            updateReadMarker(receipt?.first, receipt?.second)
+        }
+    }
+
+    fun onRoomOpened() {
+        launch { refreshOwnLastRead() }
+    }
+
+    private fun updateReadMarker(eventId: String?, timestamp: Long?) {
         updateState {
-            copy(
-                lastReadTs = maxOf(lastReadTs ?: 0L, ts ?: 0L).takeIf { it > 0L },
-                hasLoadedLastRead = true
-            )
+            val previousIndex = allEvents.indexOfLast { it.eventId == lastReadEventId }
+            val nextIndex = allEvents.indexOfLast { it.eventId == eventId }
+            val previousTs = allEvents.getOrNull(previousIndex)?.timestampMs ?: lastReadTs
+            val nextTs = allEvents.getOrNull(nextIndex)?.timestampMs ?: timestamp
+            val advances = when {
+                nextIndex >= 0 && previousIndex >= 0 -> nextIndex >= previousIndex
+                nextTs != null -> previousTs == null || nextTs > previousTs ||
+                    (nextTs == previousTs && lastReadEventId == null)
+                else -> lastReadEventId == null && previousTs == null && eventId != null
+            }
+            if (advances) {
+                copy(lastReadEventId = eventId, lastReadTs = nextTs, hasLoadedLastRead = true)
+            } else {
+                copy(hasLoadedLastRead = true)
+            }
         }
     }
 

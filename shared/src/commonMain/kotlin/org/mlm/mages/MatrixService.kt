@@ -1,11 +1,15 @@
 package org.mlm.mages
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import mages.shared.generated.resources.*
 import org.mlm.mages.accounts.AccountStore
 import org.mlm.mages.accounts.MatrixAccount
@@ -33,6 +37,8 @@ class MatrixService(
 
     val isReady: StateFlow<Boolean>
         get() = clients.isReady
+
+    private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @Volatile
     private var supervisedSyncStarted = false
@@ -223,6 +229,23 @@ class MatrixService(
 
     suspend fun markRoomSeenLatest(roomId: String, sendPublicReceipt: Boolean): Result<Boolean> =
         port.markRoomSeenLatest(roomId, sendPublicReceipt)
+
+    fun markRoomSeenInBackground(roomId: String, sendPublicReceipt: Boolean) {
+        backgroundScope.launch {
+            runCatching { port.markRoomSeenLatest(roomId, sendPublicReceipt) }
+        }
+    }
+
+    private val locallyReadEvents = mutableMapOf<String, Pair<String, Long>>()
+
+    fun recordLocallyRead(roomId: String, eventId: String, timestampMs: Long) {
+        val current = locallyReadEvents[roomId]
+        if (current == null || timestampMs >= current.second) {
+            locallyReadEvents[roomId] = eventId to timestampMs
+        }
+    }
+
+    fun locallyReadEvent(roomId: String): Pair<String, Long>? = locallyReadEvents[roomId]
 
     suspend fun react(
         roomId: String,

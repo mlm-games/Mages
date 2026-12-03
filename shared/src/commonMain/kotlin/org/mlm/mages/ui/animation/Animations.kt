@@ -137,7 +137,7 @@ private fun emphasizedInterpolate(x: Float): Float {
         iteration += 1
     }
     return if (first) cubicComponent(0f, 0f, 0.06f, 0.4f, t)
-    else cubicComponent(0.166666f, 0.82f, 1f, 1f, t)
+    else cubicComponent(0.4f, 0.82f, 1f, 1f, t)
 }
 
 internal val AOSP_RELEASE_EASING = Easing { x -> emphasizedInterpolate(x) }

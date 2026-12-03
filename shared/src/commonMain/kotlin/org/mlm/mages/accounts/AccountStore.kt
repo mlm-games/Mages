@@ -23,6 +23,8 @@ class AccountStore(
     private val _isInitialized = MutableStateFlow(false)
     val isInitialized: StateFlow<Boolean> = _isInitialized.asStateFlow()
 
+    private var undecodableAccountsJson: String? = null
+
     suspend fun init() {
         if (_isInitialized.value) return
         val settings = settingsRepository.flow.first()
@@ -37,12 +39,13 @@ class AccountStore(
         if (raw.isNullOrBlank()) return emptyList()
         return try {
             json.decodeFromString<List<MatrixAccount>>(raw)
-        } catch (e: Exception) {
-            // A decode failure must not become a write: the next save would persist the
-            // empty list and destroy the only copy. Keep the raw payload for recovery.
-            Logger.e(e) { "AccountStore: accountsJson failed to decode (${raw.length} chars), keeping a backup" }
+        } catch (_: IllegalArgumentException) {
+            Logger.e { "AccountStore: accountsJson failed to decode (${raw.length} chars)" }
+            undecodableAccountsJson = raw
             if (existingBackup != raw) {
-                runCatching { settingsRepository.update { it.copy(corruptAccountsBackup = raw) } }
+                settingsRepository.update {
+                    if (it.accountsJson == raw) it.copy(corruptAccountsBackup = raw) else it
+                }
             }
             emptyList()
         }
@@ -50,7 +53,15 @@ class AccountStore(
 
     private suspend fun saveAccounts(accounts: List<MatrixAccount>) {
         val encoded = json.encodeToString(accounts)
-        settingsRepository.update { it.copy(accountsJson = encoded) }
+        settingsRepository.update {
+            val backup = undecodableAccountsJson
+            if (backup != null && it.accountsJson == backup) {
+                it.copy(accountsJson = encoded, corruptAccountsBackup = backup)
+            } else {
+                it.copy(accountsJson = encoded)
+            }
+        }
+        undecodableAccountsJson = null
         _accounts.value = accounts
     }
 

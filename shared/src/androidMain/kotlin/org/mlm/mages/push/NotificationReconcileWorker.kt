@@ -175,15 +175,18 @@ class NotificationReconcileWorker(
         mgr: NotificationManager,
         roomId: String,
     ): Boolean {
-        val ts = mgr.activeNotifications
-            ?.firstOrNull { entry ->
-                entry.notification.extras?.getString(EXTRA_MATRIX_ROOM_ID) == roomId
+        val timestamps = mgr.activeNotifications.orEmpty()
+            .filter { entry ->
+                val notification = entry.notification
+                val extras = notification.extras ?: return@filter false
+                extras.getString(EXTRA_MATRIX_ROOM_ID) == roomId &&
+                    extras.getString(EXTRA_MATRIX_THREAD_ID) == null &&
+                    (notification.channelId == AppNotificationChannels.CHANNEL_MESSAGES ||
+                        notification.channelId == AppNotificationChannels.CHANNEL_MESSAGES_SILENT)
             }
-            ?.notification
-            ?.extras
-            ?.getLong(EXTRA_MATRIX_TS, 0L)
-            ?: 0L
-        if (ts <= 0L) return false
+            .map { it.notification.extras?.getLong(EXTRA_MATRIX_TS, 0L) ?: 0L }
+        if (timestamps.any { it <= 0L }) return false
+        val ts = timestamps.maxOrNull() ?: return false
         val readTs = runCatching { port.ownLastRead(roomId).second }.getOrNull() ?: return false
         return readTs >= ts
     }

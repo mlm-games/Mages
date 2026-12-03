@@ -30,9 +30,11 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -134,6 +136,7 @@ import org.mlm.mages.ui.components.message.MessageBubbleVariant
 import org.mlm.mages.ui.components.message.toBubbleModel
 import org.mlm.mages.ui.components.timeline.TimelineContent
 import org.mlm.mages.ui.components.timeline.TimelineEventItem
+import org.mlm.mages.ui.components.timeline.firstUnreadMessageIndex
 import org.mlm.mages.ui.components.timeline.toTimelineContent
 import org.mlm.mages.ui.components.viewer.AvatarViewerHost
 import org.mlm.mages.ui.components.viewer.ImageViewerOverlay
@@ -144,6 +147,8 @@ import org.mlm.mages.ui.components.viewer.loadImageForViewing
 import org.mlm.mages.ui.components.viewer.rememberAvatarViewerState
 import org.jetbrains.compose.resources.getString
 import kotlin.math.abs
+
+private enum class InitialRoomPosition { Pending, WaitingForReadMarker, SeekingUnread, Positioned }
 
 @Suppress("NewApi")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -215,7 +220,10 @@ fun RoomScreen(
         mutableStateOf(initialScrollToEventId)
     }
 
-    var seekingUnread by rememberSaveable { mutableStateOf(false) }
+    var initialPosition by rememberSaveable { mutableStateOf(InitialRoomPosition.Pending) }
+    val seekingUnread = initialPosition == InitialRoomPosition.SeekingUnread
+    val didInitialScroll = initialPosition == InitialRoomPosition.Positioned ||
+        initialPosition == InitialRoomPosition.WaitingForReadMarker
     var seekUnreadAttempts by remember { mutableIntStateOf(0) }
     val openExternal = rememberFileOpener()
     val avatarViewer = rememberAvatarViewerState()
@@ -334,8 +342,6 @@ fun RoomScreen(
     var openedImageItems by remember { mutableStateOf<List<ImageViewerItem>?>(null) }
     var jumpPickerDateMs by remember { mutableStateOf<Long?>(null) }
 
-    var didInitialScroll by rememberSaveable { mutableStateOf(false) }
-
     var returnPosition by rememberSaveable { mutableStateOf<Pair<String, Int>?>(null) }
 
 
@@ -406,18 +412,23 @@ fun RoomScreen(
     }
 
     val eventsRef = rememberUpdatedState(events)
-    val callTileCount = if (state.hasActiveCallForRoom && !state.isLocalCallActiveForRoom) 1 else 0
+    val showCallTile = state.hasActiveCallForRoom && !state.isLocalCallActiveForRoom
+    val roomScheduled = remember(state.scheduledMessages, state.roomId) {
+        state.scheduledMessages.filter { it.roomId == state.roomId }
+    }
+    val timelineStartIndex = (if (showCallTile) 1 else 0) + (if (roomScheduled.isNotEmpty()) 1 else 0)
+    val timelineStartIndexRef = rememberUpdatedState(timelineStartIndex)
 
     fun listIndexForEventIndex(eventIndex: Int): Int {
         val last = eventsRef.value.lastIndex
         if (last < 0) return 0
-        return (last - eventIndex).coerceIn(0, last) + callTileCount
+        return (last - eventIndex).coerceIn(0, last) + timelineStartIndexRef.value
     }
     fun lastListIndex(): Int = 0
 
     fun atNewest(): Boolean =
-        listState.firstVisibleItemIndex < callTileCount ||
-            (listState.firstVisibleItemIndex == callTileCount && listState.firstVisibleItemScrollOffset == 0)
+        listState.firstVisibleItemIndex < timelineStartIndex ||
+            (listState.firstVisibleItemIndex == timelineStartIndex && listState.firstVisibleItemScrollOffset == 0)
 
     val hasListLayout by remember(listState) {
         derivedStateOf { listState.layoutInfo.totalItemsCount > 0 }
@@ -426,11 +437,16 @@ fun RoomScreen(
     val density = LocalDensity.current
     val nearBottomOffset = remember(density) { with(density) { 8.dp.roundToPx() } }
 
-    val isNearBottom by remember(listState, events, nearBottomOffset, callTileCount) {
+    val isNearBottom by remember(listState, events, nearBottomOffset, timelineStartIndex) {
         derivedStateOf {
             val first = listState.layoutInfo.visibleItemsInfo.firstOrNull()
             events.isNotEmpty() && first != null &&
-                (if (first.index == callTileCount) first.offset >= -nearBottomOffset else first.index <= callTileCount + 3)
+                (if (first.index == timelineStartIndex) first.offset >= -nearBottomOffset else first.index <= timelineStartIndex + 3)
+        }
+    }
+    val newestEventVisible by remember(listState, timelineStartIndex) {
+        derivedStateOf {
+            listState.layoutInfo.visibleItemsInfo.any { it.index == timelineStartIndex }
         }
     }
 
@@ -441,89 +457,53 @@ fun RoomScreen(
         else events.indexOfLast { it.sender == state.myUserId && it.toTimelineContent() is TimelineContent.Bubble }
     }
 
-    // Find index of first unread message (where timestamp > lastReadTs)
-    val firstUnreadIndex by remember(events, state.lastReadTs) {
-        derivedStateOf {
-            val lastRead = state.lastReadTs ?: return@derivedStateOf null
-            events.indexOfFirst { it.timestampMs > lastRead }.takeIf { it >= 0 }
-        }
+    val readBoundary = remember(state.allEvents, state.lastReadEventId) {
+        state.lastReadEventId?.let { id -> state.allEvents.indexOfLast { it.eventId == id } } ?: -1
+    }
+    val firstUnreadIndex = remember(events, state.allEvents, readBoundary, state.lastReadTs, state.myUserId) {
+        firstUnreadMessageIndex(events, state.allEvents, readBoundary, state.lastReadTs, state.myUserId)
     }
 
     val openAtUnread = settings.openAtUnread
-
-    val needsUnreadSeek by remember(events, state.lastReadTs, state.hitStart) {
-        derivedStateOf {
-            val lastRead = state.lastReadTs ?: return@derivedStateOf false
-            val firstTs = events.firstOrNull()?.timestampMs ?: return@derivedStateOf false
-            !state.hitStart && firstTs > lastRead
-        }
-    }
-
-    LaunchedEffect(state.hasTimelineSnapshot, state.events.size, pendingJumpEventId, state.hasLoadedLastRead, openAtUnread, state.lastReadTs) {
-        if (!state.hasTimelineSnapshot || state.events.isEmpty()) return@LaunchedEffect
-        if (pendingJumpEventId != null) return@LaunchedEffect
-        if (!state.hasLoadedLastRead) return@LaunchedEffect
-        if (!openAtUnread) {
-            didInitialScroll = true
-            return@LaunchedEffect
-        }
-        if (seekingUnread) return@LaunchedEffect
-
-        if (needsUnreadSeek) {
-            seekingUnread = true
-            seekUnreadAttempts = 0
-            return@LaunchedEffect
-        }
-
-        // The read receipt can land after the timeline is already on screen, so the
-        // unread target is resolved before deciding whether positioning happened; a
-        // marker that arrives late still moves the list instead of latching an early
-        // position that was computed from a stale receipt.
-        val unreadIdx = state.events
-            .indexOfFirst { it.timestampMs > (state.lastReadTs ?: Long.MAX_VALUE) }
-            .takeIf { it >= 0 }
-        if (unreadIdx == null) {
-            didInitialScroll = true
-            return@LaunchedEffect
-        }
-        if (didInitialScroll) return@LaunchedEffect
-        if (atNewest()) listState.scrollToItem(listIndexForEventIndex(unreadIdx))
-        didInitialScroll = true
-    }
+    val hasReadMarker = state.lastReadEventId != null || state.lastReadTs != null
+    val firstTimestamp = events.firstOrNull()?.timestampMs
+    val readTimestamp = state.lastReadTs
+    val needsUnreadSeek = readBoundary < 0 && !state.hitStart &&
+        firstTimestamp != null && readTimestamp != null && firstTimestamp > readTimestamp
 
     LaunchedEffect(
-        seekingUnread,
-        needsUnreadSeek,
-        firstUnreadIndex,
-        state.hasTimelineSnapshot,
-        state.hasLoadedLastRead,
-        state.events.size,
-        state.hitStart,
-        state.isPaginatingBack
+        state.hasTimelineSnapshot, events.size, pendingJumpEventId, state.hasLoadedLastRead,
+        openAtUnread, hasReadMarker, firstUnreadIndex, needsUnreadSeek, initialPosition,
+        state.isPaginatingBack, persistedSettings != null, state.identityKnown,
     ) {
-        if (!seekingUnread) return@LaunchedEffect
-        if (!state.hasTimelineSnapshot || state.events.isEmpty()) return@LaunchedEffect
-        if (!state.hasLoadedLastRead) return@LaunchedEffect
-
-        val target = when {
-            needsUnreadSeek -> {
-                if (state.isPaginatingBack) return@LaunchedEffect
-                if (seekUnreadAttempts < 30) {
-                    seekUnreadAttempts++
-                    viewModel.paginateBack()
-                    return@LaunchedEffect
-                }
-                listIndexForEventIndex(0)
-            }
-
-            firstUnreadIndex != null -> listIndexForEventIndex(firstUnreadIndex!!)
-            else -> lastListIndex()
+        if (initialPosition == InitialRoomPosition.Positioned) return@LaunchedEffect
+        if (!state.hasTimelineSnapshot || !state.identityKnown || events.isEmpty() || persistedSettings == null) {
+            return@LaunchedEffect
         }
-
-        if (atNewest()) listState.scrollToItem(target)
-        seekingUnread = false
-        seekUnreadAttempts = 0
-        didInitialScroll = true
+        if (!state.hasLoadedLastRead) return@LaunchedEffect
+        if (pendingJumpEventId != null) {
+            if (seekingUnread) initialPosition = InitialRoomPosition.Positioned
+            return@LaunchedEffect
+        }
+        if (!openAtUnread || !atNewest()) {
+            initialPosition = InitialRoomPosition.Positioned
+            return@LaunchedEffect
+        }
+        if (!hasReadMarker) {
+            initialPosition = InitialRoomPosition.WaitingForReadMarker
+            return@LaunchedEffect
+        }
+        if (needsUnreadSeek && seekUnreadAttempts < 30) {
+            initialPosition = InitialRoomPosition.SeekingUnread
+            if (!state.isPaginatingBack) {
+                seekUnreadAttempts++
+                viewModel.paginateBack()
+            }
+            return@LaunchedEffect
+        }
+        val target = if (needsUnreadSeek) 0 else firstUnreadIndex
+        if (target != null) listState.scrollToItem(listIndexForEventIndex(target))
+        initialPosition = InitialRoomPosition.Positioned
     }
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -582,7 +562,7 @@ fun RoomScreen(
 
                 is RoomViewModel.Event.JumpToEventScrolled -> {
                     listState.scrollToItem(listIndexForEventIndex(event.eventIndex))
-                    didInitialScroll = true
+                    initialPosition = InitialRoomPosition.Positioned
                 }
 
                 RoomViewModel.Event.JumpSeekEnded -> {
@@ -611,16 +591,24 @@ fun RoomScreen(
 
     val seekingJump = state.seekingEventId != null || state.seekingDate
     val markReadTrigger = settings.autoMarkReadTrigger
-    LaunchedEffect(events.lastOrNull()?.itemId, isNearBottom, seekingUnread, seekingJump, didInitialScroll) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val latestSyncedEventId = remember(state.allEvents) {
+        state.allEvents.lastOrNull { it.sendState == null && it.eventId.isNotBlank() }?.eventId
+    }
+    val canAutoMarkRead = windowFocused && lifecycleState == Lifecycle.State.RESUMED
+    LaunchedEffect(
+        latestSyncedEventId, newestEventVisible, seekingUnread, seekingJump, didInitialScroll,
+        canAutoMarkRead, markReadTrigger, pendingJumpEventId,
+    ) {
         if (markReadTrigger != AutoMarkReadTrigger.WhileOpen) return@LaunchedEffect
-        if (didInitialScroll && isNearBottom && !seekingUnread && !seekingJump &&
-            viewModel.isAppForeground()
-        ) {
-            viewModel.markRoomSeen()
-        }
+        if (latestSyncedEventId == null || !didInitialScroll || !newestEventVisible ||
+            seekingUnread || seekingJump || pendingJumpEventId != null || !canAutoMarkRead
+        ) return@LaunchedEffect
+        viewModel.markRoomSeen()
     }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, state.roomId) {
         var reported = false
         fun report(visible: Boolean) {
@@ -642,9 +630,17 @@ fun RoomScreen(
             report(false)
         }
     }
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(state.roomId) {
+        viewModel.onRoomOpened()
+        onDispose {}
+    }
+
+    DisposableEffect(lifecycleOwner, markReadTrigger) {
+        if (markReadTrigger != AutoMarkReadTrigger.OnRoomClose) {
+            return@DisposableEffect onDispose {}
+        }
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) viewModel.markRoomSeen()
+            if (event == Lifecycle.Event.ON_STOP) viewModel.markRoomSeenOnClose()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -818,7 +814,7 @@ fun RoomScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (!isReturnMode && firstUnreadIndex != null) {
-                        val unreadListIndex = listIndexForEventIndex(firstUnreadIndex!!)
+                        val unreadListIndex = listIndexForEventIndex(firstUnreadIndex)
                         val firstVisible = listState.firstVisibleItemIndex
                         val isAtUnread = firstVisible in (unreadListIndex - 2)..(unreadListIndex + 2)
 
@@ -920,7 +916,7 @@ fun RoomScreen(
                             contentPadding = PaddingValues(vertical = 8.dp),
                             reverseLayout = true
                         ) {
-                            if (state.hasActiveCallForRoom && !state.isLocalCallActiveForRoom) {
+                            if (showCallTile) {
                                 item(key = "active_call_tile") {
                                     ActiveCallTile(
                                         participantCount = state.callParticipantsForRoom.size,
@@ -929,7 +925,6 @@ fun RoomScreen(
                                 }
                             }
 
-                            val roomScheduled = state.scheduledMessages.filter { it.roomId == state.roomId }
                             if (roomScheduled.isNotEmpty()) {
                                 item(key = "send_later_section") {
                                     Column(
@@ -1000,8 +995,11 @@ fun RoomScreen(
                                 ) { dslIndex ->
                                     val eventIndex = events.lastIndex - dslIndex
                                     val event = events[eventIndex]
+                                    val isUnreadBoundary = eventIndex == firstUnreadIndex
+                                    val content = event.toTimelineContent()
+                                    if (isUnreadBoundary && content is TimelineContent.Location) UnreadDivider()
                                     TimelineEventItem(
-                                        item = event.toTimelineContent(),
+                                        item = content,
                                         bubble = { bubbleItem ->
                                             MessageItem(
                                                 event = bubbleItem.event,
@@ -1010,6 +1008,7 @@ fun RoomScreen(
                                                 state = state,
                                                 pinnedEventIdSet = pinnedEventIdSet,
                                                 isLastOutgoing = eventIndex == lastOutgoingIndex,
+                                                isUnreadBoundary = isUnreadBoundary,
                                                 onLongPress = {
                                                     sheetEvent = bubbleItem.event
                                                     viewModel.markReadHere(bubbleItem.event)
@@ -2049,6 +2048,7 @@ private fun MessageItem(
     state: RoomUiState,
     pinnedEventIdSet: Set<String>,
     isLastOutgoing: Boolean,
+    isUnreadBoundary: Boolean,
     onLongPress: () -> Unit,
     onReply: () -> Unit,
     onOpenActions: () -> Unit,
@@ -2087,23 +2087,7 @@ private fun MessageItem(
             DateHeader(eventDate, onDateClick)
         }
 
-        // Unread divider
-        val lastReadTs = state.lastReadTs
-        val myId = state.myUserId
-        val isFromMe = myId != null && event.sender == myId
-
-        if (!isFromMe && lastReadTs != null) {
-            val prev = events.getOrNull(index - 1)
-            val prevIsFromMe = prev != null && myId != null && prev.sender == myId
-            val prevTs = prev?.timestampMs
-
-            val justCrossed = timestamp > lastReadTs &&
-                    (prev == null || prevIsFromMe || (prevTs != null && prevTs <= lastReadTs))
-
-            if (justCrossed) {
-                UnreadDivider()
-            }
-        }
+        if (isUnreadBoundary) UnreadDivider()
 
         // Message bubble
         val chips = event.reactions

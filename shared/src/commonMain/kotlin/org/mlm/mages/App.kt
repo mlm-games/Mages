@@ -633,40 +633,33 @@ private fun AppContent(
                     )
 
                     val aospBackTransforms = rememberAospBackTransforms()
+                    val useSettingsCard = settings.navAnimation == NavAnimation.Aosp && !settings.reduceMotion
                     val navForward = when {
-                        settings.reduceMotion -> fadeTransition
-                        settings.navAnimation == NavAnimation.Fade -> fadeTransition
-                        settings.navAnimation == NavAnimation.Aosp -> aospForwardTransition
                         settings.navAnimation == NavAnimation.Instant -> instantTransition
+                        settings.reduceMotion || settings.navAnimation == NavAnimation.Fade -> fadeTransition
+                        useSettingsCard -> aospForwardTransition
                         else -> forwardTransition
                     }
                     val navPop = when {
-                        settings.reduceMotion -> fadeTransition
-                        settings.navAnimation == NavAnimation.Fade -> fadeTransition
-                        settings.navAnimation == NavAnimation.Aosp -> aospBackTransforms.pop
                         settings.navAnimation == NavAnimation.Instant -> instantTransition
+                        settings.reduceMotion || settings.navAnimation == NavAnimation.Fade -> fadeTransition
+                        useSettingsCard -> aospBackTransforms.pop
                         else -> popTransition
                     }
+                    val navPredictivePop = if (useSettingsCard) aospBackTransforms.predictive else navPop
 
                     NavDisplay(
                     backStack = backStack,
                     entryDecorators = buildList {
                         add(rememberSaveableStateHolderNavEntryDecorator())
                         add(rememberViewModelStoreNavEntryDecorator(navEntryViewModelStore))
-                        if (settings.navAnimation == NavAnimation.Aosp && !settings.reduceMotion) {
+                        if (useSettingsCard) {
                             add(rememberPredictiveBackCardDecorator())
                         }
                     },
                     transitionSpec = navForward,
                     popTransitionSpec = navPop,
-                    predictivePopTransitionSpec = { _ ->
-                        (when {
-                            settings.reduceMotion -> fadeTransition
-                            settings.navAnimation == NavAnimation.Aosp -> aospBackTransforms.predictive
-                            settings.navAnimation == NavAnimation.Instant -> instantTransition
-                            else -> navPop
-                        }).invoke(this)
-                    },
+                    predictivePopTransitionSpec = { _ -> navPredictivePop(this) },
                     onBack = {
                         if (appLocked) return@NavDisplay
                         val top = backStack.lastOrNull()

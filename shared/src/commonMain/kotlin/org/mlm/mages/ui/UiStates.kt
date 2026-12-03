@@ -384,6 +384,7 @@ data class RoomUiState(
     val error: String? = null,
 
     val lastReadTs: Long? = null,
+    val lastReadEventId: String? = null,
     val hasLoadedLastRead: Boolean = false,
     val isDm: Boolean = false,
     val memberCount: Long = 0,

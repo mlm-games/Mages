@@ -5,6 +5,27 @@ import org.mlm.mages.MessageEvent
 import org.mlm.mages.matrix.EventType
 import org.mlm.mages.ui.components.message.SystemMessageItem
 
+internal fun firstUnreadMessageIndex(
+    events: List<MessageEvent>,
+    allEvents: List<MessageEvent>,
+    readBoundary: Int,
+    readTimestamp: Long?,
+    myUserId: String?,
+): Int? {
+    if (readBoundary < 0 && readTimestamp == null) return null
+    val unreadIds = if (readBoundary >= 0) {
+        allEvents.subList(readBoundary + 1, allEvents.size).mapTo(hashSetOf()) { it.eventId }
+    } else null
+    return events.indexOfFirst { event ->
+        event.sender != myUserId && event.eventId.isNotBlank() &&
+            (unreadIds?.contains(event.eventId) ?: (readTimestamp != null && event.timestampMs > readTimestamp)) &&
+            when (event.toTimelineContent()) {
+                is TimelineContent.Bubble, is TimelineContent.Location -> true
+                else -> false
+            }
+    }.takeIf { it >= 0 }
+}
+
 internal sealed interface TimelineContent {
     val event: MessageEvent
 

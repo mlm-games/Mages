@@ -10,6 +10,7 @@ use matrix_sdk::{
     Client as SdkClient, EncryptionState, Room, RoomDisplayName, RoomMemberships, RoomState,
     deserialized_responses::SyncOrStrippedState,
     notification_settings::RoomNotificationMode,
+    room::Receipts,
     ruma::{
         EventId, MatrixToUri, OwnedEventId, OwnedRoomAliasId, OwnedRoomId, OwnedRoomOrAliasId,
         OwnedServerName, OwnedUserId, RoomVersionId, SpaceChildOrder, UInt, UserId,
@@ -479,31 +480,33 @@ fn parse_link_preview(url: &str, data: &str) -> Option<LinkPreview> {
     })
 }
 
-/// Whether the homeserver offers the password stage this client can complete.
-fn uiaa_offers_password(
+fn uiaa_can_finish_with_password(
     uiaa: &matrix_sdk::ruma::api::client::uiaa::UiaaInfo,
 ) -> bool {
     use matrix_sdk::ruma::api::client::uiaa::AuthType;
 
     uiaa.flows
         .iter()
-        .any(|flow| flow.stages.iter().any(|stage| matches!(stage, AuthType::Password)))
+        .any(|flow| {
+            let mut pending = flow.stages.iter().filter(|stage| !uiaa.completed.contains(stage));
+            matches!(pending.next(), Some(AuthType::Password)) && pending.next().is_none()
+        })
 }
 
-/// A rejected password comes back as a user-interactive auth response without
-/// an errcode, so the offered stages say whether the password was wrong or the
-/// homeserver wants a stage this client cannot complete.
 fn change_password_outcome(err: &matrix_sdk::HttpError) -> ChangePasswordOutcome {
     use matrix_sdk::ruma::api::error::{ErrorBody, ErrorKind};
 
     if let Some(uiaa) = err.as_uiaa_response() {
+        let kind = match uiaa.auth_error.as_deref().map(|body| &body.kind) {
+            Some(ErrorKind::Forbidden) => ChangePasswordKind::WrongPassword,
+            Some(ErrorKind::WeakPassword) => ChangePasswordKind::Rejected,
+            Some(_) => ChangePasswordKind::Failed,
+            None if uiaa_can_finish_with_password(uiaa) => ChangePasswordKind::WrongPassword,
+            None => ChangePasswordKind::Unsupported,
+        };
         return ChangePasswordOutcome {
-            kind: if uiaa_offers_password(uiaa) {
-                ChangePasswordKind::WrongPassword
-            } else {
-                ChangePasswordKind::Unsupported
-            },
-            message: None,
+            kind,
+            message: uiaa.auth_error.as_deref().map(|body| body.message.clone()),
         };
     }
 
@@ -1738,15 +1741,25 @@ impl CoreClient {
             .await
             .ok_or_else(|| FfiError::Msg("timeline not found".into()))?;
 
-        let receipt_type = if send_public_receipt {
-            ReceiptType::Read
-        } else {
-            ReceiptType::ReadPrivate
+        let Some(event_id) = tl.latest_event_id().await else {
+            tl.mark_as_read(ReceiptType::FullyRead).await.ffi()?;
+            self.clear_unread_flag(&room_id).await;
+            return Ok(false);
         };
 
-        let out = tl.mark_as_read(receipt_type).await.ffi()?;
+        let receipts = if send_public_receipt {
+            Receipts::new()
+                .public_read_receipt(event_id.clone())
+                .fully_read_marker(event_id)
+        } else {
+            Receipts::new()
+                .private_read_receipt(event_id.clone())
+                .fully_read_marker(event_id)
+        };
+
+        tl.send_multiple_receipts(receipts).await.ffi()?;
         self.clear_unread_flag(&room_id).await;
-        Ok(out)
+        Ok(true)
     }
 
     pub async fn set_mark_unread(&self, room_id: String, unread: bool) -> Result<(), FfiError> {
@@ -5877,7 +5890,7 @@ impl CoreClient {
                 });
             }
             Err(ref e) => match e.as_uiaa_response() {
-                Some(uiaa) if uiaa_offers_password(uiaa) => uiaa.session.clone(),
+                Some(uiaa) if uiaa_can_finish_with_password(uiaa) => uiaa.session.clone(),
                 Some(_) => {
                     return Ok(ChangePasswordOutcome {
                         kind: ChangePasswordKind::Unsupported,
