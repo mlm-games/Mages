@@ -1,9 +1,12 @@
 package org.mlm.mages.ui.components.composer
 
 import org.intellij.markdown.ast.ASTNode
+import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.html.HtmlGenerator
 import org.intellij.markdown.parser.MarkdownParser
 import org.mlm.mages.matrix.ImagePackImageEntry
+import org.mlm.mages.nav.matrixToUserLink
+import org.mlm.mages.nav.matrixUserIdFromLink
 
 /**
  * Converts composer text into the `body` and `formatted_body` pair that a
@@ -13,8 +16,9 @@ import org.mlm.mages.matrix.ImagePackImageEntry
 private val markdownFlavour = SpoilerFlavour()
 
 /** A mention stands in as a markdown link while composing. */
+private const val MATRIX_TO_USER_PREFIX = "https://matrix.to/#/"
 val MENTION_MARKDOWN =
-    Regex("""\[((?:\\.|[^\]])+)]\(https://matrix\.to/#/(@[^)]+)\)""")
+    Regex("""\[((?:\\.|[^\]])+)]\(https://matrix\.to/#/((?:@|%40)[^)]+)\)""")
 
 const val ROOM_MENTION_MARKER = "mages://room-mention"
 const val ROOM_MENTION_LINK = "[@room]($ROOM_MENTION_MARKER)"
@@ -22,8 +26,37 @@ val ROOM_MENTION_MARKDOWN = Regex("""\[@room\]\(mages://room-mention\)""")
 
 /** The composer text for a mention, which [MENTION_MARKDOWN] turns back into an anchor. */
 internal fun mentionMarkdown(label: String, userId: String): String {
-    val display = if (label.startsWith("@")) label else "@$label"
-    return "[${escapeMarkdown(display)}](https://matrix.to/#/$userId)"
+    if (userId == ROOM_MENTION_MARKER) return ROOM_MENTION_LINK
+    val display = mentionPlainText(label)
+    val href = matrixToUserLink(userId) ?: return escapeMarkdown(display)
+    return "[${escapeMarkdown(display)}]($href)"
+}
+
+internal data class ComposerMentionLink(val source: IntRange, val label: String, val userId: String)
+
+internal fun composerMentionLinks(source: String): List<ComposerMentionLink> {
+    val users = MENTION_MARKDOWN.findAll(source).mapNotNull {
+        val userId = matrixUserIdFromLink(MATRIX_TO_USER_PREFIX + it.groupValues[2]) ?: return@mapNotNull null
+        ComposerMentionLink(it.range, unescapeMarkdown(it.groupValues[1]), userId)
+    }
+    val rooms = ROOM_MENTION_MARKDOWN.findAll(source).map {
+        ComposerMentionLink(it.range, "@room", ROOM_MENTION_MARKER)
+    }
+    val matches = (users + rooms).associateBy { it.source.first }
+    if (matches.isEmpty()) return emptyList()
+    return buildList {
+        fun walk(node: ASTNode) {
+            when (node.type) {
+                MarkdownElementTypes.IMAGE -> return
+                MarkdownElementTypes.INLINE_LINK -> {
+                    val match = matches[node.startOffset]
+                    if (match != null && match.source.last + 1 == node.endOffset) add(match)
+                }
+                else -> node.children.forEach(::walk)
+            }
+        }
+        walk(MarkdownParser(markdownFlavour).buildMarkdownTreeFromString(source))
+    }
 }
 
 /**
@@ -69,12 +102,14 @@ class ComposerMarkdown(
 fun parseComposerMarkdown(text: String, emoteImages: List<ImagePackImageEntry>): ComposerMarkdown? {
     if (text.isBlank()) return null
 
-    val processed = MENTION_MARKDOWN.replace(text) { match ->
-        val label = unescapeMarkdown(match.groupValues[1])
-        val userId = match.groupValues[2]
-        val display = if (label.startsWith("@")) escapeHtml(label) else "@${escapeHtml(label)}"
-        "<a href=\"https://matrix.to/#/${escapeHtmlAttribute(userId)}\">$display</a>"
-    }
+    val processed = StringBuilder(text).apply {
+        for (match in composerMentionLinks(text).asReversed()) {
+            if (match.userId == ROOM_MENTION_MARKER) continue
+            val label = escapeHtml(mentionPlainText(match.label))
+            val href = matrixToUserLink(match.userId) ?: continue
+            replace(match.source.first, match.source.last + 1, "<a href=\"${escapeHtmlAttribute(href)}\">$label</a>")
+        }
+    }.toString()
 
     val tree = MarkdownParser(markdownFlavour).buildMarkdownTreeFromString(processed)
     val spoilers = spoilerRanges(tree)
@@ -103,15 +138,23 @@ class OutgoingText(val body: String, val formattedBody: String?)
  * read. [spoilerImage] is the uploaded placeholder the spec's example points
  * the fallback link at; without it the fallback degrades to a bare label.
  */
-fun composerToPlainBody(parsed: ComposerMarkdown, spoilerImage: String? = null): String =
-    unescapeMarkdown(
+fun composerToPlainBody(parsed: ComposerMarkdown, spoilerImage: String? = null): String {
+    val redacted = redactSpoilers(parsed.text, parsed.spoilerRanges, spoilerImage)
+    val text = StringBuilder(redacted).apply {
+        for (match in composerMentionLinks(redacted).asReversed()) {
+            if (match.userId == ROOM_MENTION_MARKER) {
+                replace(match.source.first, match.source.last + 1, match.label)
+            }
+        }
+    }.toString()
+    return unescapeMarkdown(
         MENTION_ANCHOR
-            .replace(redactSpoilers(parsed.text, parsed.spoilerRanges, spoilerImage)) {
+            .replace(text) {
                 unescapeHtml(it.groupValues[1])
             }
-            .replace(ROOM_MENTION_MARKDOWN) { "@room" }
             .replace(EMOTE_MARKDOWN) { it.groupValues[1] }
     )
+}
 
 private fun redactSpoilers(text: String, ranges: List<IntRange>, image: String?): String {
     if (ranges.isEmpty()) return text

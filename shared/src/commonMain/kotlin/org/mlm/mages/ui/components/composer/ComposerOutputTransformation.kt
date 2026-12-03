@@ -2,14 +2,21 @@ package org.mlm.mages.ui.components.composer
 
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.ui.text.SpanStyle
 
 private val EMOTE_WITH_SHORTCODE =
     Regex("""!\[(?:\\.|[^\]\\])*]\(mxc://[^ )]+\s+"([^"]*)"\)""")
 
-class ComposerOutputTransformation : OutputTransformation {
+class ComposerOutputTransformation(
+    private val mentions: () -> List<ComposerMentionRange> = { emptyList() },
+    private val mentionStyle: SpanStyle = SpanStyle(),
+) : OutputTransformation {
 
     override fun TextFieldBuffer.transformOutput() {
+        val mentionRanges = mentions()
+        for (mention in mentionRanges) addStyle(mentionStyle, mention.start, mention.end)
         for ((range, replacement) in composerReplacements(originalText.toString()).asReversed()) {
+            if (mentionRanges.any { range.first < it.end && range.last >= it.start }) continue
             replace(range.first, range.last + 1, replacement)
         }
     }

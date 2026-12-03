@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -23,19 +24,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import mages.shared.generated.resources.*
 import org.mlm.mages.MessageEvent
 import org.mlm.mages.commands.SlashCommandSuggestion
 import org.mlm.mages.commands.SlashCommands
-import org.mlm.mages.matrix.MEMBER_SUGGESTION_CANDIDATES
-import org.mlm.mages.matrix.MEMBER_SUGGESTION_LIMIT
 import org.mlm.mages.matrix.MemberSummary
-import org.mlm.mages.matrix.matchesNormalizedMemberPrefix
-import org.mlm.mages.matrix.matchesNormalizedMemberQuery
-import org.mlm.mages.matrix.normalizeMemberQuery
-import org.mlm.mages.matrix.sortedForDisplay
 import org.mlm.mages.platform.ClipboardAttachmentHandler
 import org.mlm.mages.platform.editLatestShortcutHandler
 import org.mlm.mages.platform.pasteInterceptor
@@ -95,7 +89,8 @@ fun MessageComposer(
 ) {
     val scope = rememberCoroutineScope()
     val fieldState = remember { TextFieldState() }
-    var reportedText by remember { mutableStateOf(value) }
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+    var reportedText by remember { mutableStateOf<String?>(null) }
     val mentionEntries = remember { mutableStateListOf<ComposerMention>() }
     val allowSendLater = onSendLater != null && canOpenSendLater != null &&
         editing == null && !isConfirmingEdit
@@ -117,49 +112,63 @@ fun MessageComposer(
         val published = publishableText()
         if (published != reportedText) {
             reportedText = published
-            onValueChange(published)
+            latestOnValueChange(published)
         }
     }
 
-    fun applyFieldValue(updated: TextFieldValue) {
+    fun replaceText(start: Int, end: Int, text: String) {
         fieldState.edit {
-            replace(0, length, updated.text)
-            selection = updated.selection
+            replace(start, end, text)
+            selection = TextRange(start + text.length)
         }
         publishText()
     }
 
-    LaunchedEffect(Unit) {
-        snapshotFlow { fieldState.text.toString() }
-            .distinctUntilChanged()
-            .collect { publishText() }
-    }
-
     LaunchedEffect(value) {
-        if (value == reportedText || value == publishableText()) return@LaunchedEffect
+        if (value == reportedText) return@LaunchedEffect
+        if (value == publishableText()) {
+            reportedText = value
+            return@LaunchedEffect
+        }
         val draft = composerPlainWithMentions(value)
         mentionEntries.clear()
-        mentionEntries.addAll(draft.mentions)
+        mentionEntries.addAll(draft.mentions.map { it.mention })
         fieldState.edit {
             replace(0, length, draft.text)
             selection = TextRange(draft.text.length)
-            for (range in draft.ranges) {
-                addStyle(MENTION_STYLE, range.start, range.end)
+            for ((mention, range) in draft.mentions) {
+                addComposerMentionStyle(mention, range.start, range.end)
             }
         }
-        reportedText = value
+        fieldState.undoState.clearHistory()
+        reportedText = publishableText()
+    }
+
+    LaunchedEffect(Unit) {
+        snapshotFlow { publishableText() }.collect {
+            publishText()
+        }
     }
 
     val fieldValue = currentFieldValue()
 
-    val mentionQuery = remember(fieldValue) { findMentionQueryInternal(fieldValue) }
+    val mentionQuery = findMentionQuery(
+        fieldValue.text, fieldValue.selection, composerMentionRanges(fieldState, mentionEntries)
+    )
     val mentionSuggestions = remember(mentionQuery, roomMembers) {
-        if (mentionQuery == null) emptyList() else filterMentionSuggestionsInternal(roomMembers, mentionQuery.query)
+        if (mentionQuery == null) emptyList() else composerMemberSuggestions(roomMembers, mentionQuery.query)
     }
     val showRoomMention = canMentionRoom && mentionQuery != null &&
-        "room".startsWith(mentionQuery.query, ignoreCase = true)
-    val insertQuery = mentionQuery
-    val insertValue = fieldValue
+        mentionQuery.query.isNotEmpty() && "room".startsWith(mentionQuery.query, ignoreCase = true)
+    fun insertMention(mention: ComposerMention) {
+        val query = mentionQuery ?: return
+        if (!enabled || isUploadingAttachment) return
+        if (fieldValue != currentFieldValue()) return
+        mentionEntries += mention
+        fieldState.insertComposerMention(query.start, query.end, mention)
+        publishText()
+    }
+    val insertRoomMention = { insertMention(ComposerMention("@room", ROOM_MENTION_MARKER)) }
 
     val emoteQuery = remember(fieldValue) { findEmoteQueryInternal(fieldValue) }
     val visibleEmotes = remember(emoteQuery, emoteSuggestions) {
@@ -187,17 +196,32 @@ fun MessageComposer(
 
     fun applySlashSuggestion(suggestion: SlashCommandSuggestion) {
         val query = slashQuery ?: return
-        val updated = insertSlashCommandInternal(fieldValue, suggestion, query)
-        applyFieldValue(updated)
+        val end = fieldValue.text.substring(query.end).indexOfFirst { !it.isWhitespace() }
+            .takeIf { it >= 0 }?.plus(query.end) ?: fieldValue.text.length
+        replaceText(0, end, suggestion.command + " ")
     }
 
     val slashPopupVisible = mentionQuery == null && emoteQuery == null &&
         slashQuery != null && slashSuggestions.isNotEmpty()
-    val acceptSlashSuggestion = if (slashPopupVisible) {
-        { applySlashSuggestion(slashSuggestions.first()) }
-    } else null
+    val firstMentionSuggestion = mentionSuggestions.firstOrNull()
+    val acceptSuggestion: (() -> Unit)? = when {
+        showRoomMention && mentionQuery?.query.equals("room", ignoreCase = true) -> insertRoomMention
+        firstMentionSuggestion != null -> {
+            { insertMention(firstMentionSuggestion.toComposerMention()) }
+        }
+        slashPopupVisible -> {
+            { applySlashSuggestion(slashSuggestions.first()) }
+        }
+        else -> null
+    }
 
-    val outputTransformation = remember { ComposerOutputTransformation() }
+    val mentionColor = MaterialTheme.colorScheme.primary
+    val outputTransformation = remember(mentionColor) {
+        ComposerOutputTransformation(
+            mentions = { composerMentionRanges(fieldState, mentionEntries) },
+            mentionStyle = SpanStyle(color = mentionColor),
+        )
+    }
 
     if (isRecordingVoice && onStartVoiceRecording != null && onCancelVoiceRecording != null && onVoiceRecordingComplete != null) {
         VoiceRecorderBar(
@@ -222,38 +246,17 @@ fun MessageComposer(
                 )
             }
 
-            AnimatedVisibility(visible = mentionQuery != null && (showRoomMention || mentionSuggestions.isNotEmpty())) {
+            AnimatedVisibility(visible = enabled && !isUploadingAttachment && (showRoomMention || mentionSuggestions.isNotEmpty())) {
                 ComposerMentionPopup(
                     members = mentionSuggestions,
                     avatarPathByUserId = avatarPathByUserId,
                     showRoomMention = showRoomMention,
                     roomAvatarPath = roomAvatarPath,
                     onRoomMentionSelected = {
-                        val query = insertQuery
-                        if (query != null) {
-                            fieldState.insertComposerMention(
-                                start = query.start,
-                                insertText = mentionInsertText("@room"),
-                                label = "@room",
-                                userId = ROOM_MENTION_MARKER,
-                            )
-                            mentionEntries += ComposerMention("@room", ROOM_MENTION_MARKER)
-                            publishText()
-                        }
+                        if (showRoomMention) insertRoomMention()
                     },
                     onMemberSelected = { member ->
-                        val query = insertQuery
-                        if (query != null) {
-                            val label = memberMentionLabel(member)
-                            fieldState.insertComposerMention(
-                                start = query.start,
-                                insertText = mentionInsertText(label),
-                                label = label,
-                                userId = member.userId,
-                            )
-                            mentionEntries += ComposerMention(label, member.userId)
-                            publishText()
-                        }
+                        insertMention(member.toComposerMention())
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -282,13 +285,11 @@ fun MessageComposer(
                     showUnencryptedNotice = isEncryptedRoom,
                     onEmoteSelected = { suggestion ->
                         val query = emoteQuery ?: return@ComposerEmotePopup
-                        val updated = insertEmoteInternal(fieldValue, suggestion, query)
-                        applyFieldValue(updated)
+                        replaceText(query.start, query.end, suggestion.markdown + " ")
                     },
                     onEmojiSelected = { emoji ->
                         val query = emoteQuery ?: return@ComposerEmotePopup
-                        val updated = insertEmojiInternal(fieldValue, emoji, query)
-                        applyFieldValue(updated)
+                        replaceText(query.start, query.end, "$emoji ")
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -303,17 +304,28 @@ fun MessageComposer(
                 isUploadingAttachment = isUploadingAttachment,
                 attachments = attachments,
                 onAttach = onAttach,
-                onEdit = ::applyFieldValue,
-                onClearText = {
-                    applyFieldValue(TextFieldValue(""))
+                onInsertNewline = {
+                    val selection = fieldState.selection
+                    replaceText(selection.min, selection.max, "\n")
                 },
-                onSend = onSend,
-                onSendLater = onSendLater,
+                onClearText = {
+                    replaceText(0, fieldState.text.length, "")
+                },
+                onSend = {
+                    publishText()
+                    onSend()
+                },
+                onSendLater = onSendLater?.let { schedule ->
+                    { delayMs, cancelOnReply ->
+                        publishText()
+                        schedule(delayMs, cancelOnReply)
+                    }
+                },
                 canOpenSendLater = canOpenSendLater,
                 allowSendLater = allowSendLater,
                 showSendLaterButton = showSendLaterButton,
                 enterSendsMessage = enterSendsMessage,
-                onAcceptSuggestion = acceptSlashSuggestion,
+                onAcceptSuggestion = acceptSuggestion,
                 canEditLatest = canEditLatest,
                 onEditLatest = onEditLatest,
                 clipboardHandler = clipboardHandler,
@@ -339,7 +351,7 @@ private fun ComposerInputRow(
     isUploadingAttachment: Boolean,
     attachments: List<AttachmentData>,
     onAttach: (() -> Unit)?,
-    onEdit: (TextFieldValue) -> Unit,
+    onInsertNewline: () -> Unit,
     onClearText: () -> Unit,
     onSend: () -> Unit,
     onSendLater: ((Long, Boolean) -> Unit)?,
@@ -415,13 +427,10 @@ private fun ComposerInputRow(
                 } else Modifier
             )
             .sendShortcutHandler(
-                enabled = enabled && !isUploadingAttachment,
+                enabled = enabled && !isUploadingAttachment && fieldState.composition == null,
                 enterSendsMessage = enterSendsMessage,
                 onAcceptSuggestion = onAcceptSuggestion,
-                onInsertNewline = {
-                    val newValue = insertNewlineInternal(fieldValue)
-                    onEdit(newValue)
-                },
+                onInsertNewline = onInsertNewline,
                 onSend = submit
             )
             .editLatestShortcutHandler(
@@ -552,73 +561,6 @@ private fun ComposerPlaceholder(isUploading: Boolean, isOffline: Boolean, editin
     )
 }
 
-private data class MentionQueryInternal(
-    val start: Int,
-    val end: Int,
-    val query: String,
-)
-
-private fun insertNewlineInternal(value: TextFieldValue): TextFieldValue {
-    val selection = value.selection
-    val start = selection.start.coerceAtLeast(0)
-    val end = selection.end.coerceAtLeast(0)
-    val text = value.text
-    val newText = buildString(text.length + 1) {
-        append(text, 0, start)
-        append('\n')
-        append(text, end, text.length)
-    }
-    val newCursor = start + 1
-    return TextFieldValue(newText, selection = TextRange(newCursor))
-}
-
-private fun findMentionQueryInternal(value: TextFieldValue): MentionQueryInternal? {
-    val text = value.text
-    val cursor = value.selection.start
-    if (cursor < 1 || cursor > text.length) return null
-
-    var start = cursor
-    while (start > 0 && !text[start - 1].isWhitespace()) {
-        start--
-    }
-    if (start >= text.length || text[start] != '@') return null
-    if (start >= cursor) return null
-
-    var end = cursor
-    while (end < text.length && !text[end].isWhitespace()) {
-        end++
-    }
-
-    return MentionQueryInternal(start = start, end = end, query = text.substring(start + 1, cursor))
-}
-
-private fun filterMentionSuggestionsInternal(members: List<MemberSummary>, query: String): List<MemberSummary> {
-    val needle = normalizeMemberQuery(query)
-    if (needle.isEmpty()) {
-        return members
-            .filter { it.membership.equals("join", ignoreCase = true) }
-            .sortedForDisplay()
-            .take(MEMBER_SUGGESTION_LIMIT)
-    }
-    val prefix = ArrayList<MemberSummary>()
-    val contains = ArrayList<MemberSummary>()
-    for (member in members) {
-        if (!member.membership.equals("join", ignoreCase = true)) continue
-        if (member.matchesNormalizedMemberPrefix(needle)) {
-            if (prefix.size < MEMBER_SUGGESTION_CANDIDATES) prefix += member
-        } else if (member.matchesNormalizedMemberQuery(needle)) {
-            if (contains.size < MEMBER_SUGGESTION_CANDIDATES) contains += member
-        }
-        if (prefix.size >= MEMBER_SUGGESTION_CANDIDATES &&
-            contains.size >= MEMBER_SUGGESTION_CANDIDATES
-        ) {
-            break
-        }
-    }
-    return (prefix.sortedForDisplay() + contains.sortedForDisplay())
-        .take(MEMBER_SUGGESTION_LIMIT)
-}
-
 internal data class EmoteQueryInternal(
     val start: Int,
     val end: Int,
@@ -668,36 +610,6 @@ internal fun filterEmoteSuggestionsInternal(
         .toList()
 }
 
-internal fun insertEmoteInternal(
-    current: TextFieldValue,
-    suggestion: EmoteSuggestion,
-    query: EmoteQueryInternal
-): TextFieldValue {
-    val emoteText = suggestion.markdown + " "
-    val newText = buildString {
-        append(current.text.substring(0, query.start))
-        append(emoteText)
-        append(current.text.substring(query.end))
-    }
-    val newCursor = query.start + emoteText.length
-    return TextFieldValue(newText, selection = TextRange(newCursor))
-}
-
-internal fun insertEmojiInternal(
-    current: TextFieldValue,
-    emoji: String,
-    query: EmoteQueryInternal
-): TextFieldValue {
-    val emojiText = "$emoji "
-    val newText = buildString {
-        append(current.text.substring(0, query.start))
-        append(emojiText)
-        append(current.text.substring(query.end))
-    }
-    val newCursor = query.start + emojiText.length
-    return TextFieldValue(newText, selection = TextRange(newCursor))
-}
-
 private data class SlashQueryInternal(
     val start: Int,
     val end: Int,
@@ -717,15 +629,4 @@ private fun findSlashQueryInternal(value: TextFieldValue): SlashQueryInternal? {
         end = commandEnd,
         query = text.substring(1, commandEnd),
     )
-}
-
-private fun insertSlashCommandInternal(
-    current: TextFieldValue,
-    suggestion: SlashCommandSuggestion,
-    slashQuery: SlashQueryInternal,
-): TextFieldValue {
-    val suffix = current.text.substring(slashQuery.end).trimStart()
-    val replacement = suggestion.command + " "
-    val newText = if (suffix.isEmpty()) replacement else replacement + suffix
-    return TextFieldValue(newText, selection = TextRange(replacement.length))
 }

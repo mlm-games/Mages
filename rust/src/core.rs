@@ -11,7 +11,7 @@ use matrix_sdk::{
     deserialized_responses::SyncOrStrippedState,
     notification_settings::RoomNotificationMode,
     ruma::{
-        EventId, OwnedEventId, OwnedRoomAliasId, OwnedRoomId, OwnedRoomOrAliasId, OwnedServerName,
+        EventId, MatrixId, MatrixToUri, OwnedEventId, OwnedRoomAliasId, OwnedRoomId, OwnedRoomOrAliasId, OwnedServerName,
         OwnedUserId, RoomVersionId, SpaceChildOrder, UInt, UserId,
         api::client::{
             directory::get_public_rooms_filtered,
@@ -21,6 +21,7 @@ use matrix_sdk::{
             uiaa::{EmailUserIdentifier, MatrixUserIdentifier, PhoneNumberUserIdentifier},
         },
         directory::{Filter, PublicRoomsChunk, RoomTypeFilter},
+        html::{Html, NodeRef},
         events::{
             AnyGlobalAccountDataEventContent, AnyMessageLikeEventContent, GlobalAccountDataEventType,
             Mentions,
@@ -253,35 +254,44 @@ const MATRIX_TO_PREFIX: &str = "https://matrix.to/#/";
 /// the only place they survive.
 fn mentioned_user_ids(formatted_body: Option<&str>) -> BTreeSet<OwnedUserId> {
     let mut user_ids = BTreeSet::new();
-    let Some(html) = formatted_body else {
+    let Some(html) = formatted_body.filter(|html| html.contains(MATRIX_TO_PREFIX)) else {
         return user_ids;
     };
 
-    let mut rest = html;
-    while let Some(idx) = rest.find(MATRIX_TO_PREFIX) {
-        rest = &rest[idx + MATRIX_TO_PREFIX.len()..];
-        let end = rest
-            .find(|c: char| c == '"' || c == '\'' || c == '<' || c.is_whitespace())
-            .unwrap_or(rest.len());
-        let candidate = rest[..end].trim();
-        rest = &rest[end..];
-        if let Ok(user_id) = OwnedUserId::try_from(candidate) {
-            user_ids.insert(user_id);
+    fn collect(node: NodeRef, user_ids: &mut BTreeSet<OwnedUserId>) {
+        if let Some(element) = node.as_element() {
+            match element.name.local.as_ref() {
+                "code" | "pre" | "mx-reply" => return,
+                "a" => {
+                    if let Some(href) = element.attrs.borrow().iter().find(|attr| attr.name.local.as_ref() == "href")
+                        && let Ok(uri) = MatrixToUri::parse(href.value.as_ref())
+                        && let MatrixId::User(user_id) = uri.id()
+                    {
+                        user_ids.insert(user_id.clone());
+                    }
+                }
+                _ => {}
+            }
+        }
+        for child in node.children() {
+            collect(child, user_ids);
         }
     }
 
+    for node in Html::parse(html).children() {
+        collect(node, &mut user_ids);
+    }
     user_ids
 }
 
-const ROOM_MENTION_MARKER: &str = "mages://room-mention";
+const ROOM_MENTION_ANCHOR: &str = "<a href=\"mages://room-mention\">";
 
 fn clean_room_mention(html: &str) -> String {
-    let marker = "<a href=\"mages://room-mention\">";
     let mut out = String::with_capacity(html.len());
     let mut rest = html;
-    while let Some(index) = rest.find(marker) {
+    while let Some(index) = rest.find(ROOM_MENTION_ANCHOR) {
         out.push_str(&rest[..index]);
-        let after = &rest[index + marker.len()..];
+        let after = &rest[index + ROOM_MENTION_ANCHOR.len()..];
         if let Some(end) = after.find("</a>") {
             out.push_str(&after[..end]);
             rest = &after[end + 4..];
@@ -300,7 +310,7 @@ fn cleaned_formatted_body(formatted_body: Option<&str>) -> Option<String> {
 
 fn mentions_room(formatted_body: Option<&str>) -> bool {
     formatted_body
-        .map(|body| body.contains(ROOM_MENTION_MARKER))
+        .map(|body| body.contains(ROOM_MENTION_ANCHOR))
         .unwrap_or(false)
 }
 

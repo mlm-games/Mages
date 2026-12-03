@@ -1,7 +1,6 @@
 package org.mlm.mages.matrix
 
 const val MEMBER_SUGGESTION_LIMIT = 5
-const val MEMBER_SUGGESTION_CANDIDATES = 50
 
 fun normalizeMemberQuery(query: String): String =
     query.trim().removePrefix("@").trim().lowercase()

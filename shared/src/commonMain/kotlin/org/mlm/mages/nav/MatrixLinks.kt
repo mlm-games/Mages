@@ -33,7 +33,9 @@ private fun badIdChar(c: Char) =
 // Sigil-carrying ids. Room ids are domain-less since room v12, so only user
 // ids and aliases require a server name.
 private fun looksLikeUser(id: String) =
-    id.startsWith("@") && ':' in id && id.substringAfter(':').isNotBlank() && id.none(::badIdChar)
+    id.startsWith("@") && id.substringBefore(':').length > 1 && ':' in id &&
+        id.substringAfter(':').let { it.isNotBlank() && it.none(::badIdChar) } &&
+        id.none { it != '/' && badIdChar(it) }
 private fun looksLikeRoomId(id: String) = id.startsWith("!") && id.length > 1 && id.none(::badIdChar)
 private fun looksLikeAlias(id: String) =
     id.startsWith("#") && ':' in id && id.substringAfter(':').isNotBlank() && id.none(::badIdChar)
@@ -54,7 +56,10 @@ private fun withSigil(id: String, expected: Char): String? {
     return expected + id
 }
 
-private fun normalizeUserId(id: String) = withSigil(id, '@')?.takeIf(::looksLikeUser)
+private fun normalizeUserId(id: String) =
+    (if (id.startsWith('@')) id else "@$id").takeIf {
+        id.firstOrNull()?.let { it == '@' || it !in SIGILS } == true && looksLikeUser(it)
+    }
 private fun normalizeAlias(id: String) = withSigil(id, '#')?.takeIf(::looksLikeAlias)
 private fun normalizeRoomId(id: String) = withSigil(id, '!')?.takeIf(::looksLikeRoomId)
 private fun normalizeEventId(id: String) = withSigil(id, '$')?.takeIf(::looksLikeEvent)
@@ -124,7 +129,7 @@ private fun userFromArg(idRaw: String?): MatrixLink {
 
 fun matrixToUserLink(mxid: String): String? {
     val id = mxid.trim()
-    return if (looksLikeUser(id)) "https://matrix.to/#/$id" else null
+    return if (looksLikeUser(id)) "https://matrix.to/#/${Uri.encode(id, "@:")}" else null
 }
 
 fun isMatrixPermalink(raw: String): Boolean = parseMatrixLink(raw) !is MatrixLink.Unsupported
@@ -174,7 +179,7 @@ fun parseMatrixLink(urlOrId: String): MatrixLink {
 private fun parseWebLink(u: String): MatrixLink {
     val uri = runCatching { Uri.parse(u) }.getOrNull() ?: return MatrixLink.Unsupported
     val host = uri.host?.lowercase() ?: return MatrixLink.Unsupported
-    val frag = uri.fragment?.trimStart('/').orEmpty()
+    val frag = uri.encodedFragment?.trimStart('/').orEmpty()
     val fragAndQuery = frag.split('?', limit = 2)
     val path = if (frag.isEmpty()) uri.path?.trim('/').orEmpty() else fragAndQuery[0]
     val query = fragAndQuery.getOrNull(1) ?: uri.query

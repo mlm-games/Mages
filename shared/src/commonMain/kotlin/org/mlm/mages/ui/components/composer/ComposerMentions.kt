@@ -1,50 +1,85 @@
 package org.mlm.mages.ui.components.composer
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.ExpandPolicy
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
+import org.mlm.mages.matrix.MEMBER_SUGGESTION_LIMIT
 import org.mlm.mages.matrix.MemberSummary
+import org.mlm.mages.matrix.matchesNormalizedMemberPrefix
+import org.mlm.mages.matrix.matchesNormalizedMemberQuery
+import org.mlm.mages.matrix.normalizeMemberQuery
+import org.mlm.mages.matrix.sortedForDisplay
 
-/**
- * A mention the user inserted, kept because a styled range carries no user id.
- * [label] is what the range reads so the entry can be matched back to it after
- * the tracked range has been moved by an edit.
- */
-data class ComposerMention(val label: String, val userId: String)
+internal class ComposerMention(val label: String, val userId: String) {
+    val style = SpanStyle(background = Color.Transparent)
+}
 
 data class ComposerMentionRange(val start: Int, val end: Int, val userId: String)
 
-internal val MENTION_STYLE = SpanStyle(background = Color.Transparent)
+internal fun mentionPlainText(label: String): String =
+    if (label.startsWith('@')) label else "@$label"
 
-internal fun mentionInsertText(label: String): String =
-    mentionPlainText(label, separator = true)
+private const val MENTION_OPENERS = "([{<\"“‘*"
+private const val MENTION_CLOSERS = ",;!?)]}>\"”’*"
 
-/** The plain text a mention shows as, adding the trailing space only when the
- * markdown it came from does not already have one. */
-internal fun mentionPlainText(label: String, separator: Boolean): String =
-    (if (label.startsWith("@")) label else "@$label").let {
-        if (separator) "$it " else it
+internal data class MentionQuery(val start: Int, val end: Int, val query: String)
+
+internal fun findMentionQuery(
+    text: String,
+    selection: TextRange,
+    mentions: List<ComposerMentionRange> = emptyList(),
+): MentionQuery? {
+    if (!selection.collapsed) return null
+    val cursor = selection.start
+    if (cursor !in 1..text.length) return null
+
+    var start = cursor
+    while (start > 0 && !text[start - 1].isWhitespace() &&
+        text[start - 1] !in MENTION_OPENERS && text[start - 1] !in MENTION_CLOSERS
+    ) start--
+    if (text.getOrNull(start) != '@' || start == cursor) return null
+    if (start > 0 && !text[start - 1].isWhitespace() && text[start - 1] !in MENTION_OPENERS) return null
+
+    var end = cursor
+    if (text.substring(start, cursor).all { it == '@' }) {
+        while (text.getOrNull(end) == '@') end++
     }
+    while (end < text.length && !text[end].isWhitespace() &&
+        text[end] !in MENTION_OPENERS && text[end] !in MENTION_CLOSERS && text[end] != '@'
+    ) end++
+    while (end > cursor && text[end - 1] == '.') end--
+    if (mentions.any { start < it.end && end > it.start }) return null
 
-fun TextFieldState.insertComposerMention(
+    val query = text.substring(start + 1, cursor).trimStart('@')
+    if ('@' in query) return null
+    return MentionQuery(start, end, query)
+}
+
+internal fun TextFieldState.insertComposerMention(
     start: Int,
-    insertText: String,
-    label: String,
-    userId: String,
+    end: Int,
+    mention: ComposerMention,
 ) {
+    val label = mentionPlainText(mention.label)
+    val nextChar = text.getOrNull(end)
+    val needsTrailingSpace = nextChar == null ||
+        (!nextChar.isWhitespace() && nextChar !in MENTION_CLOSERS && nextChar != '.')
+    val insertText = if (needsTrailingSpace) "$label " else label
+    val advancePastExistingSeparator = if (nextChar == ' ' || nextChar == '\t') 1 else 0
     edit {
-        replace(start, start, insertText)
-        addStyle(MENTION_STYLE, start, start + insertText.trimEnd().length)
-        selection = TextRange(start + insertText.length)
+        replace(start, end, insertText)
+        addComposerMentionStyle(mention, start, start + label.length)
+        selection = TextRange(start + insertText.length + advancePastExistingSeparator)
     }
 }
 
-/**
- * The mention ranges that currently exist, with their user ids. Compose keeps the
- * styled ranges in sync with every edit, so positions never need manual repair;
- * only the id has to be matched back through [entries]. Pure: [entries] is only read.
- */
+internal fun TextFieldBuffer.addComposerMentionStyle(mention: ComposerMention, start: Int, end: Int) {
+    addStyle(mention.style, TextRange(start, end), ExpandPolicy.InsideOnly)
+}
+
 internal fun composerMentionRanges(
     state: TextFieldState,
     entries: List<ComposerMention>,
@@ -52,26 +87,42 @@ internal fun composerMentionRanges(
     val text = state.text.toString()
     if (text.isEmpty() || entries.isEmpty()) return emptyList()
 
-    val unmatched = entries.toMutableList()
     return state.textStyles
         .getSpanStyles(TextRange(0, text.length))
-        .filter { it.item == MENTION_STYLE }
         .sortedBy { it.start }
         .mapNotNull { range ->
-            val label = text
-                .substring(range.start, range.end.coerceAtMost(text.length))
-                .removePrefix("@")
-                .trim()
-            val match = unmatched.firstOrNull { it.label.removePrefix("@").trim() == label }
+            val match = entries.firstOrNull { it.style === range.item }
                 ?: return@mapNotNull null
-            unmatched.remove(match)
+            val label = text.substring(range.start, range.end)
+            if (!label.startsWith('@') || label.drop(1).isBlank()) return@mapNotNull null
+            if (match.userId == ROOM_MENTION_MARKER && label != "@room") return@mapNotNull null
             ComposerMentionRange(range.start, range.end, match.userId)
         }
 }
 
-internal fun memberMentionLabel(member: MemberSummary): String =
-    member.displayName?.takeIf { it.isNotBlank() }
-        ?: member.userId.substringAfter("@").substringBefore(":")
+internal fun MemberSummary.toComposerMention(): ComposerMention {
+    val label = displayName?.trim()?.takeIf { it.isNotEmpty() }
+        ?: userId.substringAfter('@').substringBefore(':')
+    return ComposerMention(label, userId)
+}
+
+internal fun composerMemberSuggestions(members: List<MemberSummary>, query: String): List<MemberSummary> {
+    val needle = normalizeMemberQuery(query)
+    val joined = members.filter { it.membership.equals("join", ignoreCase = true) }
+    if (needle.isEmpty()) return joined.sortedForDisplay().take(MEMBER_SUGGESTION_LIMIT)
+
+    return joined.filter { it.matchesNormalizedMemberQuery(needle) }
+        .sortedWith(
+            compareBy<MemberSummary> {
+                when {
+                    it.userId.removePrefix("@") == query -> 0
+                    it.displayName?.trim()?.equals(needle, ignoreCase = true) == true -> 1
+                    it.matchesNormalizedMemberPrefix(needle) -> 2
+                    else -> 3
+                }
+            }.thenBy { (it.displayName ?: it.userId).lowercase() }.thenBy { it.userId }
+        ).take(MEMBER_SUGGESTION_LIMIT)
+}
 
 /** Turns the composer text back into the markdown the send pipeline expects. */
 internal fun composerTextWithMentionMarkdown(
@@ -84,7 +135,7 @@ internal fun composerTextWithMentionMarkdown(
         for (range in ranges.sortedBy { it.start }) {
             if (range.start < cursor || range.end > text.length) continue
             append(text, cursor, range.start)
-            append(mentionMarkdown(text.substring(range.start, range.end).trim(), range.userId))
+            append(mentionMarkdown(text.substring(range.start, range.end), range.userId))
             cursor = range.end
         }
         append(text, cursor, text.length)
@@ -97,49 +148,34 @@ internal fun composerTextWithMentionMarkdown(
  */
 internal data class ComposerDraft(
     val text: String,
-    val mentions: List<ComposerMention>,
-    val ranges: List<ComposerMentionRange>,
+    val mentions: List<DraftMention>,
 )
+
+internal data class DraftMention(val mention: ComposerMention, val range: ComposerMentionRange)
 
 /**
  * Markdown the composer was handed, as plain text plus the mentions to track.
  * Idempotent: text that already is plain comes back unchanged.
  */
 internal fun composerPlainWithMentions(markdown: String): ComposerDraft {
-    val mentions = mutableListOf<ComposerMention>()
-    val ranges = mutableListOf<ComposerMentionRange>()
-    val replacements = buildList<MentionDraftPart> {
-        for (match in MENTION_MARKDOWN.findAll(markdown)) {
-            add(
-                MentionDraftPart(
-                    source = match.range,
-                    link = match.groupValues[2],
-                    label = unescapeMarkdown(match.groupValues[1]),
-                )
-            )
-        }
-        for (match in ROOM_MENTION_MARKDOWN.findAll(markdown)) {
-            add(MentionDraftPart(match.range, ROOM_MENTION_MARKER, "@room"))
-        }
-    }.sortedBy { it.source.first }
+    val mentions = mutableListOf<DraftMention>()
+    val replacements = composerMentionLinks(markdown)
 
     val text = buildString {
         var cursor = 0
         for (part in replacements) {
             if (part.source.first < cursor || part.source.last >= markdown.length) continue
             append(markdown, cursor, part.source.first)
-            val followedBySpace = markdown.getOrNull(part.source.last + 1)
-                ?.isWhitespace() == true
-            val insert = mentionPlainText(part.label, separator = !followedBySpace)
+            val insert = mentionPlainText(part.label)
             val start = length
             append(insert)
-            mentions += ComposerMention(part.label, part.link)
-            ranges += ComposerMentionRange(start, start + insert.trimEnd().length, part.link)
+            mentions += DraftMention(
+                ComposerMention(part.label, part.userId),
+                ComposerMentionRange(start, length, part.userId),
+            )
             cursor = part.source.last + 1
         }
         append(markdown, cursor, markdown.length)
     }
-    return ComposerDraft(text, mentions, ranges)
+    return ComposerDraft(text, mentions)
 }
-
-private data class MentionDraftPart(val source: IntRange, val link: String, val label: String)
