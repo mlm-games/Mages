@@ -46,6 +46,13 @@
     <content_attribute id="social-audio">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="5.5.3" date="2026-12-03" type="stable">
+      <description>
+        <ul>
+          <li>Update Matrix SDK revision</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.5.2" date="2026-12-02" type="stable">
       <description>
         <ul>
