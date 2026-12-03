@@ -102,14 +102,15 @@ class ComposerMarkdown(
 fun parseComposerMarkdown(text: String, emoteImages: List<ImagePackImageEntry>): ComposerMarkdown? {
     if (text.isBlank()) return null
 
-    val processed = StringBuilder(text).apply {
-        for (match in composerMentionLinks(text).asReversed()) {
-            if (match.userId == ROOM_MENTION_MARKER) continue
+    val processed = replaceRanges(
+        text,
+        composerMentionLinks(text).mapNotNull { match ->
             val label = escapeHtml(mentionPlainText(match.label))
-            val href = matrixToUserLink(match.userId) ?: continue
-            replace(match.source.first, match.source.last + 1, "<a href=\"${escapeHtmlAttribute(href)}\">$label</a>")
+            val href = matrixToUserLink(match.userId) ?: return@mapNotNull null
+            if (match.userId == ROOM_MENTION_MARKER) return@mapNotNull null
+            match.source to "<a href=\"${escapeHtmlAttribute(href)}\">$label</a>"
         }
-    }.toString()
+    )
 
     val tree = MarkdownParser(markdownFlavour).buildMarkdownTreeFromString(processed)
     val spoilers = spoilerRanges(tree)
@@ -138,15 +139,21 @@ class OutgoingText(val body: String, val formattedBody: String?)
  * read. [spoilerImage] is the uploaded placeholder the spec's example points
  * the fallback link at; without it the fallback degrades to a bare label.
  */
+private fun replaceRanges(source: String, replacements: List<Pair<IntRange, String>>): String {
+    var out = source
+    for ((range, replacement) in replacements.asReversed()) {
+        out = out.substring(0, range.first) + replacement + out.substring(range.last + 1)
+    }
+    return out
+}
+
 fun composerToPlainBody(parsed: ComposerMarkdown, spoilerImage: String? = null): String {
     val redacted = redactSpoilers(parsed.text, parsed.spoilerRanges, spoilerImage)
-    val text = StringBuilder(redacted).apply {
-        for (match in composerMentionLinks(redacted).asReversed()) {
-            if (match.userId == ROOM_MENTION_MARKER) {
-                replace(match.source.first, match.source.last + 1, match.label)
-            }
-        }
-    }.toString()
+    val text = replaceRanges(
+        redacted,
+        composerMentionLinks(redacted).filter { it.userId == ROOM_MENTION_MARKER }
+            .map { it.source to it.label }
+    )
     return unescapeMarkdown(
         MENTION_ANCHOR
             .replace(text) {
