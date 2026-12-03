@@ -28,7 +28,7 @@ private const val CARD_ELEVATION_DP = 12
  */
 @Composable
 fun <T : Any> rememberPredictiveBackCardDecorator(
-    fallbackCornerRadius: Dp = 28.dp,
+    fallbackCornerRadius: Dp = 32.dp,
 ): NavEntryDecorator<T> {
     val deviceCorner = deviceCornerRadius(fallbackCornerRadius)
     val elevation = CARD_ELEVATION_DP.dp
