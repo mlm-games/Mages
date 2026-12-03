@@ -9,7 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntOffset
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
@@ -87,35 +89,47 @@ val instantTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> Cont
         ContentTransform(EnterTransition.None, ExitTransition.None)
     }
 
-// Motion spec from the Android design docs for full-screen predictive back:
-// exit scale 100% -> 90%, enter scale 110% -> 100%, easing (.1, .1, 0, 1).
-private const val AOSP_EXIT_SCALE = 0.90f
-private const val AOSP_BEHIND_SCALE = 1.10f
+// DefaultCrossActivityBackAnimation: the card rests at 90% under the finger, keeps
+// leaning away from the swipe edge from a 75% origin, and the revealed page waits
+// at 90% behind the scrim until the gesture commits.
+private const val AOSP_CARD_SCALE = 0.90f
+private const val AOSP_CARD_EXIT_SCALE = 0.86f
+private const val AOSP_BEHIND_SCALE = 0.90f
+private const val AOSP_SCRIM_ALPHA = 0.28f
 /** How far the leaving screen drifts toward the swipe edge, as a fraction of width. */
-private const val AOSP_DRIFT = 0.04f
-internal val AOSP_EASING = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
-internal val AOSP_SCRIM: Color = Color.Black.copy(alpha = 0.25f)
+private const val AOSP_DRIFT = 0.045f
+private const val AOSP_RELEASE_MS = 300
+private const val AOSP_RELEASE_FADE_MS = 150
+private val AOSP_ORIGIN = TransformOrigin(0.75f, 0.5f)
 
-private fun aospTween() = tween<Float>(NAV_ANIM_DURATION, easing = AOSP_EASING)
-private fun aospColorTween() = tween<Color>(NAV_ANIM_DURATION, easing = AOSP_EASING)
-private fun aospOffsetTween() = tween<IntOffset>(NAV_ANIM_DURATION, easing = AOSP_EASING)
+internal val AOSP_GESTURE_EASING = Easing { t -> 1f - (1f - t).pow(2.2f) }
+internal val AOSP_RELEASE_EASING = Easing { t -> 1f - (1f - t).pow(3f) }
+internal val AOSP_SCRIM: Color = Color.Black.copy(alpha = AOSP_SCRIM_ALPHA)
+
+private fun aospTween() = tween<Float>(NAV_ANIM_DURATION, easing = AOSP_GESTURE_EASING)
+private fun aospColorTween() = tween<Color>(NAV_ANIM_DURATION, easing = AOSP_GESTURE_EASING)
+private fun aospOffsetTween() = tween<IntOffset>(NAV_ANIM_DURATION, easing = AOSP_GESTURE_EASING)
+private fun releaseTween() = tween<Float>(AOSP_RELEASE_MS, easing = AOSP_RELEASE_EASING)
+private fun releaseColorTween() = tween<Color>(AOSP_RELEASE_MS, easing = AOSP_RELEASE_EASING)
+private fun releaseOffsetTween() = tween<IntOffset>(AOSP_RELEASE_MS, easing = AOSP_RELEASE_EASING)
+private fun releaseFadeTween() = tween<Float>(AOSP_RELEASE_FADE_MS, easing = LinearEasing)
 
 val aospForwardTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform) =
     {
-        scaleIn(initialScale = AOSP_EXIT_SCALE, animationSpec = aospTween()) +
-                fadeIn(aospTween()) togetherWith
-                scaleOut(targetScale = AOSP_BEHIND_SCALE, animationSpec = aospTween()) +
-                fadeOut(aospTween())
+        scaleIn(initialScale = AOSP_CARD_SCALE, animationSpec = releaseTween()) +
+                fadeIn(releaseTween()) togetherWith
+                scaleOut(targetScale = AOSP_BEHIND_SCALE, animationSpec = releaseTween()) +
+                fadeOut(releaseFadeTween())
     }
 
 val aospPopTransition: (AnimatedContentTransitionScope<Scene<NavKey>>.() -> ContentTransform) =
     {
         ContentTransform(
-            targetContentEnter = scaleIn(initialScale = AOSP_BEHIND_SCALE, animationSpec = aospTween()) +
-                unveilIn(animationSpec = aospColorTween(), initialColor = AOSP_SCRIM),
-            initialContentExit = scaleOut(targetScale = AOSP_EXIT_SCALE, animationSpec = aospTween()) +
-                slideOutHorizontally(animationSpec = aospOffsetTween()) { (it * AOSP_DRIFT).roundToInt() } +
-                fadeOut(aospTween()),
+            targetContentEnter = scaleIn(initialScale = AOSP_BEHIND_SCALE, animationSpec = releaseTween()) +
+                unveilIn(animationSpec = releaseColorTween(), initialColor = AOSP_SCRIM),
+            initialContentExit = scaleOut(targetScale = AOSP_CARD_EXIT_SCALE, transformOrigin = AOSP_ORIGIN, animationSpec = releaseTween()) +
+                slideOutHorizontally(animationSpec = releaseOffsetTween()) { (it * AOSP_DRIFT).roundToInt() } +
+                fadeOut(releaseFadeTween()),
             targetContentZIndex = -1f,
         )
     }
@@ -129,9 +143,8 @@ val aospPopPredictiveTransition:
         ContentTransform(
             targetContentEnter = scaleIn(initialScale = AOSP_BEHIND_SCALE, animationSpec = aospTween()) +
                 unveilIn(animationSpec = aospColorTween(), initialColor = AOSP_SCRIM),
-            initialContentExit = scaleOut(targetScale = AOSP_EXIT_SCALE, animationSpec = aospTween()) +
-                slideOutHorizontally(animationSpec = aospOffsetTween()) { (it * AOSP_DRIFT).roundToInt() } +
-                fadeOut(aospTween()),
+            initialContentExit = scaleOut(targetScale = AOSP_CARD_SCALE, transformOrigin = AOSP_ORIGIN, animationSpec = aospTween()) +
+                slideOutHorizontally(animationSpec = aospOffsetTween()) { (it * AOSP_DRIFT).roundToInt() },
             targetContentZIndex = -1f,
         )
     }

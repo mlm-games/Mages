@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import org.mlm.mages.nav.NAV_ANIM_DURATION
-import org.mlm.mages.ui.animation.AOSP_EASING
+import org.mlm.mages.ui.animation.AOSP_GESTURE_EASING
 
 private const val CARD_ELEVATION_DP = 12
 
@@ -41,12 +41,12 @@ fun <T : Any> rememberPredictiveBackCardDecorator(
             // the card. It stays rounded through the post-commit exit instead of
             // snapping square the moment the gesture ends.
             val radius by transition.animateDp(
-                transitionSpec = { tween(NAV_ANIM_DURATION, easing = AOSP_EASING) },
+                transitionSpec = { tween(NAV_ANIM_DURATION, easing = AOSP_GESTURE_EASING) },
                 label = "backCardRadius",
             ) { state -> if (state == EnterExitState.PostExit) deviceCorner else 0.dp }
 
             val shadow by transition.animateDp(
-                transitionSpec = { tween(NAV_ANIM_DURATION, easing = AOSP_EASING) },
+                transitionSpec = { tween(NAV_ANIM_DURATION, easing = AOSP_GESTURE_EASING) },
                 label = "backCardElevation",
             ) { state -> if (state == EnterExitState.PostExit) elevation else 0.dp }
 
