@@ -3110,7 +3110,7 @@ dependencies = [
 [[package]]
 name = "matrix-sdk"
 version = "0.20.0"
-source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#03b8374000f92163a395fb3ccd643b1195802c7c"
+source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#926e427bef2732586630130a47ae9e6b48ba1c35"
 dependencies = [
  "anymap3",
  "as_variant",
@@ -3168,7 +3168,7 @@ dependencies = [
 [[package]]
 name = "matrix-sdk-base"
 version = "0.20.0"
-source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#03b8374000f92163a395fb3ccd643b1195802c7c"
+source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#926e427bef2732586630130a47ae9e6b48ba1c35"
 dependencies = [
  "as_variant",
  "async-trait",
@@ -3196,7 +3196,7 @@ dependencies = [
 [[package]]
 name = "matrix-sdk-common"
 version = "0.20.0"
-source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#03b8374000f92163a395fb3ccd643b1195802c7c"
+source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#926e427bef2732586630130a47ae9e6b48ba1c35"
 dependencies = [
  "eyeball-im",
  "futures-core",
@@ -3219,7 +3219,7 @@ dependencies = [
 [[package]]
 name = "matrix-sdk-crypto"
 version = "0.20.0"
-source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#03b8374000f92163a395fb3ccd643b1195802c7c"
+source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#926e427bef2732586630130a47ae9e6b48ba1c35"
 dependencies = [
  "aes",
  "as_variant",
@@ -3258,7 +3258,7 @@ dependencies = [
 [[package]]
 name = "matrix-sdk-indexeddb"
 version = "0.20.0"
-source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#03b8374000f92163a395fb3ccd643b1195802c7c"
+source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#926e427bef2732586630130a47ae9e6b48ba1c35"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -3291,7 +3291,7 @@ dependencies = [
 [[package]]
 name = "matrix-sdk-qrcode"
 version = "0.20.0"
-source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#03b8374000f92163a395fb3ccd643b1195802c7c"
+source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#926e427bef2732586630130a47ae9e6b48ba1c35"
 dependencies = [
  "byteorder",
  "qrcode",
@@ -3303,7 +3303,7 @@ dependencies = [
 [[package]]
 name = "matrix-sdk-search"
 version = "0.20.0"
-source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#03b8374000f92163a395fb3ccd643b1195802c7c"
+source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#926e427bef2732586630130a47ae9e6b48ba1c35"
 dependencies = [
  "aes",
  "ctr",
@@ -3322,7 +3322,7 @@ dependencies = [
 [[package]]
 name = "matrix-sdk-sqlite"
 version = "0.20.0"
-source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#03b8374000f92163a395fb3ccd643b1195802c7c"
+source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#926e427bef2732586630130a47ae9e6b48ba1c35"
 dependencies = [
  "as_variant",
  "async-trait",
@@ -3350,7 +3350,7 @@ dependencies = [
 [[package]]
 name = "matrix-sdk-store-encryption"
 version = "0.20.0"
-source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#03b8374000f92163a395fb3ccd643b1195802c7c"
+source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#926e427bef2732586630130a47ae9e6b48ba1c35"
 dependencies = [
  "base64 0.23.1",
  "blake3",
@@ -3372,7 +3372,7 @@ dependencies = [
 [[package]]
 name = "matrix-sdk-ui"
 version = "0.20.0"
-source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#03b8374000f92163a395fb3ccd643b1195802c7c"
+source = "git+https://github.com/mlm-games/matrix-rust-sdk?branch=media-metrics-redaction#926e427bef2732586630130a47ae9e6b48ba1c35"
 dependencies = [
  "as_variant",
  "async-rx",
