@@ -42,6 +42,7 @@ import org.mlm.mages.settings.toRetentionMs
 import org.mlm.mages.settings.AutoMarkReadTrigger
 import org.mlm.mages.settings.readReceiptsForRoom
 import org.mlm.mages.settings.typingIndicatorsForRoom
+import org.mlm.mages.matrix.SendState
 import org.mlm.mages.storage.UserProfile
 import org.mlm.mages.ui.toUi
 import org.mlm.mages.ui.ForwardableRoom
@@ -68,7 +69,6 @@ import org.mlm.mages.ui.components.composer.composerToPlainBody
 import org.mlm.mages.ui.components.composer.editComposerText
 import org.mlm.mages.ui.components.composer.isMessageTooLong
 import org.mlm.mages.ui.components.composer.parseComposerMarkdown
-import org.mlm.mages.ui.components.timeline.firstUnreadMessageIndex
 import org.mlm.mages.ui.components.composer.emoteSuggestionsFrom
 import org.mlm.mages.ui.components.core.emoteMxcUrisFrom
 import org.mlm.mages.ui.components.core.firstLinkIn
@@ -1901,7 +1901,9 @@ class RoomViewModel(
 
     fun markRoomSeen() {
         val roomId = currentState.roomId
-        currentState.allEvents.lastOrNull { it.sendState == null && it.eventId.isNotBlank() }
+        currentState.allEvents.lastOrNull {
+            (it.sendState == null || it.sendState == SendState.Sent) && it.eventId.isNotBlank()
+        }
             ?.let(::recordReadMarker)
         service.markRoomSeenInBackground(
             roomId,
@@ -3631,27 +3633,12 @@ class RoomViewModel(
         if (local == null || currentState.allEvents.any { it.eventId == receipt?.first }) {
             updateReadMarker(receipt?.first, receipt?.second)
         }
-        val fullyRead = if (currentState.lastReadEventId == null && currentState.lastReadTs == null) {
-            runSafe { service.port.fullyReadEventId(roomId) }
-        } else null
-        if (fullyRead != null && currentState.allEvents.any { it.eventId == fullyRead }) {
-            updateReadMarker(fullyRead, null)
+        if (currentState.lastReadEventId == null && currentState.lastReadTs == null) {
+            val fullyRead = runSafe { service.port.fullyReadEventId(roomId) }
+            if (fullyRead != null && currentState.allEvents.any { it.eventId == fullyRead }) {
+                updateReadMarker(fullyRead, null)
+            }
         }
-        val boundary = currentState.allEvents.indexOfLast { it.eventId == currentState.lastReadEventId }
-        val newer = currentState.allEvents.drop(boundary + 1)
-        val firstUnread = firstUnreadMessageIndex(
-            currentState.events, currentState.allEvents, boundary,
-            currentState.lastReadTs, currentState.myUserId,
-        )
-        Logger.e(
-            "MagesMarker room=$roomId local=${local?.first ?: "-"}/${local?.second ?: "-"} " +
-                "receipt=${receipt?.first ?: "-"}/${receipt?.second ?: "-"} " +
-                "fullyRead=${fullyRead ?: "-"} marker=${currentState.lastReadEventId ?: "-"}/" +
-                "${currentState.lastReadTs ?: "-"} events=${currentState.allEvents.size} " +
-                "loaded=${currentState.hasLoadedLastRead} boundary=$boundary newer=${newer.size} " +
-                "firstUnread=$firstUnread me=${currentState.myUserId ?: "-"} " +
-                "sample=${newer.take(6).map { "${it.sender}:${it.eventType}:${it.sendState}" }}"
-        )
     }
 
     suspend fun onRoomOpened() = refreshOwnLastRead()

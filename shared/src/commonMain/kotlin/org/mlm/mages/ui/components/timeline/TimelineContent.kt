@@ -3,6 +3,7 @@ package org.mlm.mages.ui.components.timeline
 import androidx.compose.runtime.Composable
 import org.mlm.mages.MessageEvent
 import org.mlm.mages.matrix.EventType
+import org.mlm.mages.matrix.SendState
 import org.mlm.mages.ui.components.message.SystemMessageItem
 
 internal fun firstUnreadMessageIndex(
@@ -23,7 +24,8 @@ internal fun firstUnreadMessageIndex(
 }
 
 internal fun MessageEvent.isIncomingReadEvent(myUserId: String?): Boolean =
-    sender != myUserId && eventId.isNotBlank() && sendState == null &&
+    sender != myUserId && eventId.isNotBlank() &&
+        (sendState == null || sendState == SendState.Sent) &&
         when (toTimelineContent()) {
             is TimelineContent.Bubble, is TimelineContent.Location -> true
             else -> false
