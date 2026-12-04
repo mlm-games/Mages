@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigationevent.NavigationEventInfo
+import co.touchlab.kermit.Logger
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -471,6 +472,12 @@ fun RoomScreen(
         openAtUnread, hasReadMarker, firstUnreadIndex, needsUnreadSeek, initialPosition,
         state.isPaginatingBack, persistedSettings != null, state.identityKnown,
     ) {
+        Logger.e(
+            "MagesSeek pos=$initialPosition marker=${state.lastReadEventId ?: "-"}/" +
+                "${state.lastReadTs ?: "-"} boundary=$readBoundary firstUnread=$firstUnreadIndex " +
+                "openAt=$openAtUnread atNewest=${atNewest()} events=${events.size}/" +
+                "${state.allEvents.size} hitStart=${state.hitStart} seek=$needsUnreadSeek"
+        )
         if (initialPosition == InitialRoomPosition.Positioned) return@LaunchedEffect
         if (!state.hasTimelineSnapshot || !state.identityKnown || events.isEmpty() || persistedSettings == null) {
             return@LaunchedEffect

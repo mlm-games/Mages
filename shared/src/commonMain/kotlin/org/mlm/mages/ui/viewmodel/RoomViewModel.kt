@@ -3630,12 +3630,19 @@ class RoomViewModel(
         if (local == null || currentState.allEvents.any { it.eventId == receipt?.first }) {
             updateReadMarker(receipt?.first, receipt?.second)
         }
-        if (currentState.lastReadEventId == null && currentState.lastReadTs == null) {
-            val fullyRead = runSafe { service.port.fullyReadEventId(roomId) }
-            if (fullyRead != null && currentState.allEvents.any { it.eventId == fullyRead }) {
-                updateReadMarker(fullyRead, null)
-            }
+        val fullyRead = if (currentState.lastReadEventId == null && currentState.lastReadTs == null) {
+            runSafe { service.port.fullyReadEventId(roomId) }
+        } else null
+        if (fullyRead != null && currentState.allEvents.any { it.eventId == fullyRead }) {
+            updateReadMarker(fullyRead, null)
         }
+        Logger.e(
+            "MagesMarker room=$roomId local=${local?.first ?: "-"}/${local?.second ?: "-"} " +
+                "receipt=${receipt?.first ?: "-"}/${receipt?.second ?: "-"} " +
+                "fullyRead=${fullyRead ?: "-"} marker=${currentState.lastReadEventId ?: "-"}/" +
+                "${currentState.lastReadTs ?: "-"} events=${currentState.allEvents.size} " +
+                "loaded=${currentState.hasLoadedLastRead}"
+        )
     }
 
     suspend fun onRoomOpened() = refreshOwnLastRead()
