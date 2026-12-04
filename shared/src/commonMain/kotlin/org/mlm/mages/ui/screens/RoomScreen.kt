@@ -37,7 +37,6 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigationevent.NavigationEventInfo
-import co.touchlab.kermit.Logger
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -466,36 +465,14 @@ fun RoomScreen(
     val hasReadMarker = state.lastReadEventId != null || state.lastReadTs != null
     val firstTimestamp = events.firstOrNull()?.timestampMs
     val readTimestamp = state.lastReadTs
-    // The divider cannot be placed while the marker's own event is outside the loaded
-    // window and no timestamp stands in for it, so the boundary has to be paged in.
-    val needsUnreadSeek = readBoundary < 0 && !state.hitStart && when {
-        readTimestamp == null -> state.lastReadEventId != null
-        firstTimestamp == null -> false
-        else -> firstTimestamp > readTimestamp
-    }
+    val needsUnreadSeek = readBoundary < 0 && !state.hitStart &&
+        firstTimestamp != null && readTimestamp != null && firstTimestamp > readTimestamp
 
     LaunchedEffect(
         state.hasTimelineSnapshot, events.size, pendingJumpEventId, state.hasLoadedLastRead,
         openAtUnread, hasReadMarker, firstUnreadIndex, needsUnreadSeek, initialPosition,
         state.isPaginatingBack, persistedSettings != null, state.identityKnown,
     ) {
-        // Temporary diagnostic: names the gate that stopped the unread seek.
-        Logger.i(
-            "RoomSeek " +
-                "pos=$initialPosition " +
-                "snapshot=${state.hasTimelineSnapshot} " +
-                "identity=${state.identityKnown} " +
-                "events=${events.size} " +
-                "loaded=${state.hasLoadedLastRead} " +
-                "marker=${state.lastReadEventId ?: "-"} " +
-                "markerTs=${state.lastReadTs ?: "-"} " +
-                "resolved=${state.readMarkerResolved} " +
-                "openAtUnread=$openAtUnread " +
-                "atNewest=${atNewest()} " +
-                "boundary=$readBoundary " +
-                "firstUnread=$firstUnreadIndex " +
-                "seek=$needsUnreadSeek"
-        )
         if (initialPosition == InitialRoomPosition.Positioned) return@LaunchedEffect
         if (!state.hasTimelineSnapshot || !state.identityKnown || events.isEmpty() || persistedSettings == null) {
             return@LaunchedEffect
@@ -510,13 +487,7 @@ fun RoomScreen(
             return@LaunchedEffect
         }
         if (!hasReadMarker) {
-            // A room with no receipt at all has no divider to seek to, so waiting is
-            // only correct while the lookup is still running.
-            if (!state.readMarkerResolved) {
-                initialPosition = InitialRoomPosition.WaitingForReadMarker
-            } else {
-                initialPosition = InitialRoomPosition.Positioned
-            }
+            initialPosition = InitialRoomPosition.WaitingForReadMarker
             return@LaunchedEffect
         }
         if (needsUnreadSeek && seekUnreadAttempts < 30) {
