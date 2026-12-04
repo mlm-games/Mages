@@ -3,6 +3,7 @@ package org.mlm.mages
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
@@ -12,6 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import mages.shared.generated.resources.*
 import org.mlm.mages.accounts.AccountStore
 import org.mlm.mages.accounts.MatrixAccount
@@ -230,14 +233,20 @@ class MatrixService(
     suspend fun markFullyReadAt(roomId: String, eventId: String, sendPublicReceipt: Boolean = true): Result<Unit> =
         port.markFullyReadAt(roomId, eventId, sendPublicReceipt)
 
-    fun markRoomSeenInBackground(roomId: String, sendPublicReceipt: Boolean) {
+    private val readReceiptLock = Mutex()
+
+    fun markRoomSeenInBackground(roomId: String, sendPublicReceipt: Boolean, eventId: String? = null) {
         val port = portOrNull ?: return
-        backgroundScope.launch {
-            runCatching { port.markRoomSeenLatest(roomId, sendPublicReceipt).getOrThrow() }
-                .onFailure {
-                    if (it is CancellationException) throw it
-                    Logger.w("Failed to mark room read: ${it.message}")
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            runCatching {
+                readReceiptLock.withLock {
+                    if (eventId == null) port.markRoomSeenLatest(roomId, sendPublicReceipt).getOrThrow()
+                    else port.markReadAt(roomId, eventId, sendPublicReceipt).getOrThrow()
                 }
+            }.onFailure {
+                if (it is CancellationException) throw it
+                Logger.w("Failed to mark room read: ${it.message}")
+            }
         }
     }
 

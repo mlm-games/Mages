@@ -1728,7 +1728,9 @@ impl CoreClient {
         } else {
             ReceiptType::ReadPrivate
         };
-        tl.mark_as_read(receipt_type).await.ffi()
+        let sent = tl.mark_as_read(receipt_type).await.ffi()?;
+        tl.room().set_unread_flag(false).await.ffi()?;
+        Ok(sent)
     }
 
     pub async fn set_mark_unread(&self, room_id: String, unread: bool) -> Result<(), FfiError> {

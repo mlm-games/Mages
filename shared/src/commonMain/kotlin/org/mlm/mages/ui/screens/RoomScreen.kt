@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.mlm.mages.AttachmentKind
 import org.mlm.mages.MatrixService
@@ -138,6 +139,7 @@ import org.mlm.mages.ui.components.message.toBubbleModel
 import org.mlm.mages.ui.components.timeline.TimelineContent
 import org.mlm.mages.ui.components.timeline.TimelineEventItem
 import org.mlm.mages.ui.components.timeline.firstUnreadMessageIndex
+import org.mlm.mages.ui.components.timeline.isIncomingReadEvent
 import org.mlm.mages.ui.components.timeline.toTimelineContent
 import org.mlm.mages.ui.components.viewer.AvatarViewerHost
 import org.mlm.mages.ui.components.viewer.ImageViewerOverlay
@@ -445,12 +447,6 @@ fun RoomScreen(
                 (if (first.index == timelineStartIndex) first.offset >= -nearBottomOffset else first.index <= timelineStartIndex + 3)
         }
     }
-    val atReadBottom by remember(listState, timelineStartIndex) {
-        derivedStateOf {
-            val visible = listState.layoutInfo.visibleItemsInfo
-            visible.isNotEmpty() && (!listState.canScrollBackward || visible.any { it.index == timelineStartIndex })
-        }
-    }
     val pinnedEventIdSet = remember(state.pinnedEventIds) { state.pinnedEventIds.toSet() }
 
     val lastOutgoingIndex = remember(events, state.myUserId) {
@@ -595,19 +591,36 @@ fun RoomScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val lifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
     val windowFocused = LocalWindowInfo.current.isWindowFocused
-    val latestSyncedEventId = remember(state.allEvents) {
-        state.allEvents.lastOrNull { it.sendState == null && it.eventId.isNotBlank() }?.eventId
-    }
     val canAutoMarkRead = windowFocused && lifecycleState == Lifecycle.State.RESUMED
+    val myUserIdRef = rememberUpdatedState(state.myUserId)
     LaunchedEffect(
-        viewModel, latestSyncedEventId, atReadBottom, seekingUnread, seekingJump, didInitialScroll,
-        canAutoMarkRead, markReadTrigger, pendingJumpEventId,
+        viewModel, listState, initialPosition, canAutoMarkRead, markReadTrigger, pendingJumpEventId, seekingJump,
     ) {
-        if (markReadTrigger != AutoMarkReadTrigger.WhileOpen) return@LaunchedEffect
-        if (latestSyncedEventId == null || !didInitialScroll || !atReadBottom ||
-            seekingUnread || seekingJump || pendingJumpEventId != null || !canAutoMarkRead
+        if (markReadTrigger != AutoMarkReadTrigger.WhileOpen || !canAutoMarkRead ||
+            !didInitialScroll || seekingJump || pendingJumpEventId != null
         ) return@LaunchedEffect
-        viewModel.markRoomSeen()
+        snapshotFlow {
+            if (listState.isScrollInProgress) return@snapshotFlow null
+            val timeline = eventsRef.value
+            val myUserId = myUserIdRef.value ?: return@snapshotFlow null
+            val firstTimelineItem = timelineStartIndexRef.value
+            val visible = listState.layoutInfo.visibleItemsInfo
+            val eventId = visible
+                .asSequence()
+                .sortedBy { it.index }
+                .firstNotNullOfOrNull { item ->
+                    val event = timeline.getOrNull(timeline.lastIndex - (item.index - firstTimelineItem))
+                    event?.takeIf { it.itemId == item.key && it.isIncomingReadEvent(myUserId) }?.eventId
+                }
+            val atBottom = timeline.isNotEmpty() && visible.isNotEmpty() && !listState.canScrollBackward
+            eventId to atBottom
+        }.distinctUntilChanged().collectLatest { target ->
+            if (target == null || (target.first == null && !target.second)) return@collectLatest
+            delay(150)
+            val eventId = target.first
+            if (eventId != null) viewModel.markVisibleRead(eventId)
+            else viewModel.markRoomSeen()
+        }
     }
 
     DisposableEffect(lifecycleOwner, state.roomId) {

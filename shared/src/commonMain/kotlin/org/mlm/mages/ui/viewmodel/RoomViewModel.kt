@@ -1908,11 +1908,19 @@ class RoomViewModel(
         )
     }
 
-    private fun recordReadMarker(event: MessageEvent) {
-        updateReadMarker(event.eventId, event.timestampMs)
-        if (currentState.lastReadEventId == event.eventId) {
-            service.recordLocallyRead(event.roomId, event.eventId, event.timestampMs)
+    fun markVisibleRead(eventId: String) {
+        if (currentState.lastReadEventId == eventId) return
+        val event = currentState.allEvents.lastOrNull { it.eventId == eventId } ?: return
+        if (recordReadMarker(event)) {
+            service.markRoomSeenInBackground(event.roomId, settings.value.readReceiptsForRoom(event.roomId), eventId)
         }
+    }
+
+    private fun recordReadMarker(event: MessageEvent): Boolean {
+        updateReadMarker(event.eventId, event.timestampMs)
+        if (currentState.lastReadEventId != event.eventId) return false
+        service.recordLocallyRead(event.roomId, event.eventId, event.timestampMs)
+        return true
     }
 
     //  Attachments
@@ -3624,11 +3632,10 @@ class RoomViewModel(
 
     private suspend fun refreshOwnLastRead() {
         val roomId = currentState.roomId
-        service.locallyReadEvent(roomId)?.let { (id, ts) -> updateReadMarker(id, ts) }
+        val local = service.locallyReadEvent(roomId)
+        local?.let { (id, ts) -> updateReadMarker(id, ts) }
         val receipt = runSafe { service.port.ownLastRead(roomId) }
-        if (service.locallyReadEvent(roomId) == null ||
-            currentState.allEvents.any { it.eventId == receipt?.first }
-        ) {
+        if (local == null || currentState.allEvents.any { it.eventId == receipt?.first }) {
             updateReadMarker(receipt?.first, receipt?.second)
         }
     }

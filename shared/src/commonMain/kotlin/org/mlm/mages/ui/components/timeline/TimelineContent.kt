@@ -17,14 +17,17 @@ internal fun firstUnreadMessageIndex(
         allEvents.subList(readBoundary + 1, allEvents.size).mapTo(hashSetOf()) { it.eventId }
     } else null
     return events.indexOfFirst { event ->
-        event.sender != myUserId && event.eventId.isNotBlank() &&
-            (unreadIds?.contains(event.eventId) ?: (readTimestamp != null && event.timestampMs > readTimestamp)) &&
-            when (event.toTimelineContent()) {
-                is TimelineContent.Bubble, is TimelineContent.Location -> true
-                else -> false
-            }
+        (unreadIds?.contains(event.eventId) ?: (readTimestamp != null && event.timestampMs > readTimestamp)) &&
+            event.isIncomingReadEvent(myUserId)
     }.takeIf { it >= 0 }
 }
+
+internal fun MessageEvent.isIncomingReadEvent(myUserId: String?): Boolean =
+    sender != myUserId && eventId.isNotBlank() && sendState == null &&
+        when (toTimelineContent()) {
+            is TimelineContent.Bubble, is TimelineContent.Location -> true
+            else -> false
+        }
 
 internal sealed interface TimelineContent {
     val event: MessageEvent
