@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigationevent.NavigationEventInfo
@@ -444,12 +445,12 @@ fun RoomScreen(
                 (if (first.index == timelineStartIndex) first.offset >= -nearBottomOffset else first.index <= timelineStartIndex + 3)
         }
     }
-    val newestEventVisible by remember(listState, timelineStartIndex) {
+    val atReadBottom by remember(listState, timelineStartIndex) {
         derivedStateOf {
-            listState.layoutInfo.visibleItemsInfo.any { it.index == timelineStartIndex }
+            val visible = listState.layoutInfo.visibleItemsInfo
+            visible.isNotEmpty() && (!listState.canScrollBackward || visible.any { it.index == timelineStartIndex })
         }
     }
-
     val pinnedEventIdSet = remember(state.pinnedEventIds) { state.pinnedEventIds.toSet() }
 
     val lastOutgoingIndex = remember(events, state.myUserId) {
@@ -599,11 +600,11 @@ fun RoomScreen(
     }
     val canAutoMarkRead = windowFocused && lifecycleState == Lifecycle.State.RESUMED
     LaunchedEffect(
-        latestSyncedEventId, newestEventVisible, seekingUnread, seekingJump, didInitialScroll,
+        viewModel, latestSyncedEventId, atReadBottom, seekingUnread, seekingJump, didInitialScroll,
         canAutoMarkRead, markReadTrigger, pendingJumpEventId,
     ) {
         if (markReadTrigger != AutoMarkReadTrigger.WhileOpen) return@LaunchedEffect
-        if (latestSyncedEventId == null || !didInitialScroll || !newestEventVisible ||
+        if (latestSyncedEventId == null || !didInitialScroll || !atReadBottom ||
             seekingUnread || seekingJump || pendingJumpEventId != null || !canAutoMarkRead
         ) return@LaunchedEffect
         viewModel.markRoomSeen()
@@ -630,20 +631,14 @@ fun RoomScreen(
             report(false)
         }
     }
-    DisposableEffect(state.roomId) {
-        viewModel.onRoomOpened()
-        onDispose {}
+    LaunchedEffect(viewModel, lifecycleState) {
+        if (lifecycleState == Lifecycle.State.RESUMED) viewModel.onRoomOpened()
     }
 
-    DisposableEffect(lifecycleOwner, markReadTrigger) {
-        if (markReadTrigger != AutoMarkReadTrigger.OnRoomClose) {
-            return@DisposableEffect onDispose {}
+    if (markReadTrigger == AutoMarkReadTrigger.OnRoomClose) {
+        LifecycleStartEffect(viewModel) {
+            onStopOrDispose { viewModel.markRoomSeen() }
         }
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) viewModel.markRoomSeenOnClose()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val shouldFollowNewest = didInitialScroll && isNearBottom && events.isNotEmpty() &&
@@ -1011,14 +1006,12 @@ fun RoomScreen(
                                                 isUnreadBoundary = isUnreadBoundary,
                                                 onLongPress = {
                                                     sheetEvent = bubbleItem.event
-                                                    viewModel.markReadHere(bubbleItem.event)
                                                     viewModel.showMessageActions(bubbleItem.event)
                                                 },
                                                 onDateClick = { jumpPickerDateMs = bubbleItem.event.timestampMs },
                                                 onReply = { viewModel.startReply(bubbleItem.event) },
                                                 onOpenActions = {
                                                     sheetEvent = bubbleItem.event
-                                                    viewModel.markReadHere(bubbleItem.event)
                                                     viewModel.showMessageActions(bubbleItem.event)
                                                 },
                                                 onReact = { emoji ->
@@ -1050,7 +1043,6 @@ fun RoomScreen(
                                                     if (state.isSelectionMode) {
                                                         viewModel.toggleSelected(event.eventId)
                                                     } else if (event.isViewableImage()) {
-                                                        viewModel.markReadHere(event)
                                                         openedImageItems = imageViewerItems(state.allEvents) { e -> e.thumbKey?.let { state.thumbByEvent[it] } }
                                                         openedImageKey = event.itemId
                                                     } else {

@@ -1893,38 +1893,27 @@ class RoomViewModel(
                 settings.value.readReceiptsForRoom(event.roomId)
             )
             if (result.isSuccess) {
-                service.recordLocallyRead(event.roomId, event.eventId, event.timestampMs)
-                updateReadMarker(event.eventId, event.timestampMs)
+                recordReadMarker(event)
             }
         }
     }
 
-    fun markRoomSeenOnClose() {
+    fun markRoomSeen() {
         val roomId = currentState.roomId
-        latestReadEvent()?.let { service.recordLocallyRead(roomId, it.eventId, it.timestampMs) }
+        currentState.allEvents.lastOrNull { it.sendState == null && it.eventId.isNotBlank() }
+            ?.let(::recordReadMarker)
         service.markRoomSeenInBackground(
             roomId,
             settings.value.readReceiptsForRoom(roomId)
         )
     }
 
-    fun markRoomSeen() {
-        val roomId = currentState.roomId
-        val latest = latestReadEvent()
-        launch {
-            val result = service.markRoomSeenLatest(
-                roomId,
-                settings.value.readReceiptsForRoom(roomId)
-            )
-            if (result.isSuccess && latest != null) {
-                service.recordLocallyRead(roomId, latest.eventId, latest.timestampMs)
-                updateReadMarker(latest.eventId, latest.timestampMs)
-            }
+    private fun recordReadMarker(event: MessageEvent) {
+        updateReadMarker(event.eventId, event.timestampMs)
+        if (currentState.lastReadEventId == event.eventId) {
+            service.recordLocallyRead(event.roomId, event.eventId, event.timestampMs)
         }
     }
-
-    private fun latestReadEvent() =
-        currentState.allEvents.lastOrNull { it.sendState == null && it.eventId.isNotBlank() }
 
     //  Attachments
 
@@ -3635,18 +3624,16 @@ class RoomViewModel(
 
     private suspend fun refreshOwnLastRead() {
         val roomId = currentState.roomId
+        service.locallyReadEvent(roomId)?.let { (id, ts) -> updateReadMarker(id, ts) }
         val receipt = runSafe { service.port.ownLastRead(roomId) }
-        val local = service.locallyReadEvent(roomId)
-        if (local != null && (receipt == null || (receipt.second ?: Long.MIN_VALUE) <= local.second)) {
-            updateReadMarker(local.first, local.second)
-        } else {
+        if (service.locallyReadEvent(roomId) == null ||
+            currentState.allEvents.any { it.eventId == receipt?.first }
+        ) {
             updateReadMarker(receipt?.first, receipt?.second)
         }
     }
 
-    fun onRoomOpened() {
-        launch { refreshOwnLastRead() }
-    }
+    suspend fun onRoomOpened() = refreshOwnLastRead()
 
     private fun updateReadMarker(eventId: String?, timestamp: Long?) {
         updateState {

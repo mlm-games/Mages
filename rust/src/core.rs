@@ -10,7 +10,6 @@ use matrix_sdk::{
     Client as SdkClient, EncryptionState, Room, RoomDisplayName, RoomMemberships, RoomState,
     deserialized_responses::SyncOrStrippedState,
     notification_settings::RoomNotificationMode,
-    room::Receipts,
     ruma::{
         EventId, MatrixToUri, OwnedEventId, OwnedRoomAliasId, OwnedRoomId, OwnedRoomOrAliasId,
         OwnedServerName, OwnedUserId, RoomVersionId, SpaceChildOrder, UInt, UserId,
@@ -1630,29 +1629,12 @@ impl CoreClient {
         }
     }
 
-    async fn clear_unread_flag(&self, room_id: &str) {
-        if let Some(room) = self.room(room_id) {
-            let _ = room.set_unread_flag(false).await;
-        }
-    }
-
     pub async fn mark_read(
         &self,
         room_id: String,
         send_public_receipt: bool,
     ) -> Result<(), FfiError> {
-        let tl = self
-            .timeline(&room_id)
-            .await
-            .ok_or_else(|| FfiError::Msg("timeline not found".into()))?;
-        let receipt_type = if send_public_receipt {
-            ReceiptType::Read
-        } else {
-            ReceiptType::ReadPrivate
-        };
-        tl.mark_as_read(receipt_type).await.ffi().map(|_| ())?;
-        self.clear_unread_flag(&room_id).await;
-        Ok(())
+        self.mark_room_seen_latest(room_id, send_public_receipt).await.map(|_| ())
     }
 
     pub async fn mark_read_at(
@@ -1741,25 +1723,12 @@ impl CoreClient {
             .await
             .ok_or_else(|| FfiError::Msg("timeline not found".into()))?;
 
-        let Some(event_id) = tl.latest_event_id().await else {
-            tl.mark_as_read(ReceiptType::FullyRead).await.ffi()?;
-            self.clear_unread_flag(&room_id).await;
-            return Ok(false);
-        };
-
-        let receipts = if send_public_receipt {
-            Receipts::new()
-                .public_read_receipt(event_id.clone())
-                .fully_read_marker(event_id)
+        let receipt_type = if send_public_receipt {
+            ReceiptType::Read
         } else {
-            Receipts::new()
-                .private_read_receipt(event_id.clone())
-                .fully_read_marker(event_id)
+            ReceiptType::ReadPrivate
         };
-
-        tl.send_multiple_receipts(receipts).await.ffi()?;
-        self.clear_unread_flag(&room_id).await;
-        Ok(true)
+        tl.mark_as_read(receipt_type).await.ffi()
     }
 
     pub async fn set_mark_unread(&self, room_id: String, unread: bool) -> Result<(), FfiError> {

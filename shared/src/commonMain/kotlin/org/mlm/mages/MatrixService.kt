@@ -1,5 +1,7 @@
 package org.mlm.mages
 
+import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -145,6 +147,7 @@ class MatrixService(
 
     private fun resetClientCaches() {
         resetSyncState()
+        locallyReadEvents.clear()
         ThreadReplyIndex.clear()
         _avatars?.shutdown()
         _avatars = null
@@ -227,22 +230,21 @@ class MatrixService(
     suspend fun markFullyReadAt(roomId: String, eventId: String, sendPublicReceipt: Boolean = true): Result<Unit> =
         port.markFullyReadAt(roomId, eventId, sendPublicReceipt)
 
-    suspend fun markRoomSeenLatest(roomId: String, sendPublicReceipt: Boolean): Result<Boolean> =
-        port.markRoomSeenLatest(roomId, sendPublicReceipt)
-
     fun markRoomSeenInBackground(roomId: String, sendPublicReceipt: Boolean) {
+        val port = portOrNull ?: return
         backgroundScope.launch {
-            runCatching { port.markRoomSeenLatest(roomId, sendPublicReceipt) }
+            runCatching { port.markRoomSeenLatest(roomId, sendPublicReceipt).getOrThrow() }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    Logger.w("Failed to mark room read: ${it.message}")
+                }
         }
     }
 
     private val locallyReadEvents = mutableMapOf<String, Pair<String, Long>>()
 
     fun recordLocallyRead(roomId: String, eventId: String, timestampMs: Long) {
-        val current = locallyReadEvents[roomId]
-        if (current == null || timestampMs >= current.second) {
-            locallyReadEvents[roomId] = eventId to timestampMs
-        }
+        locallyReadEvents[roomId] = eventId to timestampMs
     }
 
     fun locallyReadEvent(roomId: String): Pair<String, Long>? = locallyReadEvents[roomId]
