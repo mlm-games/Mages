@@ -68,6 +68,7 @@ import org.mlm.mages.ui.components.composer.composerToPlainBody
 import org.mlm.mages.ui.components.composer.editComposerText
 import org.mlm.mages.ui.components.composer.isMessageTooLong
 import org.mlm.mages.ui.components.composer.parseComposerMarkdown
+import org.mlm.mages.ui.components.timeline.firstUnreadMessageIndex
 import org.mlm.mages.ui.components.composer.emoteSuggestionsFrom
 import org.mlm.mages.ui.components.core.emoteMxcUrisFrom
 import org.mlm.mages.ui.components.core.firstLinkIn
@@ -3636,12 +3637,20 @@ class RoomViewModel(
         if (fullyRead != null && currentState.allEvents.any { it.eventId == fullyRead }) {
             updateReadMarker(fullyRead, null)
         }
+        val boundary = currentState.allEvents.indexOfLast { it.eventId == currentState.lastReadEventId }
+        val newer = currentState.allEvents.drop(boundary + 1)
+        val firstUnread = firstUnreadMessageIndex(
+            currentState.events, currentState.allEvents, boundary,
+            currentState.lastReadTs, currentState.myUserId,
+        )
         Logger.e(
             "MagesMarker room=$roomId local=${local?.first ?: "-"}/${local?.second ?: "-"} " +
                 "receipt=${receipt?.first ?: "-"}/${receipt?.second ?: "-"} " +
                 "fullyRead=${fullyRead ?: "-"} marker=${currentState.lastReadEventId ?: "-"}/" +
                 "${currentState.lastReadTs ?: "-"} events=${currentState.allEvents.size} " +
-                "loaded=${currentState.hasLoadedLastRead}"
+                "loaded=${currentState.hasLoadedLastRead} boundary=$boundary newer=${newer.size} " +
+                "firstUnread=$firstUnread me=${currentState.myUserId ?: "-"} " +
+                "sample=${newer.take(6).map { "${it.sender}:${it.eventType}:${it.sendState}" }}"
         )
     }
 
