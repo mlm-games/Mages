@@ -1,7 +1,7 @@
 package org.mlm.mages.ui.components.composer
 
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import org.mlm.mages.matrix.MemberSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,19 +14,17 @@ class ComposerMentionsTest {
     private val aliceMarkdown = "[@Alice](https://matrix.to/#/@alice:example.org)"
 
     @Test
-    fun mentionCompletionPreservesPunctuationAndDoesNotConsumeAnExistingMention() {
+    fun mentionCompletionPreservesPunctuation() {
         val text = "Hi (@@alxx), next"
         val query = assertNotNull(findMentionQuery(text, TextRange(8)))
         assertEquals(MentionQuery(4, 10, "al"), query)
-        val state = TextFieldState(text, TextRange(8))
-        state.insertComposerMention(query.start, query.end, ComposerMention("Alice", "@alice:example.org"))
-        assertEquals("Hi (@Alice ), next", state.text.toString())
-        assertEquals(TextRange(11), state.selection)
-        state.edit { replace(10, 11, "") }
-        assertEquals("Hi (@Alice), next", state.text.toString())
+        val result = insertComposerMention(
+            TextFieldValue(text, TextRange(8)), query.start, query.end, ComposerMention("Alice", "@alice:example.org"),
+        )
+        assertEquals("Hi ($aliceMarkdown), next", result.text)
+        assertEquals(TextRange(query.start + aliceMarkdown.length), result.selection)
         assertNull(findMentionQuery("sam@example.org", TextRange(9)))
         assertNull(findMentionQuery("@alice", TextRange(1, 3)))
-        assertNull(findMentionQuery("@Alice", TextRange(4), listOf(ComposerMentionRange(0, 6, "@alice:example.org"))))
     }
 
     @Test
@@ -37,142 +35,75 @@ class ComposerMentionsTest {
     }
 
     @Test
-    fun restoringDraftPreservesAdjacentTextAndIgnoresCodeExamples() {
-        val code = "`$aliceMarkdown $ROOM_MENTION_LINK`"
-        val source = "($aliceMarkdown), $code"
-        val draft = composerPlainWithMentions(source)
-        assertEquals("(@Alice), $code", draft.text)
-        assertEquals(source, composerTextWithMentionMarkdown(draft.text, draft.mentions.map { it.range }))
-        val parsed = assertNotNull(parseComposerMarkdown(code, emptyList()))
-        assertFalse(parsed.formattedBody.orEmpty().contains("<a "))
-        assertEquals(code, composerToPlainBody(parsed))
+    fun selectingAMentionReplacesTheWholeQueryAndPreservesTheSuffix() {
+        val value = TextFieldValue("hi @alxx there", TextRange(6))
+        val alice = ComposerMention("Alice", "@alice:example.org")
+
+        val result = insertComposerMention(value, 3, 8, alice)
+
+        assertEquals("hi $aliceMarkdown there", result.text)
+        assertEquals(TextRange(3 + aliceMarkdown.length + 1), result.selection)
+        assertNull(findMentionQuery(result.text, result.selection))
+    }
+
+    @Test
+    fun caretCrossesAMentionInBothDirectionsWithoutChangingTheDraft() {
+        val text = "hi $aliceMarkdown there"
+        val left = 3
+        val right = left + aliceMarkdown.length
+        val mentions = composerMentionLinks(text)
+
+        for ((start, end) in listOf(left to right, right to left)) {
+            val previous = TextFieldValue(text, TextRange(start))
+            val inside = start + if (start < end) 1 else -1
+            val proposed = previous.copy(selection = TextRange(inside))
+            val crossed = previous.copy(selection = TextRange(end))
+            assertEquals(crossed, adjustMentionSelection(previous, proposed, mentions))
+
+            val selected = previous.copy(selection = TextRange(start, end))
+            val partial = previous.copy(selection = TextRange(start, inside))
+            assertEquals(selected, adjustMentionSelection(previous, partial, mentions))
+            assertEquals(crossed, adjustMentionSelection(selected, crossed, mentions))
+        }
     }
 
     @Test
     fun userIdWithASlashSurvivesDraftAndSendEncoding() {
         val userId = "@team/alice:example.org"
         val markdown = mentionMarkdown("Alice", userId)
+
         assertEquals("[@Alice](https://matrix.to/#/@team%2Falice:example.org)", markdown)
-        assertEquals(userId, composerPlainWithMentions(markdown).mentions.single().range.userId)
         val parsed = assertNotNull(parseComposerMarkdown(markdown, emptyList()))
         assertEquals("@Alice", composerToPlainBody(parsed))
-        assertEquals("<a href=\"https://matrix.to/#/@team%2Falice:example.org\">@Alice</a>", parsed.formattedBody)
-    }
-
-    @Test
-    fun typingAfterAnInsertedMentionKeepsItsRecipient() {
-        val state = TextFieldState("hi @alxx there", TextRange(6))
-        val alice = ComposerMention("Alice", "@alice:example.org")
-
-        state.insertComposerMention(3, 8, alice)
-        state.edit { replace(selection.min, selection.max, "x") }
-
-        assertEquals("hi @Alice xthere", state.text.toString())
         assertEquals(
-            "hi $aliceMarkdown xthere",
-            composerTextWithMentionMarkdown(state.text.toString(), composerMentionRanges(state, listOf(alice))),
+            "<a href=\"https://matrix.to/#/@team%2Falice:example.org\">@Alice</a>",
+            parsed.formattedBody,
         )
     }
 
     @Test
-    fun selectingAMentionReplacesTheWholeQueryAndPreservesTheSuffix() {
-        val state = TextFieldState("hi @alxx there", TextRange(6))
-        val alice = ComposerMention("Alice", "@alice:example.org")
+    fun aPastedMentionMarkdownIsSentAsAMention() {
+        val source = "hi $aliceMarkdown and @bob"
+        val parsed = assertNotNull(parseComposerMarkdown(source, emptyList()))
 
-        state.insertComposerMention(3, 8, alice)
-        assertEquals(TextRange(10), state.selection)
-        state.edit { replace(9, 10, "\n") }
-
-        assertEquals("hi @Alice\nthere", state.text.toString())
-        assertEquals(
-            "hi $aliceMarkdown\nthere",
-            composerTextWithMentionMarkdown(state.text.toString(), composerMentionRanges(state, listOf(alice))),
+        assertEquals("hi @Alice and @bob", composerToPlainBody(parsed))
+        assertTrue(
+            parsed.formattedBody.orEmpty().contains("<a href=\"https://matrix.to/#/@alice:example.org\""),
+            parsed.formattedBody,
         )
     }
 
     @Test
-    fun removingOneOfTwoSameNamedMentionsKeepsTheOtherRecipientsId() {
-        val state = TextFieldState("@")
-        val first = ComposerMention("Alice", "@first:example.org")
-        val second = ComposerMention("Alice", "@alice:example.org")
-        state.insertComposerMention(0, 1, first)
-        state.insertComposerMention(state.text.length, state.text.length, second)
+    fun aRestoredDraftKeepsItsMentionMarkdownAndCodeExamples() {
+        val code = "`$aliceMarkdown $ROOM_MENTION_LINK`"
+        val source = "($aliceMarkdown), $code"
 
-        state.edit { replace(0, 7, "") }
+        val parsed = assertNotNull(parseComposerMarkdown(source, emptyList()))
 
-        assertEquals("@Alice ", state.text.toString())
-        assertEquals(second.userId, composerMentionRanges(state, listOf(first, second)).single().userId)
-    }
-
-    @Test
-    fun markdownDraftBecomesPlainTextWithRanges() {
-        val draft = composerPlainWithMentions("hi $aliceMarkdown and @bob")
-
-        assertEquals("hi @Alice and @bob", draft.text)
-        val (mention, range) = draft.mentions.single()
-        assertEquals("@Alice", draft.text.substring(range.start, range.end))
-        assertEquals("@alice:example.org", range.userId)
-        assertEquals("@Alice", mention.label)
-    }
-
-    @Test
-    fun roomMentionDraftBecomesPlainTextTrackedAsMention() {
-        val draft = composerPlainWithMentions("Hey $ROOM_MENTION_LINK everyone")
-
-        assertEquals("Hey @room everyone", draft.text)
-        val range = draft.mentions.single().range
-        assertEquals("@room", draft.text.substring(range.start, range.end))
-        assertEquals(ROOM_MENTION_MARKER, range.userId)
-        assertEquals("Hey $ROOM_MENTION_LINK everyone", composerTextWithMentionMarkdown(draft.text, listOf(range)))
-    }
-
-    @Test
-    fun plainTextSurvivesTheRoundTripUnchanged() {
-        val source = "no mentions here, just @bob typing"
-        val draft = composerPlainWithMentions(source)
-
-        assertEquals(source, draft.text)
-        assertTrue(draft.mentions.isEmpty(), "${draft.mentions}")
-    }
-
-    @Test
-    fun plainTextWithMentionsRebuildsTheMarkdownItCameFrom() {
-        val draft = composerPlainWithMentions("hi $aliceMarkdown and @bob")
-
-        assertEquals("hi $aliceMarkdown and @bob", composerTextWithMentionMarkdown(draft.text, draft.mentions.map { it.range }))
-    }
-
-    @Test
-    fun markdownWithoutMentionsIsLeftAlone() {
-        val source = "plain text [link](https://example.org)"
-        assertEquals(source, composerTextWithMentionMarkdown(source, emptyList()))
-    }
-
-    @Test
-    fun mentionEditedInsideTheRangeKeepsItsId() {
-        val draft = composerPlainWithMentions("$aliceMarkdown hi")
-        // Compose widens the tracked range when text is typed inside it, which is
-        // what an edit of the display name looks like.
-        val edited = draft.text.replace("Alice", "Alicia")
-        val trackedRange = draft.mentions.single().range.let { it.copy(end = it.end + 1) }
-
-        assertEquals(
-            "[@Alicia](https://matrix.to/#/@alice:example.org) hi",
-            composerTextWithMentionMarkdown(edited, listOf(trackedRange)),
-        )
-    }
-
-    @Test
-    fun rangesOutsideTheTextOrOverlappingEachOtherAreSkipped() {
-        assertEquals("hi", composerTextWithMentionMarkdown("hi", listOf(ComposerMentionRange(0, 4, "@a:b"))))
-
-        val overlapping = listOf(
-            ComposerMentionRange(0, 6, "@alice:example.org"),
-            ComposerMentionRange(3, 9, "@bob:example.org"),
-        )
-        assertEquals(
-            "[@Alice](https://matrix.to/#/@alice:example.org) there",
-            composerTextWithMentionMarkdown("@Alice there", overlapping),
+        assertFalse(parsed.formattedBody.orEmpty().contains("<a href=\"mages://"))
+        assertTrue(
+            parsed.formattedBody.orEmpty().contains("<code>$aliceMarkdown $ROOM_MENTION_LINK</code>"),
+            parsed.formattedBody,
         )
     }
 }

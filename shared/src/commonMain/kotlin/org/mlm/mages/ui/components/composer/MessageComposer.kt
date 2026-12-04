@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,11 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
-import androidx.compose.foundation.text.input.OutputTransformation
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -88,73 +85,32 @@ fun MessageComposer(
     maxLinesUnfocused: Int = 5,
 ) {
     val scope = rememberCoroutineScope()
-    val fieldState = remember { TextFieldState() }
-    val latestOnValueChange by rememberUpdatedState(onValueChange)
-    var reportedText by remember { mutableStateOf<String?>(null) }
-    val mentionEntries = remember { mutableStateListOf<ComposerMention>() }
+    var fieldValue by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val allowSendLater = onSendLater != null && canOpenSendLater != null &&
         editing == null && !isConfirmingEdit
 
-    fun currentFieldValue(): TextFieldValue =
-        TextFieldValue(fieldState.text.toString(), fieldState.selection)
-
-    /**
-     * What the parent stores. The field itself holds plain text, so the caret can
-     * move anywhere a mention is; this is where the mention markdown is rebuilt.
-     */
-    fun publishableText(): String =
-        composerTextWithMentionMarkdown(
-            fieldState.text.toString(),
-            composerMentionRanges(fieldState, mentionEntries),
-        )
-
-    fun publishText() {
-        val published = publishableText()
-        if (published != reportedText) {
-            reportedText = published
-            latestOnValueChange(published)
-        }
+    fun updateField(updated: TextFieldValue) {
+        val textChanged = updated.text != fieldValue.text
+        fieldValue = updated
+        if (textChanged) onValueChange(updated.text)
     }
 
     fun replaceText(start: Int, end: Int, text: String) {
-        fieldState.edit {
-            replace(start, end, text)
-            selection = TextRange(start + text.length)
-        }
-        publishText()
+        val updated = fieldValue.text.replaceRange(start, end, text)
+        updateField(TextFieldValue(updated, TextRange(start + text.length)))
     }
 
     LaunchedEffect(value) {
-        if (value == reportedText) return@LaunchedEffect
-        if (value == publishableText()) {
-            reportedText = value
-            return@LaunchedEffect
-        }
-        val draft = composerPlainWithMentions(value)
-        mentionEntries.clear()
-        mentionEntries.addAll(draft.mentions.map { it.mention })
-        fieldState.edit {
-            replace(0, length, draft.text)
-            selection = TextRange(draft.text.length)
-            for ((mention, range) in draft.mentions) {
-                addComposerMentionStyle(mention, range.start, range.end)
-            }
-        }
-        fieldState.undoState.clearHistory()
-        reportedText = publishableText()
-    }
-
-    LaunchedEffect(Unit) {
-        snapshotFlow { publishableText() }.collect {
-            publishText()
+        if (value != fieldValue.text) {
+            fieldValue = TextFieldValue(value, TextRange(value.length))
         }
     }
 
-    val fieldValue = currentFieldValue()
-
-    val mentionQuery = findMentionQuery(
-        fieldValue.text, fieldValue.selection, composerMentionRanges(fieldState, mentionEntries)
-    )
+    val pickerValue = fieldValue
+    val mentionLinks = remember(fieldValue.text) { composerMentionLinks(fieldValue.text) }
+    val mentionQuery = findMentionQuery(fieldValue.text, fieldValue.selection)?.takeUnless { query ->
+        mentionLinks.any { query.start <= it.source.last && query.end > it.source.first }
+    }
     val mentionSuggestions = remember(mentionQuery, roomMembers) {
         if (mentionQuery == null) emptyList() else composerMemberSuggestions(roomMembers, mentionQuery.query)
     }
@@ -162,11 +118,8 @@ fun MessageComposer(
         mentionQuery.query.isNotEmpty() && "room".startsWith(mentionQuery.query, ignoreCase = true)
     fun insertMention(mention: ComposerMention) {
         val query = mentionQuery ?: return
-        if (!enabled || isUploadingAttachment) return
-        if (fieldValue != currentFieldValue()) return
-        mentionEntries += mention
-        fieldState.insertComposerMention(query.start, query.end, mention)
-        publishText()
+        if (!enabled || isUploadingAttachment || fieldValue != pickerValue) return
+        updateField(insertComposerMention(fieldValue, query.start, query.end, mention))
     }
     val insertRoomMention = { insertMention(ComposerMention("@room", ROOM_MENTION_MARKER)) }
 
@@ -213,14 +166,6 @@ fun MessageComposer(
             { applySlashSuggestion(slashSuggestions.first()) }
         }
         else -> null
-    }
-
-    val mentionColor = MaterialTheme.colorScheme.primary
-    val outputTransformation = remember(mentionColor) {
-        ComposerOutputTransformation(
-            mentions = { composerMentionRanges(fieldState, mentionEntries) },
-            mentionStyle = SpanStyle(color = mentionColor),
-        )
     }
 
     if (isRecordingVoice && onStartVoiceRecording != null && onCancelVoiceRecording != null && onVoiceRecordingComplete != null) {
@@ -299,28 +244,21 @@ fun MessageComposer(
             }
 
             ComposerInputRow(
-                fieldState = fieldState,
+                fieldValue = fieldValue,
+                onValueChange = { updateField(adjustMentionSelection(fieldValue, it, mentionLinks)) },
                 enabled = enabled,
                 isUploadingAttachment = isUploadingAttachment,
                 attachments = attachments,
                 onAttach = onAttach,
                 onInsertNewline = {
-                    val selection = fieldState.selection
+                    val selection = fieldValue.selection
                     replaceText(selection.min, selection.max, "\n")
                 },
                 onClearText = {
-                    replaceText(0, fieldState.text.length, "")
+                    replaceText(0, fieldValue.text.length, "")
                 },
-                onSend = {
-                    publishText()
-                    onSend()
-                },
-                onSendLater = onSendLater?.let { schedule ->
-                    { delayMs, cancelOnReply ->
-                        publishText()
-                        schedule(delayMs, cancelOnReply)
-                    }
-                },
+                onSend = onSend,
+                onSendLater = onSendLater,
                 canOpenSendLater = canOpenSendLater,
                 allowSendLater = allowSendLater,
                 showSendLaterButton = showSendLaterButton,
@@ -336,7 +274,6 @@ fun MessageComposer(
                 isConfirmingEdit = isConfirmingEdit,
                 replyingTo = replyingTo,
                 onStartVoiceRecording = onStartVoiceRecording,
-                outputTransformation = outputTransformation,
                 maxLines = maxLines,
                 maxLinesUnfocused = maxLinesUnfocused,
             )
@@ -346,7 +283,8 @@ fun MessageComposer(
 
 @Composable
 private fun ComposerInputRow(
-    fieldState: TextFieldState,
+    fieldValue: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
     enabled: Boolean,
     isUploadingAttachment: Boolean,
     attachments: List<AttachmentData>,
@@ -370,14 +308,12 @@ private fun ComposerInputRow(
     isConfirmingEdit: Boolean,
     replyingTo: MessageEvent?,
     onStartVoiceRecording: (() -> Unit)?,
-    outputTransformation: OutputTransformation,
     maxLines: Int,
     maxLinesUnfocused: Int,
 ) {
     var fieldFocused by remember { mutableStateOf(false) }
     var sendLaterExpanded by remember { mutableStateOf(false) }
     var sendLaterRequested by remember { mutableStateOf(false) }
-    val fieldValue = TextFieldValue(fieldState.text.toString(), fieldState.selection)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -427,7 +363,7 @@ private fun ComposerInputRow(
                 } else Modifier
             )
             .sendShortcutHandler(
-                enabled = enabled && !isUploadingAttachment && fieldState.composition == null,
+                enabled = enabled && !isUploadingAttachment && fieldValue.composition == null,
                 enterSendsMessage = enterSendsMessage,
                 onAcceptSuggestion = onAcceptSuggestion,
                 onInsertNewline = onInsertNewline,
@@ -440,8 +376,9 @@ private fun ComposerInputRow(
             .onFocusChanged { fieldFocused = it.isFocused }
 
         OutlinedTextField(
-            state = fieldState,
-            outputTransformation = outputTransformation,
+            value = fieldValue,
+            onValueChange = onValueChange,
+            visualTransformation = ComposerVisualTransformation,
             modifier = textFieldModifier,
             // Disabling a focused field lets the IME commit a caption that was just cleared.
             enabled = enabled,
@@ -455,14 +392,12 @@ private fun ComposerInputRow(
                 unfocusedContainerColor = MaterialTheme.colorScheme.surface
             ),
             shape = RoundedCornerShape(24.dp),
-            lineLimits = TextFieldLineLimits.MultiLine(
-                maxHeightInLines = if (fieldFocused) maxLines else maxLinesUnfocused
-            ),
+            maxLines = if (fieldFocused) maxLines else maxLinesUnfocused,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = if (enterSendsMessage && !isUploadingAttachment) ImeAction.Send else ImeAction.Default
             ),
-            onKeyboardAction = { submit() }
+            keyboardActions = KeyboardActions(onSend = { submit() })
         )
 
         Spacer(Modifier.width(Spacing.sm))
