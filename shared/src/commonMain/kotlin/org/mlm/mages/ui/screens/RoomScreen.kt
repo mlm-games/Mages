@@ -596,8 +596,12 @@ fun RoomScreen(
     LaunchedEffect(
         viewModel, listState, initialPosition, canAutoMarkRead, markReadTrigger, pendingJumpEventId, seekingJump,
     ) {
+        // Reading is only allowed once the opening scroll has settled. Marking read
+        // while the room is still seeking its unread boundary would move that boundary
+        // before the scroll that shows it, which hides the separator.
         if (markReadTrigger != AutoMarkReadTrigger.WhileOpen || !canAutoMarkRead ||
-            !didInitialScroll || seekingJump || pendingJumpEventId != null
+            initialPosition != InitialRoomPosition.Positioned ||
+            seekingJump || pendingJumpEventId != null
         ) return@LaunchedEffect
         snapshotFlow {
             if (listState.isScrollInProgress) return@snapshotFlow null
