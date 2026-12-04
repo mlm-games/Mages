@@ -3646,11 +3646,13 @@ class RoomViewModel(
             val nextIndex = allEvents.indexOfLast { it.eventId == eventId }
             val previousTs = allEvents.getOrNull(previousIndex)?.timestampMs ?: lastReadTs
             val nextTs = allEvents.getOrNull(nextIndex)?.timestampMs ?: timestamp
-            val advances = when {
+            // An id without a resolvable position cannot place the divider: the
+            // boundary search needs either the event in the timeline or a timestamp.
+            val resolvable = nextIndex >= 0 || (nextTs != null && nextTs > 0L)
+            val advances = resolvable && when {
                 nextIndex >= 0 && previousIndex >= 0 -> nextIndex >= previousIndex
-                nextTs != null -> previousTs == null || nextTs > previousTs ||
+                else -> previousTs == null || (nextTs != null && nextTs > previousTs) ||
                     (nextTs == previousTs && lastReadEventId == null)
-                else -> lastReadEventId == null && previousTs == null && eventId != null
             }
             if (advances) {
                 copy(lastReadEventId = eventId, lastReadTs = nextTs, hasLoadedLastRead = true)
