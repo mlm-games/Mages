@@ -678,15 +678,16 @@ impl TimelineManager {
             .clear();
     }
 
-    pub async fn timeline_for(&self, room_id: &OwnedRoomId) -> Option<Arc<Timeline>> {
-        let cached = self
-            .timelines
+    fn cached_timeline(&self, room_id: &OwnedRoomId) -> Option<Arc<Timeline>> {
+        self.timelines
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .get(room_id)
-            .cloned();
+            .cloned()
+    }
 
-        let tl = match cached {
+    pub async fn timeline_for(&self, room_id: &OwnedRoomId) -> Option<Arc<Timeline>> {
+        let tl = match self.cached_timeline(room_id) {
             Some(tl) => tl,
             None => {
                 let room = self.client.get_room(room_id)?;
@@ -854,24 +855,22 @@ fn ffi_notification_mode(mode: RoomNotificationMode) -> FfiRoomNotificationMode 
     }
 }
 
-async fn latest_own_receipt(
+async fn own_read_receipts(
     room: &Room,
-    thread: ReceiptThread,
     me: &UserId,
-) -> Option<(OwnedEventId, u64)> {
-    let mut best: Option<(OwnedEventId, u64)> = None;
-    for receipt_type in [EventsReceiptType::ReadPrivate, EventsReceiptType::Read] {
-        let Ok(Some((event_id, receipt))) =
-            room.load_user_receipt(receipt_type, &thread, me).await
-        else {
-            continue;
-        };
-        let Some(ts) = receipt.ts else { continue };
-        if best.as_ref().is_none_or(|(_, current)| u64::from(ts.0) > *current) {
-            best = Some((event_id, ts.0.into()));
+    threads: &[ReceiptThread],
+) -> Vec<(OwnedEventId, Option<u64>)> {
+    let mut receipts = Vec::new();
+    for thread in threads {
+        for receipt_type in [EventsReceiptType::Read, EventsReceiptType::ReadPrivate] {
+            if let Ok(Some((event_id, receipt))) =
+                room.load_user_receipt(receipt_type, thread, me).await
+            {
+                receipts.push((event_id, receipt.ts.map(|ts| ts.0.into())));
+            }
         }
     }
-    best
+    receipts
 }
 
 impl CoreClient {
@@ -1767,7 +1766,12 @@ impl CoreClient {
         let Some(me) = self.sdk.user_id() else {
             return empty;
         };
-        match latest_own_receipt(&room, ReceiptThread::Thread(root), me).await {
+        let receipts = own_read_receipts(&room, me, &[ReceiptThread::Thread(root)]).await;
+        match receipts
+            .into_iter()
+            .filter_map(|(event_id, ts)| Some((event_id, ts?)))
+            .max_by_key(|(_, ts)| *ts)
+        {
             Some((event_id, ts)) => OwnReceipt {
                 event_id: Some(event_id.to_string()),
                 ts_ms: Some(ts),
@@ -1796,12 +1800,50 @@ impl CoreClient {
             return empty;
         };
 
-        if let Some((event_id, ts)) =
-            latest_own_receipt(&room, ReceiptThread::Unthreaded, me).await
-        {
+        let receipts =
+            own_read_receipts(&room, me, &[ReceiptThread::Unthreaded, ReceiptThread::Main]).await;
+        let items = match self.timeline_mgr.cached_timeline(&rid) {
+            Some(timeline) if !receipts.is_empty() => Some(timeline.items().await),
+            _ => None,
+        };
+        let position = |event_id: &OwnedEventId| {
+            items
+                .as_ref()?
+                .iter()
+                .enumerate()
+                .find_map(|(index, item)| {
+                    let event = item.as_event()?;
+                    (event.event_id() == Some(event_id.as_ref()))
+                        .then(|| (index, u64::from(event.timestamp().0)))
+                })
+        };
+        let mut in_timeline = None;
+        let mut outside = None;
+        for (event_id, ts) in receipts {
+            if let Some((index, event_ts)) = position(&event_id) {
+                if in_timeline
+                    .as_ref()
+                    .is_none_or(|(best_index, _, best_ts, _)| (index, ts) > (*best_index, *best_ts))
+                {
+                    in_timeline = Some((index, event_id, ts, event_ts));
+                }
+            } else if let Some(ts) = ts
+                && outside.as_ref().is_none_or(|(_, best)| ts >= *best)
+            {
+                outside = Some((event_id, ts));
+            }
+        }
+        let latest_receipt = match (in_timeline, outside) {
+            (Some((_, _, Some(ts), _)), Some((event_id, outside_ts))) if outside_ts > ts => {
+                Some((event_id, Some(outside_ts)))
+            }
+            (Some((_, event_id, ts, event_ts)), _) => Some((event_id, ts.or(Some(event_ts)))),
+            (None, outside) => outside.map(|(event_id, ts)| (event_id, Some(ts))),
+        };
+        if let Some((event_id, ts_ms)) = latest_receipt {
             return OwnReceipt {
                 event_id: Some(event_id.to_string()),
-                ts_ms: Some(ts),
+                ts_ms,
             };
         }
 

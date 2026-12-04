@@ -458,6 +458,13 @@ fun RoomScreen(
     val firstUnreadIndex = remember(events, state.allEvents, readBoundary, state.lastReadTs, state.myUserId) {
         firstUnreadMessageIndex(events, state.allEvents, readBoundary, state.lastReadTs, state.myUserId)
     }
+    val firstUnreadEventId = firstUnreadIndex?.let { events[it].eventId }
+    var retainedUnreadEventId by remember(viewModel) { mutableStateOf<String?>(null) }
+    val dividerEventId = remember(events, firstUnreadEventId, retainedUnreadEventId) {
+        retainedUnreadEventId?.takeIf { id -> events.any { it.eventId == id } } ?: firstUnreadEventId
+    }
+    val dividerEventIdRef = rememberUpdatedState(dividerEventId)
+    var manualReadCount by remember(viewModel) { mutableIntStateOf(0) }
 
     val openAtUnread = settings.openAtUnread
     val hasReadMarker = state.lastReadEventId != null || state.lastReadTs != null
@@ -593,21 +600,21 @@ fun RoomScreen(
     LaunchedEffect(
         viewModel, listState, initialPosition, canAutoMarkRead, markReadTrigger, pendingJumpEventId, seekingJump,
     ) {
-        // Waiting for the read marker is not an opening position: the list is still
-        // at the newest end. Marking from there consumes the unread boundary before
-        // it can be shown, clears the badge on open and leaves no divider anywhere.
         if (markReadTrigger != AutoMarkReadTrigger.WhileOpen || !canAutoMarkRead ||
             initialPosition != InitialRoomPosition.Positioned || seekingJump || pendingJumpEventId != null
         ) return@LaunchedEffect
         snapshotFlow {
-            !listState.isScrollInProgress && !listState.canScrollBackward &&
-                listState.layoutInfo.visibleItemsInfo.isNotEmpty()
-        }.distinctUntilChanged().collectLatest { atBottom ->
-            if (!atBottom) return@collectLatest
+            val latest = eventsRef.value.lastOrNull() ?: return@snapshotFlow null
+            if (listState.isScrollInProgress || listState.canScrollBackward ||
+                listState.layoutInfo.visibleItemsInfo.none { it.key == latest.itemId }
+            ) return@snapshotFlow null
+            latest.eventId.takeIf { it.isNotBlank() }
+        }.collectLatest { eventId ->
+            if (eventId == null) return@collectLatest
+            val beforeDelay = manualReadCount
             delay(150)
-            // A read receipt placed on a visible event moves Mages' divider to the
-            // next event, so marking from anywhere but the bottom erases the unread
-            // boundary the user is looking at.
+            if (manualReadCount != beforeDelay) return@collectLatest
+            retainedUnreadEventId = dividerEventIdRef.value
             viewModel.markRoomSeen()
         }
     }
@@ -992,7 +999,7 @@ fun RoomScreen(
                                 ) { dslIndex ->
                                     val eventIndex = events.lastIndex - dslIndex
                                     val event = events[eventIndex]
-                                    val isUnreadBoundary = eventIndex == firstUnreadIndex
+                                    val isUnreadBoundary = event.eventId == dividerEventId
                                     val content = event.toTimelineContent()
                                     if (isUnreadBoundary && content is TimelineContent.Location) UnreadDivider()
                                     TimelineEventItem(
@@ -1427,7 +1434,12 @@ fun RoomScreen(
                     viewModel.react(event, emoji)
                 }
             },
-            onMarkReadHere = { viewModel.markReadHere(event); sheetEvent = null },
+            onMarkReadHere = {
+                manualReadCount++
+                retainedUnreadEventId = null
+                viewModel.markReadHere(event)
+                sheetEvent = null
+            },
             onReplyInThread = { viewModel.openThread(event); sheetEvent = null },
             onRetry = {
                 viewModel.retry(event)
