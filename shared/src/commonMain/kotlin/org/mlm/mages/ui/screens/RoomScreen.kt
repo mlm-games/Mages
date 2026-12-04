@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigationevent.NavigationEventInfo
+import co.touchlab.kermit.Logger
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -478,6 +479,23 @@ fun RoomScreen(
         openAtUnread, hasReadMarker, firstUnreadIndex, needsUnreadSeek, initialPosition,
         state.isPaginatingBack, persistedSettings != null, state.identityKnown,
     ) {
+        // Temporary diagnostic: names the gate that stopped the unread seek.
+        Logger.i(
+            "RoomSeek " +
+                "pos=$initialPosition " +
+                "snapshot=${state.hasTimelineSnapshot} " +
+                "identity=${state.identityKnown} " +
+                "events=${events.size} " +
+                "loaded=${state.hasLoadedLastRead} " +
+                "marker=${state.lastReadEventId ?: "-"} " +
+                "markerTs=${state.lastReadTs ?: "-"} " +
+                "resolved=${state.readMarkerResolved} " +
+                "openAtUnread=$openAtUnread " +
+                "atNewest=${atNewest()} " +
+                "boundary=$readBoundary " +
+                "firstUnread=$firstUnreadIndex " +
+                "seek=$needsUnreadSeek"
+        )
         if (initialPosition == InitialRoomPosition.Positioned) return@LaunchedEffect
         if (!state.hasTimelineSnapshot || !state.identityKnown || events.isEmpty() || persistedSettings == null) {
             return@LaunchedEffect

@@ -3635,6 +3635,12 @@ class RoomViewModel(
         val local = service.locallyReadEvent(roomId)
         local?.let { (id, ts) -> updateReadMarker(id, ts) }
         val receipt = runSafe { service.port.ownLastRead(roomId) }
+        // Temporary diagnostic: the marker source, as the receipt and local cache see it.
+        Logger.i(
+            "ReadMarker room=$roomId " +
+                "local=${local?.first ?: "-"}/${local?.second ?: "-"} " +
+                "receipt=${receipt?.first ?: "-"}/${receipt?.second ?: "-"}"
+        )
         if (local == null || currentState.allEvents.any { it.eventId == receipt?.first }) {
             updateReadMarker(receipt?.first, receipt?.second)
         }
