@@ -487,7 +487,13 @@ fun RoomScreen(
             return@LaunchedEffect
         }
         if (!hasReadMarker) {
-            initialPosition = InitialRoomPosition.WaitingForReadMarker
+            // A room with no receipt at all has no divider to seek to, so waiting is
+            // only correct while the lookup is still running.
+            if (!state.readMarkerResolved) {
+                initialPosition = InitialRoomPosition.WaitingForReadMarker
+            } else {
+                initialPosition = InitialRoomPosition.Positioned
+            }
             return@LaunchedEffect
         }
         if (needsUnreadSeek && seekUnreadAttempts < 30) {

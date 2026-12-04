@@ -3638,6 +3638,7 @@ class RoomViewModel(
         if (local == null || currentState.allEvents.any { it.eventId == receipt?.first }) {
             updateReadMarker(receipt?.first, receipt?.second)
         }
+        updateState { copy(readMarkerResolved = true) }
     }
 
     suspend fun onRoomOpened() = refreshOwnLastRead()
@@ -3648,7 +3649,12 @@ class RoomViewModel(
             val nextIndex = allEvents.indexOfLast { it.eventId == eventId }
             val previousTs = allEvents.getOrNull(previousIndex)?.timestampMs ?: lastReadTs
             val nextTs = allEvents.getOrNull(nextIndex)?.timestampMs ?: timestamp
-            val advances = when {
+            // A marker is only usable when its position can be resolved: either the
+            // event is in the timeline, or a positive timestamp stands in for it.
+            // Recording an id alone would make hasReadMarker true while the divider
+            // and the seek both stay unresolved, which parks the room at the bottom.
+            val resolvable = nextIndex >= 0 || (nextTs != null && nextTs > 0L)
+            val advances = resolvable && when {
                 nextIndex >= 0 && previousIndex >= 0 -> nextIndex >= previousIndex
                 nextTs != null -> previousTs == null || nextTs > previousTs ||
                     (nextTs == previousTs && lastReadEventId == null)

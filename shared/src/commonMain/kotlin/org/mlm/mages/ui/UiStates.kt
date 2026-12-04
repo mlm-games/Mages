@@ -386,6 +386,8 @@ data class RoomUiState(
     val lastReadTs: Long? = null,
     val lastReadEventId: String? = null,
     val hasLoadedLastRead: Boolean = false,
+    /** True once the read marker lookup finished, with or without a marker. */
+    val readMarkerResolved: Boolean = false,
     val isDm: Boolean = false,
     val memberCount: Long = 0,
     val allUsersVerified: Boolean = false,
