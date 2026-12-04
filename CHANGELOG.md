@@ -1,3 +1,8 @@
+## v5.5.4
+
+- Update Matrix SDK revision
+
+
 ## v5.5.3
 
 - Update Matrix SDK revision
