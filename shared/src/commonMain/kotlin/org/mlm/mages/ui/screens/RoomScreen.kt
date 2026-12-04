@@ -644,8 +644,10 @@ fun RoomScreen(
             report(false)
         }
     }
+    // Resuming the tracker re-reads the receipt, so it re-syncs the marker on return.
     LaunchedEffect(viewModel, lifecycleState) {
-        if (lifecycleState == Lifecycle.State.RESUMED) viewModel.onRoomOpened()
+        if (lifecycleState == Lifecycle.State.RESUMED) viewModel.resumeOwnReceiptTracking()
+        else viewModel.pauseOwnReceiptTracking()
     }
 
     if (markReadTrigger == AutoMarkReadTrigger.OnRoomClose) {

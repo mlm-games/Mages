@@ -3616,7 +3616,25 @@ class RoomViewModel(
         }
     }
 
+    //  Read Receipts
+
+    // While the room is visible Mages owns the marker locally, so a server echo of
+    // this room's own receipt lags behind and must not be able to drag it backwards.
+    private var ownReceiptsPaused = false
+
+    fun pauseOwnReceiptTracking() {
+        ownReceiptsPaused = true
+        ownReceiptToken?.let { runCatching { service.portOrNull?.stopReceiptsObserver(it) } }
+        ownReceiptToken = null
+    }
+
+    fun resumeOwnReceiptTracking() {
+        ownReceiptsPaused = false
+        observeOwnReceipt()
+    }
+
     private fun observeOwnReceipt() {
+        if (ownReceiptsPaused) return
         launch {
             ownReceiptToken?.let { runCatching { service.portOrNull?.stopReceiptsObserver(it) } }
             ownReceiptToken = runSafe {
@@ -3639,8 +3657,6 @@ class RoomViewModel(
             updateReadMarker(receipt?.first, receipt?.second)
         }
     }
-
-    suspend fun onRoomOpened() = refreshOwnLastRead()
 
     private fun updateReadMarker(eventId: String?, timestamp: Long?) {
         updateState {
