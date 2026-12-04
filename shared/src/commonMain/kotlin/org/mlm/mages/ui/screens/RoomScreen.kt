@@ -225,8 +225,7 @@ fun RoomScreen(
 
     var initialPosition by rememberSaveable { mutableStateOf(InitialRoomPosition.Pending) }
     val seekingUnread = initialPosition == InitialRoomPosition.SeekingUnread
-    val didInitialScroll = initialPosition == InitialRoomPosition.Positioned ||
-        initialPosition == InitialRoomPosition.WaitingForReadMarker
+    val didInitialScroll = initialPosition == InitialRoomPosition.Positioned
     var seekUnreadAttempts by remember { mutableIntStateOf(0) }
     val openExternal = rememberFileOpener()
     val avatarViewer = rememberAvatarViewerState()
@@ -596,8 +595,11 @@ fun RoomScreen(
     LaunchedEffect(
         viewModel, listState, initialPosition, canAutoMarkRead, markReadTrigger, pendingJumpEventId, seekingJump,
     ) {
+        // Waiting for the read marker is not an opening position: the list is still
+        // at the newest end. Marking from there consumes the unread boundary before
+        // it can be shown, clears the badge on open and leaves no divider anywhere.
         if (markReadTrigger != AutoMarkReadTrigger.WhileOpen || !canAutoMarkRead ||
-            !didInitialScroll || seekingJump || pendingJumpEventId != null
+            initialPosition != InitialRoomPosition.Positioned || seekingJump || pendingJumpEventId != null
         ) return@LaunchedEffect
         snapshotFlow {
             if (listState.isScrollInProgress) return@snapshotFlow null
