@@ -465,8 +465,13 @@ fun RoomScreen(
     val hasReadMarker = state.lastReadEventId != null || state.lastReadTs != null
     val firstTimestamp = events.firstOrNull()?.timestampMs
     val readTimestamp = state.lastReadTs
-    val needsUnreadSeek = readBoundary < 0 && !state.hitStart &&
-        firstTimestamp != null && readTimestamp != null && firstTimestamp > readTimestamp
+    // The divider cannot be placed while the marker's own event is outside the loaded
+    // window and no timestamp stands in for it, so the boundary has to be paged in.
+    val needsUnreadSeek = readBoundary < 0 && !state.hitStart && when {
+        readTimestamp == null -> state.lastReadEventId != null
+        firstTimestamp == null -> false
+        else -> firstTimestamp > readTimestamp
+    }
 
     LaunchedEffect(
         state.hasTimelineSnapshot, events.size, pendingJumpEventId, state.hasLoadedLastRead,
