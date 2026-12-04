@@ -283,6 +283,7 @@ delegate! { result ForwardResult; forward_event(source_room_id: String, event_id
 delegate! { plain_option Vec<String>; get_pinned_events(room_id: String); }
 delegate! { plain Vec<String>; room_aliases(room_id: String); }
 delegate! { plain i64; get_user_power_level(room_id: String, user_id: String); }
+delegate! { plain Option<String>; fully_read_event_id(room_id: String); }
 delegate! { plain OwnReceipt; own_last_read(room_id: String); }
 delegate! { plain OwnReceipt; own_thread_last_read(room_id: String, thread_id: String); }
 delegate! { plain HashMap<String, Vec<ReactionSummary>>; reactions_batch(room_id: String, event_ids: Vec<String>); }

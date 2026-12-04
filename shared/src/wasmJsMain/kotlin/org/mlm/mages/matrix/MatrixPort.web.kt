@@ -1156,6 +1156,9 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
     override suspend fun roomUnreadStats(roomId: String): UnreadStats? =
         requireClient().roomUnreadStats(roomId).awaitValue("roomUnreadStats")
 
+    override suspend fun fullyReadEventId(roomId: String): String? =
+        requireClient().fullyReadEventId(roomId).awaitAny().toJsonPrimitive()?.contentOrNull
+
     override suspend fun ownLastRead(roomId: String): Pair<String?, Long?> =
         decodeOwnLastRead(requireClient().ownLastRead(roomId).awaitAny())
 

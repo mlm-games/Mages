@@ -1354,6 +1354,9 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
             }.getOrElse { null to null }
         }
 
+    override suspend fun fullyReadEventId(roomId: String): String? =
+        withContext(matrixDispatcher) { runCatching { withClient { it.fullyReadEventId(roomId) } }.getOrNull() }
+
     override suspend fun ownLastRead(roomId: String): Pair<String?, Long?> =
         withContext(matrixDispatcher) {
             runCatching {

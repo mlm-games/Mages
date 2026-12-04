@@ -1383,6 +1383,7 @@ interface MatrixPort {
     suspend fun unregisterUnifiedPush(appId: String, pushKey: String): Boolean
 
     suspend fun roomUnreadStats(roomId: String): UnreadStats?
+    suspend fun fullyReadEventId(roomId: String): String?
     suspend fun ownLastRead(roomId: String): Pair<String?, Long?>
     suspend fun ownThreadLastRead(roomId: String, threadId: String): Pair<String?, Long?>
     suspend fun observeOwnReceipt(roomId: String, observer: ReceiptsObserver): ULong

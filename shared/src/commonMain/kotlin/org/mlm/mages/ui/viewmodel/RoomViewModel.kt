@@ -1908,14 +1908,6 @@ class RoomViewModel(
         )
     }
 
-    fun markVisibleRead(eventId: String) {
-        if (currentState.lastReadEventId == eventId) return
-        val event = currentState.allEvents.lastOrNull { it.eventId == eventId } ?: return
-        if (recordReadMarker(event)) {
-            service.markRoomSeenInBackground(event.roomId, settings.value.readReceiptsForRoom(event.roomId), eventId)
-        }
-    }
-
     private fun recordReadMarker(event: MessageEvent): Boolean {
         updateReadMarker(event.eventId, event.timestampMs)
         if (currentState.lastReadEventId != event.eventId) return false
@@ -3637,6 +3629,12 @@ class RoomViewModel(
         val receipt = runSafe { service.port.ownLastRead(roomId) }
         if (local == null || currentState.allEvents.any { it.eventId == receipt?.first }) {
             updateReadMarker(receipt?.first, receipt?.second)
+        }
+        if (currentState.lastReadEventId == null && currentState.lastReadTs == null) {
+            val fullyRead = runSafe { service.port.fullyReadEventId(roomId) }
+            if (fullyRead != null && currentState.allEvents.any { it.eventId == fullyRead }) {
+                updateReadMarker(fullyRead, null)
+            }
         }
     }
 

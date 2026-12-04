@@ -1776,6 +1776,11 @@ impl CoreClient {
         }
     }
 
+    pub async fn fully_read_event_id(&self, room_id: String) -> Option<String> {
+        let tl = self.timeline(&room_id).await?;
+        tl.fully_read_event_id().map(|event_id| event_id.to_string())
+    }
+
     pub async fn own_last_read(&self, room_id: String) -> OwnReceipt {
         let empty = OwnReceipt {
             event_id: None,

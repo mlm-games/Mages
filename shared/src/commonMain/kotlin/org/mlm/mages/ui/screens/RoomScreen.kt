@@ -139,7 +139,6 @@ import org.mlm.mages.ui.components.message.toBubbleModel
 import org.mlm.mages.ui.components.timeline.TimelineContent
 import org.mlm.mages.ui.components.timeline.TimelineEventItem
 import org.mlm.mages.ui.components.timeline.firstUnreadMessageIndex
-import org.mlm.mages.ui.components.timeline.isIncomingReadEvent
 import org.mlm.mages.ui.components.timeline.toTimelineContent
 import org.mlm.mages.ui.components.viewer.AvatarViewerHost
 import org.mlm.mages.ui.components.viewer.ImageViewerOverlay
@@ -591,7 +590,6 @@ fun RoomScreen(
     val lifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     val canAutoMarkRead = windowFocused && lifecycleState == Lifecycle.State.RESUMED
-    val myUserIdRef = rememberUpdatedState(state.myUserId)
     LaunchedEffect(
         viewModel, listState, initialPosition, canAutoMarkRead, markReadTrigger, pendingJumpEventId, seekingJump,
     ) {
@@ -602,26 +600,15 @@ fun RoomScreen(
             initialPosition != InitialRoomPosition.Positioned || seekingJump || pendingJumpEventId != null
         ) return@LaunchedEffect
         snapshotFlow {
-            if (listState.isScrollInProgress) return@snapshotFlow null
-            val timeline = eventsRef.value
-            val myUserId = myUserIdRef.value ?: return@snapshotFlow null
-            val firstTimelineItem = timelineStartIndexRef.value
-            val visible = listState.layoutInfo.visibleItemsInfo
-            val eventId = visible
-                .asSequence()
-                .sortedBy { it.index }
-                .firstNotNullOfOrNull { item ->
-                    val event = timeline.getOrNull(timeline.lastIndex - (item.index - firstTimelineItem))
-                    event?.takeIf { it.itemId == item.key && it.isIncomingReadEvent(myUserId) }?.eventId
-                }
-            val atBottom = timeline.isNotEmpty() && visible.isNotEmpty() && !listState.canScrollBackward
-            eventId to atBottom
-        }.distinctUntilChanged().collectLatest { target ->
-            if (target == null || (target.first == null && !target.second)) return@collectLatest
+            !listState.isScrollInProgress && !listState.canScrollBackward &&
+                listState.layoutInfo.visibleItemsInfo.isNotEmpty()
+        }.distinctUntilChanged().collectLatest { atBottom ->
+            if (!atBottom) return@collectLatest
             delay(150)
-            val eventId = target.first
-            if (eventId != null) viewModel.markVisibleRead(eventId)
-            else viewModel.markRoomSeen()
+            // A read receipt placed on a visible event moves Mages' divider to the
+            // next event, so marking from anywhere but the bottom erases the unread
+            // boundary the user is looking at.
+            viewModel.markRoomSeen()
         }
     }
 

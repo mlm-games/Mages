@@ -722,6 +722,7 @@ wasm_delegate! { |r| to_json(&r);
 wasm_delegate! { |r| to_json(&r);
     "reactionsBatch"     => reactions_batch(room_id: String, event_ids: Vec<String>) or HashMap::<String, Vec<ReactionSummary>>::new();
     "roomAliases"        => room_aliases(room_id: String) or Vec::<String>::new();
+    "fullyReadEventId"   => fully_read_event_id(room_id: String) or Option::<String>::None;
 }
 
 wasm_unobserve! {
