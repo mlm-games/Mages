@@ -1587,7 +1587,7 @@
     <string-array name="setting_nav_animation_options">
         <item>滑動</item>
         <item>淡入淡出</item>
-        <item>設定卡片</item>
+        <item>Android predictive back</item>
         <item>無</item>
     </string-array>
 </resources>

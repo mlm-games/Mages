@@ -1588,7 +1588,7 @@
     <string-array name="setting_nav_animation_options">
         <item>لغزش</item>
         <item>محو تدریجی</item>
-        <item>کارت تنظیمات</item>
+        <item>Android predictive back</item>
         <item>بدون</item>
     </string-array>
 </resources>

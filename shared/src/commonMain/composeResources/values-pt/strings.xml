@@ -1588,7 +1588,7 @@
     <string-array name="setting_nav_animation_options">
         <item>Deslizar</item>
         <item>Esbatimento</item>
-        <item>Cartão de definições</item>
+        <item>Android predictive back</item>
         <item>Nenhuma</item>
     </string-array>
 </resources>

@@ -1588,7 +1588,7 @@
     <string-array name="setting_nav_animation_options">
         <item>Trượt</item>
         <item>Mờ dần</item>
-        <item>Thẻ cài đặt</item>
+        <item>Android predictive back</item>
         <item>Không</item>
     </string-array>
 </resources>

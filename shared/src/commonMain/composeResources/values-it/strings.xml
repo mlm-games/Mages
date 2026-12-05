@@ -1588,7 +1588,7 @@
     <string-array name="setting_nav_animation_options">
         <item>Scorrimento</item>
         <item>Dissolvenza</item>
-        <item>Scheda impostazioni</item>
+        <item>Android predictive back</item>
         <item>Nessuna</item>
     </string-array>
 </resources>

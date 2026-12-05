@@ -1588,7 +1588,7 @@
     <string-array name="setting_nav_animation_options">
         <item>Ολίσθηση</item>
         <item>Ξεθώριασμα</item>
-        <item>Κάρτα ρυθμίσεων</item>
+        <item>Android predictive back</item>
         <item>Καμία</item>
     </string-array>
 </resources>

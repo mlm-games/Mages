@@ -1588,7 +1588,7 @@
     <string-array name="setting_nav_animation_options">
         <item>Schieben</item>
         <item>Überblenden</item>
-        <item>Einstellungskarte</item>
+        <item>Android predictive back</item>
         <item>Keine</item>
     </string-array>
 </resources>

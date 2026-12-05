@@ -1592,7 +1592,7 @@
     <string-array name="setting_nav_animation_options">
         <item>انزلاق</item>
         <item>تلاشٍ</item>
-        <item>بطاقة الإعدادات</item>
+        <item>Android predictive back</item>
         <item>بدون</item>
     </string-array>
 </resources>

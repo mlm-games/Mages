@@ -1588,7 +1588,7 @@
     <string-array name="setting_nav_animation_options">
         <item>Kaydırma</item>
         <item>Solma</item>
-        <item>Ayarlar kartı</item>
+        <item>Android predictive back</item>
         <item>Yok</item>
     </string-array>
 </resources>

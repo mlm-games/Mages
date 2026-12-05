@@ -1,5 +1,6 @@
 package org.mlm.mages
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -105,14 +106,16 @@ import org.mlm.mages.settings.toSeconds
 import org.mlm.mages.ui.GlobalCallOverlay
 import org.mlm.mages.ui.IncomingCallOverlay
 import org.mlm.mages.ui.OngoingCallBanner
-import org.mlm.mages.ui.animation.aospForwardTransition
-import org.mlm.mages.ui.animation.rememberAospBackTransforms
-import org.mlm.mages.ui.components.nav.rememberPredictiveBackCardDecorator
+import org.mlm.mages.ui.animation.androidForwardTransition
+import org.mlm.mages.ui.animation.androidPopTransition
 import org.mlm.mages.ui.animation.fadeTransition
 import org.mlm.mages.ui.animation.forwardTransition
 import org.mlm.mages.ui.animation.instantTransition
 import org.mlm.mages.ui.animation.popTransition
+import org.mlm.mages.ui.animation.rememberPredictiveBackTransform
 import org.mlm.mages.ui.components.dialogs.SasDialog
+import org.mlm.mages.ui.components.nav.rememberEnteringBackNavEntryDecorator
+import org.mlm.mages.ui.components.nav.rememberPredictiveBackCardDecorator
 import org.mlm.mages.ui.components.sheets.AccountSwitcherSheet
 import org.mlm.mages.ui.components.sheets.CreateRoomSheet
 import org.mlm.mages.ui.components.sheets.StartChatSheet
@@ -632,59 +635,60 @@ private fun AppContent(
                         onBackCompleted = { chatSelection = null },
                     )
 
-                    val aospBackTransforms = rememberAospBackTransforms()
-                    val useSettingsCard = settings.navAnimation == NavAnimation.Aosp && !settings.reduceMotion
-                    val navForward = when {
-                        settings.navAnimation == NavAnimation.Instant -> instantTransition
-                        settings.reduceMotion || settings.navAnimation == NavAnimation.Fade -> fadeTransition
-                        useSettingsCard -> aospForwardTransition
-                        else -> forwardTransition
+                    val useAndroidBackMotion = currentPlatform == SettingPlatform.ANDROID &&
+                        settings.navAnimation == NavAnimation.Aosp && !settings.reduceMotion
+                    val predictiveBackTransform = rememberPredictiveBackTransform()
+                    val topContentKey = topRoute?.toString()
+                    val onNavBack: () -> Unit = navBack@{
+                        if (appLocked) return@navBack
+                        val top = backStack.lastOrNull()
+
+                        when {
+                            callOverlayActive -> callManager.setMinimized(true)
+                            top == Route.Login && backStack.size == 1 -> Unit
+                            top == Route.Rooms -> {
+                                if (!singleScreen && chatSelection != null) chatSelection = null
+                            }
+                            backStack.size > 1 -> backStack.removeAt(backStack.lastIndex)
+                        }
                     }
-                    val navPop = when {
-                        settings.navAnimation == NavAnimation.Instant -> instantTransition
-                        settings.reduceMotion || settings.navAnimation == NavAnimation.Fade -> fadeTransition
-                        useSettingsCard -> aospBackTransforms.pop
-                        else -> popTransition
+
+                    val (navForward, navPop) = when {
+                        settings.navAnimation == NavAnimation.Instant -> instantTransition to instantTransition
+                        settings.reduceMotion || settings.navAnimation == NavAnimation.Fade ->
+                            fadeTransition to fadeTransition
+                        useAndroidBackMotion -> androidForwardTransition to androidPopTransition
+                        else -> forwardTransition to popTransition
                     }
-                    val navPredictivePop = if (useSettingsCard) aospBackTransforms.predictive else navPop
 
                     NavDisplay(
                     backStack = backStack,
+                    modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
                     entryDecorators = buildList {
                         add(rememberSaveableStateHolderNavEntryDecorator())
                         add(rememberViewModelStoreNavEntryDecorator(navEntryViewModelStore))
-                        if (useSettingsCard) {
-                            add(rememberPredictiveBackCardDecorator())
+                        if (useAndroidBackMotion) {
+                            add(
+                                rememberPredictiveBackCardDecorator(
+                                    topContentKey = topContentKey,
+                                    useCardMotion = topRoute != Route.Login,
+                                )
+                            )
+                            add(
+                                rememberEnteringBackNavEntryDecorator(
+                                    canPop = backStack.size > 1,
+                                    topContentKey = topContentKey,
+                                    onBack = onNavBack,
+                                )
+                            )
                         }
                     },
                     transitionSpec = navForward,
                     popTransitionSpec = navPop,
-                    predictivePopTransitionSpec = { _ -> navPredictivePop(this) },
-                    onBack = {
-                        if (appLocked) return@NavDisplay
-                        val top = backStack.lastOrNull()
-                        val isInitialLogin = top == Route.Login && backStack.size == 1
-                        val isRoomsRoot = top == Route.Rooms
-
-                        when {
-                            callOverlayActive -> {
-                                callManager.setMinimized(true)
-                                // Handle via or put it in here to not go back
-                            }
-
-                            isInitialLogin -> {
-                                // block back
-                            }
-
-                            isRoomsRoot -> {
-                                if (!singleScreen && chatSelection != null) chatSelection = null
-                            }
-
-                            backStack.size > 1 -> {
-                                backStack.removeAt(backStack.lastIndex)
-                            }
-                        }
+                    predictivePopTransitionSpec = { swipeEdge ->
+                        if (useAndroidBackMotion) predictiveBackTransform(swipeEdge) else navPop(this)
                     },
+                    onBack = onNavBack,
                     entryProvider = entryProvider {
 
                         entry<Route.Login>(metadata = loginEntryFadeMetadata(settings.reduceMotion)) {
