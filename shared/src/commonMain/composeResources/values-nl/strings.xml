@@ -1588,7 +1588,7 @@
     <string-array name="setting_nav_animation_options">
         <item>Verschuiven</item>
         <item>Vervagen</item>
-        <item>Android predictive back</item>
+        <item>AOSP</item>
         <item>Geen</item>
     </string-array>
 </resources>

@@ -1588,7 +1588,7 @@
     <string-array name="setting_nav_animation_options">
         <item>Glid</item>
         <item>Tonande</item>
-        <item>Android predictive back</item>
+        <item>AOSP</item>
         <item>Ingen</item>
     </string-array>
 </resources>

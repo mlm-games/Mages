@@ -665,7 +665,7 @@
     <string-array name="setting_nav_animation_options">
         <item>Slide</item>
         <item>Fade</item>
-        <item>Android predictive back</item>
+        <item>AOSP</item>
         <item>None</item>
     </string-array>
     <string name="setting_oled_black_description">Use a true black background in dark mode for OLED displays</string>

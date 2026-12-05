@@ -1590,7 +1590,7 @@
     <string-array name="setting_nav_animation_options">
         <item>Сдвиг</item>
         <item>Затухание</item>
-        <item>Android predictive back</item>
+        <item>AOSP</item>
         <item>Нет</item>
     </string-array>
 </resources>

@@ -1587,7 +1587,7 @@
     <string-array name="setting_nav_animation_options">
         <item>スライド</item>
         <item>フェード</item>
-        <item>Android predictive back</item>
+        <item>AOSP</item>
         <item>なし</item>
     </string-array>
 </resources>

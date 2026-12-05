@@ -1588,7 +1588,7 @@
     <string-array name="setting_nav_animation_options">
         <item>Geser</item>
         <item>Pudar</item>
-        <item>Android predictive back</item>
+        <item>AOSP</item>
         <item>Tidak ada</item>
     </string-array>
 </resources>

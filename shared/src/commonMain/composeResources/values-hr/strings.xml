@@ -1589,7 +1589,7 @@
     <string-array name="setting_nav_animation_options">
         <item>Klizanje</item>
         <item>Izbljedjelost</item>
-        <item>Android predictive back</item>
+        <item>AOSP</item>
         <item>Bez</item>
     </string-array>
 </resources>
