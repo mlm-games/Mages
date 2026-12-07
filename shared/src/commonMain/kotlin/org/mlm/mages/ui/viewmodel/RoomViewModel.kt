@@ -3123,11 +3123,22 @@ class RoomViewModel(
                 val profileAvatars = coroutineScope {
                     missingUserIds.map { userId ->
                         async {
-                            val profile = withTimeoutOrNull(8_000) {
-                                runCatching { service.port.getUserProfile(userId) }.getOrNull()
-                            } ?: return@async null
-                            val avatarUrl = profile.avatarUrl ?: return@async null
-                            val path = service.avatars.resolve(avatarUrl, px = 64, crop = true)
+                            var path: String? = null
+                            var attempt = 0
+                            while (path == null && attempt < 3) {
+                                if (attempt == 1) delay(2_000)
+                                if (attempt == 2) delay(6_000)
+                                attempt++
+                                val profile = try {
+                                    service.port.getUserProfile(userId)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    null
+                                }
+                                val avatarUrl = profile?.avatarUrl ?: continue
+                                path = service.avatars.resolve(avatarUrl, px = 64, crop = true)
+                            }
                             if (path != null) userId to path else null
                         }
                     }

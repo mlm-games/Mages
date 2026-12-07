@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,6 +13,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.mlm.mages.MatrixService
 import org.mlm.mages.matrix.SpaceChildInfo
 import org.mlm.mages.matrix.isUserLimitExceeded
@@ -85,6 +89,9 @@ abstract class BaseViewModel<S>(initialState: S) : ViewModel(), KoinComponent {
         return null
     }
 
+    private val avatarJobsMu = Mutex()
+    private val avatarJobs = mutableSetOf<String>()
+
     protected fun resolveAvatar(
         service: MatrixService,
         avatarUrl: String?,
@@ -93,19 +100,28 @@ abstract class BaseViewModel<S>(initialState: S) : ViewModel(), KoinComponent {
     ) {
         val avatar = avatarUrl ?: return
         launch {
-            while (isActive) {
-                val path = try {
-                    service.avatars.resolve(avatar, px = px, crop = true)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    null
+            val key = "$avatar|$px"
+            val added = avatarJobsMu.withLock { avatarJobs.add(key) }
+            if (!added) return@launch
+            try {
+                while (isActive) {
+                    val path = try {
+                        service.avatars.resolve(avatar, px = px, crop = true)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        null
+                    }
+                    if (path != null) {
+                        updateState { update(path) }
+                        break
+                    }
+                    delay(AVATAR_RETRY_MS)
                 }
-                if (path != null) {
-                    updateState { update(path) }
-                    break
+            } finally {
+                withContext(NonCancellable) {
+                    avatarJobsMu.withLock { avatarJobs.remove(key) }
                 }
-                delay(AVATAR_RETRY_MS)
             }
         }
     }

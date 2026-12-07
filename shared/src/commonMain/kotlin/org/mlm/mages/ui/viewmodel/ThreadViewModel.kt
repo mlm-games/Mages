@@ -1515,12 +1515,26 @@ class ThreadViewModel(
             }
             .distinctBy { it.first }
 
-        if (byUser.isEmpty()) return
+        val covered = byUser.map { it.first }.toSet()
+        val missingSenders = events
+            .map { it.sender }
+            .distinct()
+            .filter { it !in covered && it !in currentState.avatarByUserId }
+
+        if (byUser.isEmpty() && missingSenders.isEmpty()) return
 
         launch {
             val resolved = byUser.associate { (userId, avatarUrl) ->
                 userId to service.avatars.resolve(avatarUrl, px = 64, crop = true)
-            }.filterValues { it != null }.mapValues { it.value!! }
+            }.filterValues { it != null }.mapValues { it.value!! }.toMutableMap()
+
+            missingSenders.forEach { userId ->
+                if (userId in resolved) return@forEach
+                val profile = runSafe { service.port.getUserProfile(userId) }
+                val avatarUrl = profile?.avatarUrl ?: return@forEach
+                val path = service.avatars.resolve(avatarUrl, px = 64, crop = true)
+                if (path != null) resolved[userId] = path
+            }
 
             if (resolved.isNotEmpty()) {
                 updateState { copy(avatarByUserId = avatarByUserId + resolved) }

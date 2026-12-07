@@ -52,6 +52,8 @@ import org.mlm.mages.ui.theme.avatarColorsFor
 
 private const val AVATAR_RETRY_MS = 5_000L
 
+private const val FAILED_PATH_RETRY_MS = 15_000L
+
 private const val InitialsFontSizeRatio = 0.45f
 private const val InitialsLineHeightRatio = 0.55f
 
@@ -87,6 +89,13 @@ fun Avatar(
     val ctx = LocalPlatformContext.current
     var failedPath by remember(avatarPath) { mutableStateOf<String?>(null) }
     val path = avatarPath?.takeUnless { it.startsWith("mxc://") }
+
+    LaunchedEffect(failedPath) {
+        if (failedPath != null) {
+            delay(FAILED_PATH_RETRY_MS)
+            failedPath = null
+        }
+    }
 
     Surface(
         color = resolvedContainerColor,
