@@ -46,6 +46,13 @@
     <content_attribute id="social-audio">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="5.5.5" date="2026-12-07" type="stable">
+      <description>
+        <ul>
+          <li>Fix setting card anim to properly use the aosp predictive back anim</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.5.4" date="2026-12-04" type="stable">
       <description>
         <ul>

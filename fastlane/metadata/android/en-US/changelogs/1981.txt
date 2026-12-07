@@ -1,0 +1,1 @@
+- Fix setting card anim to properly use the aosp predictive back anim

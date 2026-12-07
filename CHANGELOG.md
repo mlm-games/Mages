@@ -1,3 +1,8 @@
+## v5.5.5
+
+- Fix setting card anim to properly use the aosp predictive back anim
+
+
 ## v5.5.4
 
 - Update Matrix SDK revision
