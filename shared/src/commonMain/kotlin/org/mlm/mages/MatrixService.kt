@@ -51,37 +51,39 @@ class MatrixService(
     private val _syncStatus = MutableStateFlow<MatrixPort.SyncStatus?>(null)
     val syncStatus: StateFlow<MatrixPort.SyncStatus?> = _syncStatus.asStateFlow()
 
+    private val clientCachesLock = Any()
+
     @Volatile
     private var _avatars: AvatarLoader? = null
     val avatars: AvatarLoader
-        get() {
+        get() = synchronized(clientCachesLock) {
             val currentPort = clients.port
             val loader = _avatars
-            if (loader != null && loader.port === currentPort) return loader
+            if (loader != null && loader.port === currentPort) return@synchronized loader
             loader?.shutdown()
-            return AvatarLoader(currentPort).also { _avatars = it }
+            AvatarLoader(currentPort).also { _avatars = it }
         }
 
     @Volatile
     private var _linkPreviews: LinkPreviewLoader? = null
     val linkPreviews: LinkPreviewLoader
-        get() {
+        get() = synchronized(clientCachesLock) {
             val currentPort = clients.port
             val loader = _linkPreviews
-            if (loader != null && loader.port === currentPort) return loader
+            if (loader != null && loader.port === currentPort) return@synchronized loader
             loader?.shutdown()
-            return LinkPreviewLoader(currentPort).also { _linkPreviews = it }
+            LinkPreviewLoader(currentPort).also { _linkPreviews = it }
         }
 
     @Volatile
     private var _profiles: ProfileCache? = null
     val profiles: ProfileCache
-        get() {
+        get() = synchronized(clientCachesLock) {
             val currentPort = clients.port
             val cache = _profiles
-            if (cache != null && cache.port === currentPort) return cache
+            if (cache != null && cache.port === currentPort) return@synchronized cache
             cache?.shutdown()
-            return ProfileCache(currentPort).also { _profiles = it }
+            ProfileCache(currentPort).also { _profiles = it }
         }
 
     suspend fun initFromDisk(proxyUrl: String? = null): Boolean {
@@ -148,7 +150,7 @@ class MatrixService(
         _syncStatus.value = null
     }
 
-    private fun resetClientCaches() {
+    private fun resetClientCaches() = synchronized(clientCachesLock) {
         resetSyncState()
         locallyReadEvents.clear()
         ThreadReplyIndex.clear()

@@ -1259,9 +1259,7 @@ class ThreadViewModel(
                 val name = profile?.displayName?.takeIf { it.isNotBlank() } ?: userId
                 val avatarUrl = profile?.avatarUrl
                 val avatarPath = if (avatarUrl != null && mediaPreviewsAllowed()) {
-                    withTimeoutOrNull(8_000) {
-                        runCatching { service.avatars.resolve(avatarUrl, px = 64, crop = true) }.getOrNull()
-                    }
+                    runCatching { service.avatars.resolve(avatarUrl, px = 64, crop = true) }.getOrNull()
                 } else {
                     null
                 }

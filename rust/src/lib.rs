@@ -3582,7 +3582,11 @@ impl Client {
                     source: MediaSource::Plain(mxc_uri.clone().into()),
                     format: MediaFormat::Thumbnail(settings),
                 };
-                let bytes = match self.core.sdk.media().get_media_content(&req, true).await {
+                // use_cache=false: the files written below are this path's cache.
+                // The SDK media store must not gate avatars on its own health —
+                // a store error while reading or recording a successful fetch
+                // would otherwise fail every avatar until the store recovers.
+                let bytes = match self.core.sdk.media().get_media_content(&req, false).await {
                     Ok(b) => b,
                     Err(thumb_err) => {
                         // Federated or thumbnail-hostile media frequently has no
@@ -3592,7 +3596,7 @@ impl Client {
                             source: MediaSource::Plain(mxc_uri.clone().into()),
                             format: MediaFormat::File,
                         };
-                        match self.core.sdk.media().get_media_content(&full, true).await {
+                        match self.core.sdk.media().get_media_content(&full, false).await {
                             Ok(b) => b,
                             Err(_) => return Err(FfiError::Msg(thumb_err.to_string())),
                         }

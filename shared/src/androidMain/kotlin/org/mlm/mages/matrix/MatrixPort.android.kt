@@ -60,14 +60,16 @@ private val closeExecutor = Executors.newCachedThreadPool { r ->
 
 private const val PROBE_ACCOUNT_PREFIX = "probe_"
 
-private val mediaDispatcher = Dispatchers.IO.limitedParallelism(2)
-
 /** Structured payloads cross the uniffi boundary as JSON, snake_cased to match Rust. */
 private val packJson = Json { ignoreUnknownKeys = true; namingStrategy = JsonNamingStrategy.SnakeCase }
 
 class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, VerificationService {
     /** A probe blocks for as long as discovery takes, so it never shares the app's pool. */
     private val callDispatcher = if (isProbe) probeDispatcher else matrixDispatcher
+
+    // Per-port media lanes: a fetch still blocking in the FFI after this port
+    // is released only occupies this port's own lane, never the next account's.
+    private val mediaDispatcher = Dispatchers.IO.limitedParallelism(2)
 
     @Volatile
     private var client: FfiClient? = null
@@ -2687,9 +2689,14 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         width: Int,
         height: Int,
         crop: Boolean
-    ): String = withContext(mediaDispatcher) {
-        withClient {
-            it.mxcThumbnailToCache(mxcUri, width.toUInt(), height.toUInt(), crop)
+    ): String {
+        // Capture the client now, not when the queued media lane reaches
+        // this call: after an account switch the field points at the next
+        // account (or nothing), which would fetch against the wrong server.
+        val c = synchronized(clientLock) { client }
+            ?: error("Matrix client not initialized. Wait for init call.")
+        return withContext(mediaDispatcher) {
+            c.mxcThumbnailToCache(mxcUri, width.toUInt(), height.toUInt(), crop)
         }
     }
 

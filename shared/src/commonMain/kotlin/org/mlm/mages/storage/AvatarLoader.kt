@@ -1,13 +1,19 @@
 package org.mlm.mages.storage
 
 import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.mlm.mages.matrix.MatrixPort
@@ -20,12 +26,54 @@ internal const val AVATAR_FAILURE_TTL_MS = 30_000L
 /** Upper bound on remembered failures, so broken avatars cannot grow the map forever. */
 internal const val AVATAR_MAX_FAILURES = 256
 
-class AvatarLoader(
-    val port: MatrixPort,
-    parallelism: Int = 4,
-    dispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(parallelism),
-    private val maxCacheEntries: Int = 1024
+/** Delays between fetch attempts; the number of attempts is this size plus one. */
+internal val AVATAR_RETRY_BACKOFF_MS = listOf(500L, 1_500L, 4_000L)
+
+class AvatarLoader internal constructor(
+    val port: MatrixPort?,
+    dispatcher: CoroutineDispatcher,
+    private val maxCacheEntries: Int,
+    private val retryBackoffMs: List<Long>,
+    private val failureTtlMs: Long,
+    private val nowMs: () -> Long,
+    private val fetch: suspend (url: String, px: Int, crop: Boolean) -> String?,
 ) {
+    @OptIn(ExperimentalTime::class)
+    constructor(
+        port: MatrixPort,
+        parallelism: Int = 4,
+        dispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(parallelism),
+        maxCacheEntries: Int = 1024,
+        retryBackoffMs: List<Long> = AVATAR_RETRY_BACKOFF_MS,
+        failureTtlMs: Long = AVATAR_FAILURE_TTL_MS,
+        nowMs: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    ) : this(
+        port = port,
+        dispatcher = dispatcher,
+        maxCacheEntries = maxCacheEntries,
+        retryBackoffMs = retryBackoffMs,
+        failureTtlMs = failureTtlMs,
+        nowMs = nowMs,
+        fetch = { url, px, crop -> port.mxcThumbnailToCache(url, px, px, crop) },
+    )
+
+    internal constructor(
+        fetch: suspend (url: String, px: Int, crop: Boolean) -> String?,
+        dispatcher: CoroutineDispatcher,
+        maxCacheEntries: Int = 1024,
+        retryBackoffMs: List<Long> = AVATAR_RETRY_BACKOFF_MS,
+        failureTtlMs: Long = AVATAR_FAILURE_TTL_MS,
+        nowMs: () -> Long = { 0L },
+    ) : this(
+        port = null,
+        dispatcher = dispatcher,
+        maxCacheEntries = maxCacheEntries,
+        retryBackoffMs = retryBackoffMs,
+        failureTtlMs = failureTtlMs,
+        nowMs = nowMs,
+        fetch = fetch,
+    )
+
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 
     private val mu = Mutex()
@@ -46,16 +94,24 @@ class AvatarLoader(
      * - not mxc://  -> returned as-is
      * - mxc://      -> returns local cached file path
      *
-     * A failed fetch is not retried for [AVATAR_FAILURE_TTL_MS], so a broken
-     * avatar cannot be re-requested on every render pass.
+     * A failed fetch is retried a few times with backoff inside this call, so a
+     * momentary failure (for example while an account switch tears the old
+     * client down) heals without the caller having to ask again. Only once
+     * every attempt has failed is the key remembered for [failureTtlMs], so a
+     * broken avatar cannot be re-requested on every render pass.
+     * Cancellation is never recorded as a failure.
      */
     suspend fun resolve(avatarUrl: String?, px: Int, crop: Boolean = true): String? {
         val url = avatarUrl?.trim().takeIf { !it.isNullOrBlank() } ?: return null
         if (!url.startsWith("mxc://")) return url
+        if (!scope.isActive) return null
 
         val key = "$url|${px}x$px|crop=$crop"
 
-        mu.withLock {
+        // One shared download per key, created and registered atomically with
+        // the cache checks, and owned by AvatarLoader's own scope so a
+        // cancelled caller neither kills the fetch nor loses its result.
+        val deferred = mu.withLock {
             val cached = cache[key]
             if (cached != null) {
                 cache.remove(key)
@@ -67,40 +123,58 @@ class AvatarLoader(
                 if (retryAt > nowMs()) return null
                 failures.remove(key)
             }
-        }
-
-        val existing = mu.withLock { inFlight[key] }
-        if (existing != null) return existing.await()
-
-        // One shared download per key, owned by AvatarLoader's own scope, so a
-        // cancelled caller neither kills the fetch nor loses its result.
-        val deferred = scope.async {
-            val fetched = runCatching { port.mxcThumbnailToCache(url, px, px, crop) }
-                .onFailure { Logger.w(it) { "AvatarLoader: failed to fetch $url" } }
-                .getOrNull()
-            mu.withLock {
-                if (!fetched.isNullOrBlank()) {
-                    cache[key] = fetched
-                    trimOldest(cache, maxCacheEntries)
-                } else {
-                    failures[key] = nowMs() + AVATAR_FAILURE_TTL_MS
-                    trimOldest(failures, AVATAR_MAX_FAILURES)
+            inFlight[key]?.let { return@withLock it }
+            scope.async { fetchWithRetries(url, px, crop) }.also { started ->
+                inFlight[key] = started
+                started.invokeOnCompletion {
+                    // Best effort: a cancelled scope drops the map with this loader.
+                    scope.launch(NonCancellable) {
+                        mu.withLock {
+                            if (inFlight[key] === started) inFlight.remove(key)
+                        }
+                    }
                 }
             }
-            fetched
         }
-
-        mu.withLock { inFlight[key] = deferred }
 
         return try {
             deferred.await()
-        } finally {
-            mu.withLock { inFlight.remove(key) }
+        } catch (e: CancellationException) {
+            // The loader was shut down under a live caller (account switch):
+            // report a miss so the caller retries against the next loader.
+            if (currentCoroutineContext().isActive) null else throw e
         }
     }
 
-    suspend fun resolveAll(avatarUrls: List<String?>, px: Int, crop: Boolean = true): List<String?> {
-        return avatarUrls.map { resolve(it, px, crop) }
+    private suspend fun fetchWithRetries(url: String, px: Int, crop: Boolean): String? {
+        var fetched: String? = null
+        var attempt = 0
+        while (true) {
+            fetched = try {
+                fetch(url, px, crop)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Logger.w(e) { "AvatarLoader: failed to fetch $url" }
+                null
+            }
+            if (!fetched.isNullOrBlank()) break
+            val backoff = retryBackoffMs.getOrNull(attempt++) ?: break
+            delay(backoff)
+        }
+        val result = fetched?.takeIf { it.isNotBlank() }
+        val key = "$url|${px}x$px|crop=$crop"
+        mu.withLock {
+            if (result != null) {
+                cache[key] = result
+                failures.remove(key)
+                trimOldest(cache, maxCacheEntries)
+            } else {
+                failures[key] = nowMs() + failureTtlMs
+                trimOldest(failures, AVATAR_MAX_FAILURES)
+            }
+        }
+        return result
     }
 
     fun shutdown() {
@@ -115,7 +189,4 @@ class AvatarLoader(
             it.remove()
         }
     }
-
-    @OptIn(ExperimentalTime::class)
-    private fun nowMs(): Long = Clock.System.now().toEpochMilliseconds()
 }

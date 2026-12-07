@@ -3027,9 +3027,7 @@ class RoomViewModel(
             val resolved = coroutineScope {
                 byUser.map { (userId, avatarUrl) ->
                     async {
-                        val path = withTimeoutOrNull(8_000) {
-                            service.avatars.resolve(avatarUrl, px = 64, crop = true)
-                        }
+                        val path = service.avatars.resolve(avatarUrl, px = 64, crop = true)
                         if (path != null) userId to path else null
                     }
                 }
@@ -3076,9 +3074,7 @@ class RoomViewModel(
                     .map { member ->
                         async {
                             val avatarUrl = member.avatarUrl ?: return@async null
-                            val path = withTimeoutOrNull(8_000) {
-                                service.avatars.resolve(avatarUrl, px = 64, crop = true)
-                            }
+                            val path = service.avatars.resolve(avatarUrl, px = 64, crop = true)
                             if (path != null) member.userId to path else null
                         }
                     }
@@ -3093,9 +3089,7 @@ class RoomViewModel(
                                 runCatching { service.port.getUserProfile(userId) }.getOrNull()
                             } ?: return@async null
                             val avatarUrl = profile.avatarUrl ?: return@async null
-                            val path = withTimeoutOrNull(8_000) {
-                                service.avatars.resolve(avatarUrl, px = 64, crop = true)
-                            }
+                            val path = service.avatars.resolve(avatarUrl, px = 64, crop = true)
                             if (path != null) userId to path else null
                         }
                     }
@@ -3905,9 +3899,7 @@ class RoomViewModel(
                 val name = profile?.displayName?.takeIf { it.isNotBlank() } ?: userId
                 val avatarUrl = profile?.avatarUrl
                 val avatarPath = if (avatarUrl != null && mediaPreviewsAllowed()) {
-                    withTimeoutOrNull(8_000) {
-                        runCatching { service.avatars.resolve(avatarUrl, px = 64, crop = true) }.getOrNull()
-                    }
+                    runCatching { service.avatars.resolve(avatarUrl, px = 64, crop = true) }.getOrNull()
                 } else {
                     null
                 }

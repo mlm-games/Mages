@@ -16,6 +16,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -45,6 +49,8 @@ import org.koin.compose.koinInject
 import org.mlm.mages.MatrixService
 import org.mlm.mages.ui.theme.Sizes
 import org.mlm.mages.ui.theme.avatarColorsFor
+
+private const val AVATAR_RETRY_MS = 5_000L
 
 private const val InitialsFontSizeRatio = 0.45f
 private const val InitialsLineHeightRatio = 0.55f
@@ -231,13 +237,27 @@ fun rememberResolvedAvatar(
     crop: Boolean = true,
 ): String? {
     val service: MatrixService = koinInject()
-    var path by remember(avatarUrl, px, crop) {
+    val accountId by service.activeAccount.collectAsState()
+    var path by remember(accountId, avatarUrl, px, crop) {
         mutableStateOf(avatarUrl?.takeIf { !it.startsWith("mxc://") })
     }
 
-    LaunchedEffect(avatarUrl, px, crop) {
+    LaunchedEffect(accountId, avatarUrl, px, crop) {
         val source = avatarUrl?.takeIf { it.startsWith("mxc://") } ?: return@LaunchedEffect
-        path = runCatching { service.avatars.resolve(source, px = px, crop = crop) }.getOrNull()
+        while (isActive) {
+            val resolved = try {
+                service.avatars.resolve(source, px = px, crop = crop)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (resolved != null) {
+                path = resolved
+                break
+            }
+            delay(AVATAR_RETRY_MS)
+        }
     }
 
     return path
