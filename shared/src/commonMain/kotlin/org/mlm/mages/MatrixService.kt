@@ -24,9 +24,12 @@ import org.mlm.mages.storage.AvatarLoader
 import org.mlm.mages.storage.LinkPreviewLoader
 import org.mlm.mages.storage.ProfileCache
 import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import org.jetbrains.compose.resources.getString
 import mages.shared.generated.resources.Res
 
+@OptIn(ExperimentalAtomicApi::class)
 class MatrixService(
     val accountStore: AccountStore,
     private val clients: MatrixClients
@@ -51,39 +54,52 @@ class MatrixService(
     private val _syncStatus = MutableStateFlow<MatrixPort.SyncStatus?>(null)
     val syncStatus: StateFlow<MatrixPort.SyncStatus?> = _syncStatus.asStateFlow()
 
-    private val clientCachesLock = Any()
-
-    @Volatile
-    private var _avatars: AvatarLoader? = null
+    private val avatarsRef = AtomicReference<AvatarLoader?>(null)
     val avatars: AvatarLoader
-        get() = synchronized(clientCachesLock) {
+        get() {
             val currentPort = clients.port
-            val loader = _avatars
-            if (loader != null && loader.port === currentPort) return@synchronized loader
-            loader?.shutdown()
-            AvatarLoader(currentPort).also { _avatars = it }
+            while (true) {
+                val loader = avatarsRef.load()
+                if (loader != null && loader.port === currentPort) return loader
+                val created = AvatarLoader(currentPort)
+                if (avatarsRef.compareAndSet(loader, created)) {
+                    loader?.shutdown()
+                    return created
+                }
+                created.shutdown()
+            }
         }
 
-    @Volatile
-    private var _linkPreviews: LinkPreviewLoader? = null
+    private val linkPreviewsRef = AtomicReference<LinkPreviewLoader?>(null)
     val linkPreviews: LinkPreviewLoader
-        get() = synchronized(clientCachesLock) {
+        get() {
             val currentPort = clients.port
-            val loader = _linkPreviews
-            if (loader != null && loader.port === currentPort) return@synchronized loader
-            loader?.shutdown()
-            LinkPreviewLoader(currentPort).also { _linkPreviews = it }
+            while (true) {
+                val loader = linkPreviewsRef.load()
+                if (loader != null && loader.port === currentPort) return loader
+                val created = LinkPreviewLoader(currentPort)
+                if (linkPreviewsRef.compareAndSet(loader, created)) {
+                    loader?.shutdown()
+                    return created
+                }
+                created.shutdown()
+            }
         }
 
-    @Volatile
-    private var _profiles: ProfileCache? = null
+    private val profilesRef = AtomicReference<ProfileCache?>(null)
     val profiles: ProfileCache
-        get() = synchronized(clientCachesLock) {
+        get() {
             val currentPort = clients.port
-            val cache = _profiles
-            if (cache != null && cache.port === currentPort) return@synchronized cache
-            cache?.shutdown()
-            ProfileCache(currentPort).also { _profiles = it }
+            while (true) {
+                val cache = profilesRef.load()
+                if (cache != null && cache.port === currentPort) return cache
+                val created = ProfileCache(currentPort)
+                if (profilesRef.compareAndSet(cache, created)) {
+                    cache?.shutdown()
+                    return created
+                }
+                created.shutdown()
+            }
         }
 
     suspend fun initFromDisk(proxyUrl: String? = null): Boolean {
@@ -150,16 +166,13 @@ class MatrixService(
         _syncStatus.value = null
     }
 
-    private fun resetClientCaches() = synchronized(clientCachesLock) {
+    private fun resetClientCaches() {
         resetSyncState()
         locallyReadEvents.clear()
         ThreadReplyIndex.clear()
-        _avatars?.shutdown()
-        _avatars = null
-        _linkPreviews?.shutdown()
-        _linkPreviews = null
-        _profiles?.shutdown()
-        _profiles = null
+        avatarsRef.exchange(null)?.shutdown()
+        linkPreviewsRef.exchange(null)?.shutdown()
+        profilesRef.exchange(null)?.shutdown()
     }
 
     suspend fun switchAccount(account: MatrixAccount): Result<Unit> {
