@@ -486,12 +486,17 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
 
     override suspend fun thumbnailToCache(
         info: AttachmentInfo, width: Int, height: Int, crop: Boolean, animated: Boolean, maxBytes: Long
-    ): Result<String> =
-        withContext(mediaDispatcher) {
+    ): Result<String> {
+        val c = synchronized(clientLock) { client }
+            ?: return Result.failure(
+                IllegalStateException("Matrix client not initialized. Wait for init call.")
+            )
+        return withContext(mediaDispatcher) {
             runWithFfiResult {
-                withClient { it.thumbnailToCache(info.toFfi(), width.toUInt(), height.toUInt(), crop, animated, maxBytes.toULong()) }
+                c.thumbnailToCache(info.toFfi(), width.toUInt(), height.toUInt(), crop, animated, maxBytes.toULong())
             }
         }
+    }
 
     override suspend fun setTyping(roomId: String, typing: Boolean): Result<Unit> =
         withContext(matrixDispatcher) {
@@ -2700,22 +2705,25 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         }
     }
 
-    override suspend fun getLinkPreview(url: String): LinkPreview? = withContext(mediaDispatcher) {
-        val preview = runWithFfiResult { withClient { client -> client.getLinkPreview(url) } }
-            .getOrNull()
-            ?: return@withContext null
-        LinkPreview(
-            url = preview.url,
-            title = preview.title,
-            description = preview.description,
-            siteName = preview.siteName,
-            imageMxcUri = preview.imageMxcUri,
-            imageMimeType = preview.imageMimeType,
-            imageAlt = preview.imageAlt,
-            imageWidth = preview.imageWidth?.toInt(),
-            imageHeight = preview.imageHeight?.toInt(),
-            imageSizeBytes = preview.imageSizeBytes?.toLong(),
-        )
+    override suspend fun getLinkPreview(url: String): LinkPreview? {
+        val c = synchronized(clientLock) { client } ?: return null
+        return withContext(mediaDispatcher) {
+            val preview = runWithFfiResult { c.getLinkPreview(url) }
+                .getOrNull()
+                ?: return@withContext null
+            LinkPreview(
+                url = preview.url,
+                title = preview.title,
+                description = preview.description,
+                siteName = preview.siteName,
+                imageMxcUri = preview.imageMxcUri,
+                imageMimeType = preview.imageMimeType,
+                imageAlt = preview.imageAlt,
+                imageWidth = preview.imageWidth?.toInt(),
+                imageHeight = preview.imageHeight?.toInt(),
+                imageSizeBytes = preview.imageSizeBytes?.toLong(),
+            )
+        }
     }
 
     override suspend fun loadRoomListCache(): List<RoomListEntry> =

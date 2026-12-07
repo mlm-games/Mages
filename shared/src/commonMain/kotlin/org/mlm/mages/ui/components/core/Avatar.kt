@@ -85,7 +85,7 @@ fun Avatar(
         ?: palette?.content
         ?: MaterialTheme.colorScheme.onPrimaryContainer
     val ctx = LocalPlatformContext.current
-    var failedPath by remember { mutableStateOf<String?>(null) }
+    var failedPath by remember(avatarPath) { mutableStateOf<String?>(null) }
     val path = avatarPath?.takeUnless { it.startsWith("mxc://") }
 
     Surface(

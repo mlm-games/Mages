@@ -149,6 +149,17 @@ class ThreadViewModel(
         Notifier.clearThreadNotification(roomId, rootEventId)
         preloadRoomMembers()
         launch {
+            var firstAccount = true
+            service.activeAccount.collect {
+                if (firstAccount) {
+                    firstAccount = false
+                    return@collect
+                }
+                updateState { copy(avatarByUserId = emptyMap()) }
+                preloadRoomMembers()
+            }
+        }
+        launch {
             val saved = ComposerDrafts.text(settingsRepo.flow.first().roomDraftsJson, draftKey)
             if (!saved.isNullOrBlank()) {
                 updateState {
@@ -196,26 +207,34 @@ class ThreadViewModel(
         }
     }
 
+    private var roomMembersLoadInFlight = false
+
     private fun preloadRoomMembers() {
+        if (roomMembersLoadInFlight) return
+        roomMembersLoadInFlight = true
         launch {
-            val members = runSafe { service.port.listMembers(roomId) }.orEmpty()
-            if (members.isNotEmpty()) {
-                updateState { copy(roomMembers = members) }
+            try {
+                val members = runSafe { service.port.listMembers(roomId) }.orEmpty()
+                if (members.isNotEmpty()) {
+                    updateState { copy(roomMembers = members) }
 
-                val resolved = members
-                    .mapNotNull { member ->
-                        val avatarUrl = member.avatarUrl ?: return@mapNotNull null
-                        member.userId to avatarUrl
-                    }
-                    .associate { (userId, avatarUrl) ->
-                        userId to service.avatars.resolve(avatarUrl, px = 64, crop = true)
-                    }
-                    .filterValues { it != null }
-                    .mapValues { it.value!! }
+                    val resolved = members
+                        .mapNotNull { member ->
+                            val avatarUrl = member.avatarUrl ?: return@mapNotNull null
+                            member.userId to avatarUrl
+                        }
+                        .associate { (userId, avatarUrl) ->
+                            userId to service.avatars.resolve(avatarUrl, px = 64, crop = true)
+                        }
+                        .filterValues { it != null }
+                        .mapValues { it.value!! }
 
-                if (resolved.isNotEmpty()) {
-                    updateState { copy(avatarByUserId = avatarByUserId + resolved) }
+                    if (resolved.isNotEmpty()) {
+                        updateState { copy(avatarByUserId = avatarByUserId + resolved) }
+                    }
                 }
+            } finally {
+                roomMembersLoadInFlight = false
             }
         }
     }
@@ -266,7 +285,7 @@ class ThreadViewModel(
                 service.downloadStickerToCache(StickerInfo(mxcUri = source, mime = mime)).getOrNull()
             }
         } else {
-            runSafe { service.port.mxcThumbnailToCache(key, 128, 128, false) }
+            runSafe { service.avatars.resolve(source, px = 128, crop = false) }
         } ?: return null
         updateState { copy(emotePathByMxc = emotePathByMxc + (key to path)) }
         return path
@@ -605,15 +624,19 @@ class ThreadViewModel(
         if (missing.isEmpty()) return
 
         launch {
-            val resolved = missing
-                .mapNotNull { mxc ->
-                    runSafe { service.port.mxcThumbnailToCache(mxc, 64, 64, false) }
-                        ?.let { mxc to it }
+            try {
+                val resolved = missing
+                    .mapNotNull { mxc ->
+                        runSafe { service.avatars.resolve(mxc, px = 64, crop = false) }
+                            ?.let { mxc to it }
+                    }
+                    .toMap()
+                if (resolved.isNotEmpty()) {
+                    updateState { copy(reactionImagePathByMxc = reactionImagePathByMxc + resolved) }
                 }
-                .toMap()
-            missing.forEach { reactionImageFetchInFlight.remove(it) }
-            if (resolved.isEmpty()) return@launch
-            updateState { copy(reactionImagePathByMxc = reactionImagePathByMxc + resolved) }
+            } finally {
+                missing.forEach { reactionImageFetchInFlight.remove(it) }
+            }
         }
     }
 
@@ -1410,11 +1433,10 @@ class ThreadViewModel(
     private companion object {
         /** Custom emotes render at 32dp, so this covers high-density screens. */
         const val EMOTE_PX = 128
-        const val EMOTE_FETCH_ATTEMPTS = 2
         const val THUMBNAIL_FETCH_ATTEMPTS = 3
     }
 
-    private fun prefetchEmotes(event: MessageEvent, attempt: Int = 0) {
+    private fun prefetchEmotes(event: MessageEvent) {
         if (!mediaPreviewsAllowed()) return
         val missing = emoteMxcUrisFrom(event.formattedBody)
             .filterNot { currentState.emotePathByMxc.containsKey(it) }
@@ -1422,28 +1444,17 @@ class ThreadViewModel(
         if (missing.isEmpty()) return
 
         launch {
-            var retryPending = false
             try {
                 val resolved = missing.mapNotNull { mxc ->
-                    runSafe { service.port.mxcThumbnailToCache(mxc, EMOTE_PX, EMOTE_PX, false) }
+                    runSafe { service.avatars.resolve(mxc, px = EMOTE_PX, crop = false) }
                         ?.takeIf { it.isNotBlank() }
                         ?.let { mxc to it }
                 }.toMap()
                 if (resolved.isNotEmpty()) {
                     updateState { copy(emotePathByMxc = emotePathByMxc + resolved) }
                 }
-                val stillMissing = missing.filterNot { resolved.containsKey(it) }
-                if (stillMissing.isNotEmpty() && attempt < EMOTE_FETCH_ATTEMPTS) {
-                    stillMissing.forEach { emoteFetchInFlight.remove(it) }
-                    retryPending = true
-                    launch {
-                        delay(1_000L * (attempt + 1))
-                        prefetchEmotes(event, attempt + 1)
-                    }
-                }
-                resolved.keys.forEach { emoteFetchInFlight.remove(it) }
             } finally {
-                if (!retryPending) missing.forEach { emoteFetchInFlight.remove(it) }
+                missing.forEach { emoteFetchInFlight.remove(it) }
             }
         }
     }
@@ -1492,10 +1503,14 @@ class ThreadViewModel(
     }
 
     private fun prefetchSenderAvatars(events: List<MessageEvent>) {
+        if (currentState.roomMembers.isEmpty()) preloadRoomMembers()
+        val membersById = currentState.roomMembers.associateBy { it.userId }
         val byUser = events
             .asReversed()
             .mapNotNull { event ->
-                val avatarUrl = event.senderAvatarUrl ?: return@mapNotNull null
+                val avatarUrl = event.senderAvatarUrl
+                    ?: membersById[event.sender]?.avatarUrl
+                    ?: return@mapNotNull null
                 event.sender to avatarUrl
             }
             .distinctBy { it.first }

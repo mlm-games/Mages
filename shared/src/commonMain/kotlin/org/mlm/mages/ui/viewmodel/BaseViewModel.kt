@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.mlm.mages.MatrixService
 import org.mlm.mages.matrix.SpaceChildInfo
@@ -19,6 +20,8 @@ import org.jetbrains.compose.resources.getString
 import mages.shared.generated.resources.*
 import mages.shared.generated.resources.Res
 import org.mlm.mages.ui.util.guessMimeType
+
+private const val AVATAR_RETRY_MS = 5_000L
 
 private const val VIEWING_AVATAR_PX = 512
 private const val UNKNOWN_MIME = "application/octet-stream"
@@ -90,8 +93,20 @@ abstract class BaseViewModel<S>(initialState: S) : ViewModel(), KoinComponent {
     ) {
         val avatar = avatarUrl ?: return
         launch {
-            val path = service.avatars.resolve(avatar, px = px, crop = true) ?: return@launch
-            updateState { update(path) }
+            while (isActive) {
+                val path = try {
+                    service.avatars.resolve(avatar, px = px, crop = true)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+                if (path != null) {
+                    updateState { update(path) }
+                    break
+                }
+                delay(AVATAR_RETRY_MS)
+            }
         }
     }
 

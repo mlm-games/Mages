@@ -159,9 +159,11 @@ where
     F: FnOnce(&[u8]) -> M,
     M: Into<String>,
 {
+    // use_cache=false: callers cache the returned data URL themselves, and a
+    // media store error must not fail a fetch that already succeeded.
     let data = client
         .media()
-        .get_media_content(req, true)
+        .get_media_content(req, false)
         .await
         .map_err(|e| webffi_err(&format!("{label} failed: {e}")))?;
     let b64 = base64_encode(&data).map_err(|e| {

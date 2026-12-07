@@ -3511,8 +3511,11 @@ impl Client {
                 std::fs::create_dir_all(parent)?;
             }
 
+            // use_cache=false for the same reason as in mxc_thumbnail_to_cache:
+            // the file written below is this path's cache, and an SDK media
+            // store error must not fail a fetch that already succeeded.
             let bytes = RT
-                .block_on(async { self.core.sdk.media().get_media_content(&req, true).await })
+                .block_on(async { self.core.sdk.media().get_media_content(&req, false).await })
                 .or_else(|_e| {
                     // Fallback only when we asked for a server-side thumb of a plain mxc
                     if matches!(req.format, MediaFormat::Thumbnail(_)) {
@@ -3524,7 +3527,7 @@ impl Client {
                             self.core
                                 .sdk
                                 .media()
-                                .get_media_content(&req_full, true)
+                                .get_media_content(&req_full, false)
                                 .await
                         })
                     } else {

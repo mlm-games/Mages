@@ -12,6 +12,7 @@ import android.graphics.Typeface
 import androidx.core.graphics.drawable.IconCompat
 import androidx.compose.ui.graphics.toArgb
 import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
 import org.mlm.mages.MatrixService
 import org.mlm.mages.ui.theme.avatarColorsFor
 import androidx.core.graphics.createBitmap
@@ -36,22 +37,21 @@ object NotificationAvatarHelper {
         if (service != null && !avatarUrl.isNullOrBlank() && avatarUrl.startsWith("mxc://")) {
             try {
                 service.initFromDisk()
-                val port = service.portOrNull
-                if (port != null) {
-                    val localPath = port.mxcThumbnailToCache(
-                        avatarUrl, AVATAR_SIZE_PX, AVATAR_SIZE_PX, true
-                    )
-                    if (localPath.isNotBlank()) {
-                        val raw = BitmapFactory.decodeFile(localPath)
-                        if (raw != null) {
-                            val circular = toCircularBitmap(raw)
-                            return AvatarResult(
-                                icon = IconCompat.createWithAdaptiveBitmap(circular),
-                                bitmap = circular,
-                            )
-                        }
+                val localPath = service.avatars.resolve(
+                    avatarUrl, px = AVATAR_SIZE_PX, crop = true
+                )
+                if (!localPath.isNullOrBlank()) {
+                    val raw = BitmapFactory.decodeFile(localPath)
+                    if (raw != null) {
+                        val circular = toCircularBitmap(raw)
+                        return AvatarResult(
+                            icon = IconCompat.createWithAdaptiveBitmap(circular),
+                            bitmap = circular,
+                        )
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Logger.d { "NotifAvatar: mxc fetch failed for $userId: ${e.message}" }
             }

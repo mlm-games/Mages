@@ -1,11 +1,16 @@
 package org.mlm.mages.storage
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.mlm.mages.matrix.MatrixPort
@@ -25,7 +30,7 @@ class ProfileCache(
 
     private val inFlight = HashMap<String, Deferred<UserProfile?>>()
 
-    private val cache = LinkedHashMap<String, UserProfile?>(maxCacheEntries)
+    private val cache = LinkedHashMap<String, UserProfile>(maxCacheEntries)
 
     suspend fun remember(userId: String, displayName: String?, avatarUrl: String? = null) {
         if (userId.isBlank()) return
@@ -48,36 +53,51 @@ class ProfileCache(
     suspend fun resolve(userId: String): UserProfile? {
         val id = userId.trim()
         if (id.isBlank()) return null
+        if (!scope.isActive) return null
 
-        mu.withLock {
-            if (cache.containsKey(id)) {
-                val cached = cache.remove(id)
+        val deferred = mu.withLock {
+            val cached = cache[id]
+            if (cached != null) {
+                cache.remove(id)
                 cache[id] = cached
                 return cached
             }
+            inFlight[id]?.let { return@withLock it }
+            scope.async {
+                val fetched = try {
+                    port.getUserProfile(id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+                val profile = fetched?.let {
+                    UserProfile(it.displayName?.trim()?.takeIf(String::isNotBlank), it.avatarUrl)
+                }
+                if (profile != null) {
+                    mu.withLock {
+                        cache[id] = profile
+                        trim()
+                    }
+                }
+                profile
+            }.also { started ->
+                inFlight[id] = started
+                started.invokeOnCompletion {
+                    scope.launch(NonCancellable) {
+                        mu.withLock {
+                            if (inFlight[id] === started) inFlight.remove(id)
+                        }
+                    }
+                }
+            }
         }
 
-        val existing = mu.withLock { inFlight[id] }
-        if (existing != null) return existing.await()
-
-        val deferred = scope.async {
-            runCatching { port.getUserProfile(id) }.getOrNull()
-                ?.let { UserProfile(it.displayName?.trim()?.takeIf(String::isNotBlank), it.avatarUrl) }
-        }
-        mu.withLock { inFlight[id] = deferred }
-
-        val result = try {
+        return try {
             deferred.await()
-        } finally {
-            mu.withLock { inFlight.remove(id) }
+        } catch (e: CancellationException) {
+            if (currentCoroutineContext().isActive) null else throw e
         }
-
-        mu.withLock {
-            cache[id] = result
-            trim()
-        }
-
-        return result
     }
 
     private fun trim() {

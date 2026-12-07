@@ -358,8 +358,6 @@ class RoomViewModel(
         /** Custom emotes render at 32dp, so this covers high-density screens. */
         const val EMOTE_PX = 128
 
-        /** Retries after the first attempt, so a transient failure is not terminal. */
-        const val EMOTE_FETCH_ATTEMPTS = 2
         const val THUMBNAIL_FETCH_ATTEMPTS = 3
     }
 
@@ -445,6 +443,17 @@ class RoomViewModel(
             service.syncStatus.collect { status ->
                 if (status == null) return@collect
                 Logger.d("Room ${currentState.roomId} sync=${status.phase} catchingUp=${currentState.isCatchingUp}")
+            }
+        }
+        launch {
+            var firstAccount = true
+            service.activeAccount.collect {
+                if (firstAccount) {
+                    firstAccount = false
+                    return@collect
+                }
+                updateState { copy(avatarByUserId = emptyMap(), avatarUrlByUserId = emptyMap()) }
+                refreshRoomMembers()
             }
         }
         observeTyping()
@@ -550,6 +559,7 @@ class RoomViewModel(
             val members = runSafe { service.port.listMembers(roomId) }.orEmpty()
             if (members.isNotEmpty()) {
                 updateState { copy(roomMembers = members) }
+                prefetchSenderAvatars(currentState.allEvents)
             }
         }
 
@@ -1552,16 +1562,20 @@ class RoomViewModel(
         if (missing.isEmpty()) return
 
         launch {
-            val resolved = missing
-                .mapNotNull { mxc ->
-                    runCatching { service.port.mxcThumbnailToCache(mxc, 64, 64, false) }
-                        .getOrNull()
-                        ?.let { mxc to it }
+            try {
+                val resolved = missing
+                    .mapNotNull { mxc ->
+                        runCatching { service.avatars.resolve(mxc, px = 64, crop = false) }
+                            .getOrNull()
+                            ?.let { mxc to it }
+                    }
+                    .toMap()
+                if (resolved.isNotEmpty()) {
+                    updateState { copy(reactionImagePathByMxc = reactionImagePathByMxc + resolved) }
                 }
-                .toMap()
-            missing.forEach { reactionImageFetchInFlight.remove(it) }
-            if (resolved.isEmpty()) return@launch
-            updateState { copy(reactionImagePathByMxc = reactionImagePathByMxc + resolved) }
+            } finally {
+                missing.forEach { reactionImageFetchInFlight.remove(it) }
+            }
         }
     }
 
@@ -3010,16 +3024,40 @@ class RoomViewModel(
         prefetchAudioForEvents(visible.takeLast(8))
     }
 
+    private fun refreshRoomMembers() {
+        launch {
+            val members = runSafe { service.port.listMembers(currentState.roomId) }.orEmpty()
+            if (members.isNotEmpty()) {
+                updateState { copy(roomMembers = members) }
+            }
+            prefetchSenderAvatars(currentState.allEvents)
+        }
+    }
+
     private fun prefetchSenderAvatars(events: List<MessageEvent>) {
+        val membersById = currentState.roomMembers.associateBy { it.userId }
         val byUser = events
             .asReversed()
             .mapNotNull { event ->
-                val avatarUrl = event.senderAvatarUrl ?: return@mapNotNull null
+                // A Pending sender profile maps to a null avatarUrl even when
+                // the member's synced state already carries one.
+                val avatarUrl = event.senderAvatarUrl
+                    ?: membersById[event.sender]?.avatarUrl
+                    ?: return@mapNotNull null
                 if (currentState.avatarUrlByUserId[event.sender] == avatarUrl) return@mapNotNull null
                 event.sender to avatarUrl
             }
             .distinctBy { it.first }
             .take(24)
+
+        val covered = byUser.map { it.first }.toSet()
+        val missingSenders = events
+            .map { it.sender }
+            .distinct()
+            .filter { it !in covered && it !in currentState.avatarByUserId }
+        if (missingSenders.isNotEmpty()) {
+            prefetchUserAvatars(missingSenders)
+        }
 
         if (byUser.isEmpty()) return
 
@@ -3444,6 +3482,7 @@ class RoomViewModel(
         val visibleDelta = filteredDeltaEvents(delta)
         if (diff is TimelineDiff.Reset) {
             scheduleCatchUpTimeout()
+            refreshRoomMembers()
         } else if (isLiveAppend && visibleDelta.isNotEmpty()) {
             catchUpTimeoutJob?.cancel()
         }
@@ -4012,7 +4051,7 @@ class RoomViewModel(
      * authoritative parse and repeats the scheme check, so a message crafted to
      * fool this regex still cannot cause a non-mxc fetch.
      */
-    fun ensureEmotes(event: MessageEvent, attempt: Int = 0) {
+    fun ensureEmotes(event: MessageEvent) {
         val uris = emoteMxcUrisFrom(event.formattedBody)
         if (uris.isEmpty()) return
         if (!mediaPreviewsAllowed()) return
@@ -4022,10 +4061,9 @@ class RoomViewModel(
         if (missing.isEmpty()) return
 
         launch {
-            var retryPending = false
             try {
                 val resolved = missing.mapNotNull { mxc ->
-                    runCatching { service.port.mxcThumbnailToCache(mxc, EMOTE_PX, EMOTE_PX, false) }
+                    runCatching { service.avatars.resolve(mxc, px = EMOTE_PX, crop = false) }
                         .getOrNull()
                         ?.takeIf { it.isNotBlank() }
                         ?.let { mxc to it }
@@ -4033,18 +4071,8 @@ class RoomViewModel(
                 if (resolved.isNotEmpty()) {
                     updateState { copy(emotePathByMxc = emotePathByMxc + resolved) }
                 }
-                val stillMissing = missing.filterNot { resolved.containsKey(it) }
-                if (stillMissing.isNotEmpty() && attempt < EMOTE_FETCH_ATTEMPTS) {
-                    stillMissing.forEach { emoteFetchInFlight.remove(it) }
-                    retryPending = true
-                    launch {
-                        delay(1_000L * (attempt + 1))
-                        ensureEmotes(event, attempt + 1)
-                    }
-                }
-                resolved.keys.forEach { emoteFetchInFlight.remove(it) }
             } finally {
-                if (!retryPending) missing.forEach { emoteFetchInFlight.remove(it) }
+                missing.forEach { emoteFetchInFlight.remove(it) }
             }
         }
     }
