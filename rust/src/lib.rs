@@ -5559,15 +5559,18 @@ pub(crate) async fn latest_room_event_for(
             timestamp,
             sender,
             is_own: _,
-            profile: _,
+            profile,
             content,
-        } => map_latest_event_from_content(content, timestamp, sender),
+        } => map_latest_event_from_content(content, timestamp, sender, &profile),
         LatestEventValue::RemoteInvite {
             timestamp,
             inviter,
-            inviter_profile: _,
+            inviter_profile,
         } => Some(LatestRoomEvent {
             event_id: "".to_owned(),
+            sender_display_name: inviter
+                .as_ref()
+                .and_then(|u| map_sender_profile(u, &inviter_profile).0),
             sender: inviter.map(|u| u.to_string()).unwrap_or_default(),
             body: Some("Invited you to join".to_owned()),
             msgtype: None,
@@ -5581,10 +5584,10 @@ pub(crate) async fn latest_room_event_for(
         LatestEventValue::Local {
             timestamp,
             sender,
-            profile: _,
+            profile,
             content,
             state: _,
-        } => map_latest_event_from_content(content, timestamp, sender),
+        } => map_latest_event_from_content(content, timestamp, sender, &profile),
     }
 }
 
@@ -5592,7 +5595,9 @@ fn map_latest_event_from_content(
     content: matrix_sdk_ui::timeline::TimelineItemContent,
     timestamp: ruma::MilliSecondsSinceUnixEpoch,
     sender: ruma::OwnedUserId,
+    profile: &matrix_sdk_ui::timeline::TimelineDetails<matrix_sdk_ui::timeline::Profile>,
 ) -> Option<LatestRoomEvent> {
+    let sender_display_name = map_sender_profile(&sender, profile).0;
     use matrix_sdk_ui::timeline::TimelineItemContent;
 
     let event_type: String;
@@ -5763,6 +5768,7 @@ fn map_latest_event_from_content(
     Some(LatestRoomEvent {
         event_id: "".to_owned(),
         sender: sender.to_string(),
+        sender_display_name,
         body,
         msgtype,
         event_type,
@@ -5805,6 +5811,7 @@ fn try_map_timeline_event(
     let ts: u64 = ev.timestamp().0.into();
     let event_id = ev.event_id().map(|e| e.to_string()).unwrap_or_default();
     let sender = ev.sender().to_string();
+    let sender_display_name = map_sender_profile(ev.sender(), ev.sender_profile()).0;
 
     let mut msgtype: Option<String> = None;
     let mut event_type = "m.room.message".to_owned();
@@ -5923,6 +5930,7 @@ fn try_map_timeline_event(
     Some(LatestRoomEvent {
         event_id,
         sender,
+        sender_display_name,
         body,
         msgtype,
         event_type,

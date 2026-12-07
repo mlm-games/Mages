@@ -664,6 +664,7 @@ data class RoomPowerLevelChanges(
 data class LatestRoomEvent(
     val eventId: String,
     val sender: String,
+    val senderDisplayName: String? = null,
     val body: String? = null,
     val msgtype: String? = null,
     val eventType: String,

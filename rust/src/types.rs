@@ -736,6 +736,8 @@ pub struct MediaRetentionPolicyInfo {
 pub struct LatestRoomEvent {
     pub event_id: String,
     pub sender: String,
+    #[serde(default)]
+    pub sender_display_name: Option<String>,
     pub body: Option<String>,
     pub msgtype: Option<String>,
     pub event_type: String,

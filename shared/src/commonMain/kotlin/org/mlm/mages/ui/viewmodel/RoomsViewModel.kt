@@ -444,7 +444,7 @@ class RoomsViewModel(
             isSpace = entry.isSpace,
             lastMessageBody = lastBody,
             lastMessageLabel = lastLabel,
-            lastMessageSender = lastEvent?.sender,
+            lastMessageSender = lastEvent?.senderDisplayName?.takeIf { it.isNotBlank() } ?: lastEvent?.sender,
             lastMessageType = lastType,
             lastMessageTs = lastEvent?.timestamp,
             lastMessageStickerMxc = lastSticker?.mxcUri,

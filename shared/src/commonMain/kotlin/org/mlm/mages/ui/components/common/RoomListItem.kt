@@ -513,6 +513,7 @@ private fun formatMessagePreview(
 }
 
 private fun formatSenderName(sender: String): String {
+    if (!sender.startsWith("@")) return sender
     return sender
         .removePrefix("@")
         .substringBefore(":")

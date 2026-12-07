@@ -3422,6 +3422,7 @@ private fun mages.RoomListEntry.toKotlinRoomListEntry(): RoomListEntry =
             LatestRoomEvent(
                 eventId = e.eventId,
                 sender = e.sender,
+                senderDisplayName = e.senderDisplayName,
                 body = e.body,
                 msgtype = e.msgtype,
                 eventType = e.eventType,
