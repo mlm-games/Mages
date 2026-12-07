@@ -463,12 +463,14 @@ object AndroidNotificationHelper : KoinComponent {
         eventId: String,
         requestCode: Int
     ): PendingIntent {
-        val uri = Uri.Builder()
+        val uriBuilder = Uri.Builder()
             .scheme("mages")
             .authority("room")
             .appendQueryParameter("id", roomId)
-            .appendQueryParameter("event", eventId)
-            .build()
+        if (eventId.isNotBlank()) {
+            uriBuilder.appendQueryParameter("event", eventId)
+        }
+        val uri = uriBuilder.build()
 
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
             setPackage(ctx.packageName)
@@ -618,6 +620,12 @@ object AndroidNotificationHelper : KoinComponent {
             }
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
+            .setContentIntent(createOpenIntent(ctx, roomId, "", notifId))
+            .addAction(
+                R.drawable.ic_notif_status_bar,
+                ctx.getString(R.string.notif_call_back),
+                createCallJoinIntent(ctx, roomId, null, notifId + 20, isVoiceOnly)
+            )
             .setGroup(Notifier.groupKey(ctx))
             .build()
 

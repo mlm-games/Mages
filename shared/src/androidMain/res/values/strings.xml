@@ -26,6 +26,7 @@
     <string name="notif_mark_read">Mark read</string>
     <string name="notif_missed_voice">Missed voice call</string>
     <string name="notif_missed_call">Missed call</string>
+    <string name="notif_call_back">Call back</string>
     <string name="notif_from_caller">From %1$s</string>
     <string name="notif_from_caller_in_room">From %1$s in %2$s</string>
     <string name="notif_syncing">Syncing notifications…</string>
