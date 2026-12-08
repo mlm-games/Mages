@@ -99,10 +99,8 @@ fun LiveLocationBanner(
                 }
             }
 
-            if (currentPlatform == SettingPlatform.ANDROID || currentPlatform == SettingPlatform.JVM) {
-                IconButton(onClick = onViewAll) {
-                    Icon(painterResource(Res.drawable.ic_map), stringResource(Res.string.view))
-                }
+            IconButton(onClick = onViewAll) {
+                Icon(painterResource(Res.drawable.ic_map), stringResource(Res.string.view))
             }
         }
     }
