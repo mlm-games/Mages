@@ -112,6 +112,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtimeCompose)
 
     implementation(libs.filekit.core)
+    implementation(libs.filekit.dialogs.compose)
 
     implementation(libs.koin.android)
     implementation(libs.koin.compose)

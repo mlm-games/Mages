@@ -132,6 +132,8 @@ class ForwardPickerViewModel(
     val events = _events.receiveAsFlow()
 
     private var eventsToForward: List<MessageEvent> = emptyList()
+    private var eventAttachments: List<AttachmentData> = emptyList()
+    private var extraAttachments: List<AttachmentData> = emptyList()
 
     init {
         loadRooms()
@@ -159,12 +161,8 @@ class ForwardPickerViewModel(
             val resolved = byId + fetched.associateBy { it.eventId }
 
             eventsToForward = eventIds.mapNotNull { resolved[it] }
-            updateState {
-                copy(
-                    eventCount = eventsToForward.size,
-                    previewAttachments = eventsToForward.map { it.toForwardAttachment() }
-                )
-            }
+            eventAttachments = eventsToForward.map { it.toForwardAttachment() }
+            syncPreviewAttachments()
             resolvePreviewThumbnails(eventsToForward)
 
             val missingCount = eventIds.size - eventsToForward.size
@@ -186,6 +184,37 @@ class ForwardPickerViewModel(
     fun setComment(value: String) {
         if (currentState.isSubmitting) return
         updateState { copy(comment = value) }
+    }
+
+    fun addAttachments(files: List<AttachmentData>) {
+        if (currentState.isSubmitting || files.isEmpty()) return
+        extraAttachments = extraAttachments + files
+        syncPreviewAttachments()
+    }
+
+    fun removePreviewAttachment(index: Int) {
+        if (currentState.isSubmitting) return
+        val item = currentState.previewAttachments.getOrNull(index) ?: return
+        val eventIndex = eventsToForward.indexOfFirst { it.eventId == item.altText }
+        if (eventIndex >= 0) {
+            eventsToForward = eventsToForward.filterIndexed { i, _ -> i != eventIndex }
+            eventAttachments = eventAttachments.filterIndexed { i, _ -> i != eventIndex }
+        } else {
+            val extraIndex = index - eventAttachments.size
+            if (extraIndex in extraAttachments.indices) {
+                extraAttachments = extraAttachments.filterIndexed { i, _ -> i != extraIndex }
+            }
+        }
+        syncPreviewAttachments()
+    }
+
+    private fun syncPreviewAttachments() {
+        updateState {
+            copy(
+                eventCount = eventsToForward.size,
+                previewAttachments = eventAttachments + extraAttachments,
+            )
+        }
     }
 
     private fun MessageEvent.toForwardAttachment(): AttachmentData {
@@ -353,7 +382,7 @@ class ForwardPickerViewModel(
                 return@launch
             }
 
-            val totalMessages = eventsToForward.size
+            val totalMessages = eventsToForward.size + extraAttachments.size
             updateState {
                 copy(
                     isSubmitting = true,
@@ -423,6 +452,24 @@ class ForwardPickerViewModel(
                     if (success) {
                         successCount++
                     } else if (firstError == null) {
+                        firstError = getString(Res.string.some_messages_could_not_be_forwarded)
+                    }
+                }
+
+                extraAttachments.forEach { attachment ->
+                    val sent = runSafe {
+                        service.port.sendAttachmentFromPath(
+                            roomId = room.roomId,
+                            path = attachment.path,
+                            mime = attachment.mimeType,
+                            filename = attachment.fileName,
+                            caption = null,
+                            formattedCaption = null,
+                            replyToEventId = null,
+                            onProgress = null,
+                        )
+                    } == true
+                    if (!sent && firstError == null) {
                         firstError = getString(Res.string.some_messages_could_not_be_forwarded)
                     }
                 }

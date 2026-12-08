@@ -14,6 +14,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.vinceglb.filekit.dialogs.FileKitMode
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.name
+import kotlinx.coroutines.launch
+import org.mlm.mages.platform.rememberCameraPickerLauncher
+import org.mlm.mages.platform.rememberClipboardAttachmentHandler
+import org.mlm.mages.platform.toTransferItem
+import org.mlm.mages.ui.components.AttachmentSourceKind
+import org.mlm.mages.ui.components.attachment.AttachmentPicker
+import org.mlm.mages.ui.components.toMagesAttachment
 import org.koin.compose.koinInject
 import org.mlm.mages.ui.components.composer.MessageComposer
 import org.mlm.mages.ui.ForwardableRoom
@@ -39,6 +50,78 @@ fun ForwardPickerScreen(
     val state by viewModel.state.collectAsState()
     val snackbarManager: SnackbarManager = koinInject()
     val postError = rememberErrorPoster(snackbarManager)
+    val scope = rememberCoroutineScope()
+    var showAttachmentPicker by remember { mutableStateOf(false) }
+    val clipboardHandler = rememberClipboardAttachmentHandler()
+    var clipboardHasAttachment by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showAttachmentPicker) {
+        if (showAttachmentPicker) {
+            clipboardHasAttachment = clipboardHandler.hasAttachment()
+        }
+    }
+
+    val imagePicker = rememberFilePickerLauncher(
+        mode = FileKitMode.Multiple(),
+        type = FileKitType.Image
+    ) { files ->
+        scope.launch {
+            viewModel.addAttachments(
+                files?.map { it.toTransferItem().toMagesAttachment(AttachmentSourceKind.LocalPath) }.orEmpty()
+            )
+        }
+        showAttachmentPicker = false
+    }
+    val videoPicker = rememberFilePickerLauncher(
+        mode = FileKitMode.Multiple(),
+        type = FileKitType.Video
+    ) { files ->
+        scope.launch {
+            viewModel.addAttachments(
+                files?.map { it.toTransferItem().toMagesAttachment(AttachmentSourceKind.LocalPath) }.orEmpty()
+            )
+        }
+        showAttachmentPicker = false
+    }
+    val filePicker = rememberFilePickerLauncher(
+        mode = FileKitMode.Multiple(),
+        type = FileKitType.File()
+    ) { files ->
+        scope.launch {
+            viewModel.addAttachments(
+                files?.map { it.toTransferItem().toMagesAttachment(AttachmentSourceKind.LocalPath) }.orEmpty()
+            )
+        }
+        showAttachmentPicker = false
+    }
+    val stickerPicker = rememberFilePickerLauncher(
+        mode = FileKitMode.Multiple(),
+        type = FileKitType.File("tgs", "png", "apng", "jpg", "jpeg", "gif", "webp", "avif")
+    ) { files ->
+        scope.launch {
+            viewModel.addAttachments(
+                files?.map { file ->
+                    val attachment = file.toTransferItem().toMagesAttachment(AttachmentSourceKind.LocalPath)
+                    if (file.name.endsWith(".tgs", ignoreCase = true)) {
+                        attachment.copy(mimeType = "application/x-tgsticker")
+                    } else {
+                        attachment
+                    }
+                }.orEmpty()
+            )
+        }
+        showAttachmentPicker = false
+    }
+    val cameraPicker = rememberCameraPickerLauncher { file ->
+        scope.launch {
+            file?.let {
+                viewModel.addAttachments(
+                    listOf(it.toTransferItem().toMagesAttachment(AttachmentSourceKind.LocalPath))
+                )
+            }
+        }
+        showAttachmentPicker = false
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -115,6 +198,10 @@ fun ForwardPickerScreen(
                     onSend = viewModel::submitForward,
                     onCancelReply = {},
                     onCancelEdit = {},
+                    onAttach = { showAttachmentPicker = true },
+                    onRemoveAttachment = viewModel::removePreviewAttachment,
+                    clipboardHandler = clipboardHandler,
+                    onAttachmentPasted = { viewModel.addAttachments(listOf(it)) },
                     enableSlashCommands = false,
                 )
             }
@@ -144,6 +231,31 @@ fun ForwardPickerScreen(
                 modifier = Modifier.weight(1f)
             )
         }
+    }
+
+    if (showAttachmentPicker) {
+        AttachmentPicker(
+            onPickImage = { imagePicker.launch() },
+            onPickSticker = { stickerPicker.launch() },
+            onPickVideo = { videoPicker.launch() },
+            onPickFile = { filePicker.launch() },
+            onPasteFromClipboard = if (clipboardHasAttachment) {
+                {
+                    scope.launch {
+                        clipboardHandler.getAttachments().forEach { item ->
+                            viewModel.addAttachments(
+                                listOf(item.toMagesAttachment(AttachmentSourceKind.LocalPath))
+                            )
+                        }
+                    }
+                    showAttachmentPicker = false
+                }
+            } else {
+                null
+            },
+            onCamera = { cameraPicker?.launch() },
+            onDismiss = { showAttachmentPicker = false },
+        )
     }
 }
 

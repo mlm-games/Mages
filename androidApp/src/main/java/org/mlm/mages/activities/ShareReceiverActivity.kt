@@ -76,8 +76,18 @@ import org.mlm.mages.ui.ForwardableRoom
 import org.mlm.mages.ui.loadForwardableRooms
 import org.mlm.mages.ui.theme.MainTheme
 import org.mlm.mages.ui.theme.Spacing
+import io.github.vinceglb.filekit.dialogs.FileKitMode
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.name
+import org.mlm.mages.platform.rememberCameraPickerLauncher
+import org.mlm.mages.platform.rememberClipboardAttachmentHandler
+import org.mlm.mages.platform.toTransferItem
 import org.mlm.mages.ui.components.AttachmentData
+import org.mlm.mages.ui.components.AttachmentSourceKind
+import org.mlm.mages.ui.components.attachment.AttachmentPicker
 import org.mlm.mages.ui.components.composer.MessageComposer
+import org.mlm.mages.ui.components.toMagesAttachment
 import org.mlm.mages.ui.components.sheets.RoomSelectionList
 import org.mlm.mages.ui.components.sheets.SelectedRoomsRow
 import java.io.File
@@ -340,42 +350,122 @@ private fun ShareReceiverScreen(
         rooms.filter { it.roomId in selectedRoomIds }
     }
 
-    var shareFiles by remember {
+    var trayAttachments by remember {
         mutableStateOf(
             when (sharedContent) {
                 is SharedContent.Text -> emptyList()
                 is SharedContent.SingleFile -> listOf(
-                    SharedFile(sharedContent.uri, sharedContent.mimeType, sharedContent.fileName)
+                    AttachmentData(
+                        path = sharedContent.uri.toString(),
+                        mimeType = sharedContent.mimeType,
+                        fileName = sharedContent.fileName,
+                        sizeBytes = 0,
+                    )
                 )
-                is SharedContent.MultipleFiles -> sharedContent.files
+                is SharedContent.MultipleFiles -> sharedContent.files.map { file ->
+                    AttachmentData(
+                        path = file.uri.toString(),
+                        mimeType = file.mimeType,
+                        fileName = file.fileName,
+                        sizeBytes = 0,
+                    )
+                }
             }
         )
     }
 
-    val previewAttachments = remember(shareFiles) {
-        shareFiles.map { file ->
-            AttachmentData(
-                path = file.uri.toString(),
-                mimeType = file.mimeType,
-                fileName = file.fileName,
-                sizeBytes = 0,
+    var showAttachmentPicker by remember { mutableStateOf(false) }
+    val clipboardHandler = rememberClipboardAttachmentHandler()
+    var clipboardHasAttachment by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showAttachmentPicker) {
+        if (showAttachmentPicker) {
+            clipboardHasAttachment = clipboardHandler.hasAttachment()
+        }
+    }
+
+    fun appendPicked(files: List<AttachmentData>) {
+        if (files.isNotEmpty()) {
+            trayAttachments = trayAttachments + files
+        }
+    }
+
+    val imagePicker = rememberFilePickerLauncher(
+        mode = FileKitMode.Multiple(),
+        type = FileKitType.Image
+    ) { files ->
+        scope.launch {
+            appendPicked(
+                files?.map { it.toTransferItem().toMagesAttachment(AttachmentSourceKind.LocalPath) }.orEmpty()
             )
         }
+        showAttachmentPicker = false
+    }
+    val videoPicker = rememberFilePickerLauncher(
+        mode = FileKitMode.Multiple(),
+        type = FileKitType.Video
+    ) { files ->
+        scope.launch {
+            appendPicked(
+                files?.map { it.toTransferItem().toMagesAttachment(AttachmentSourceKind.LocalPath) }.orEmpty()
+            )
+        }
+        showAttachmentPicker = false
+    }
+    val filePicker = rememberFilePickerLauncher(
+        mode = FileKitMode.Multiple(),
+        type = FileKitType.File()
+    ) { files ->
+        scope.launch {
+            appendPicked(
+                files?.map { it.toTransferItem().toMagesAttachment(AttachmentSourceKind.LocalPath) }.orEmpty()
+            )
+        }
+        showAttachmentPicker = false
+    }
+    val stickerPicker = rememberFilePickerLauncher(
+        mode = FileKitMode.Multiple(),
+        type = FileKitType.File("tgs", "png", "apng", "jpg", "jpeg", "gif", "webp", "avif")
+    ) { files ->
+        scope.launch {
+            appendPicked(
+                files?.map { file ->
+                    val attachment = file.toTransferItem().toMagesAttachment(AttachmentSourceKind.LocalPath)
+                    if (file.name.endsWith(".tgs", ignoreCase = true)) {
+                        attachment.copy(mimeType = "application/x-tgsticker")
+                    } else {
+                        attachment
+                    }
+                }.orEmpty()
+            )
+        }
+        showAttachmentPicker = false
+    }
+    val cameraPicker = rememberCameraPickerLauncher { file ->
+        scope.launch {
+            file?.let {
+                appendPicked(
+                    listOf(it.toTransferItem().toMagesAttachment(AttachmentSourceKind.LocalPath))
+                )
+            }
+        }
+        showAttachmentPicker = false
     }
 
     fun sendShare() {
         if (selectedRooms.isEmpty() || isSending) return
-        if (sharedContent !is SharedContent.Text && shareFiles.isEmpty()) return
+        if (sharedContent !is SharedContent.Text && trayAttachments.isEmpty()) return
 
         scope.launch {
             isSending = true
 
-            val effective = when (sharedContent) {
-                is SharedContent.MultipleFiles -> sharedContent.copy(files = shareFiles)
-                else -> sharedContent
-            }
             val prepared = try {
-                prepareSharedContent(context, effective, composerText)
+                prepareTrayContent(
+                    context = context,
+                    attachments = trayAttachments,
+                    composerText = composerText,
+                    isText = sharedContent is SharedContent.Text,
+                )
             } catch (_: Exception) {
                 null
             }
@@ -463,19 +553,22 @@ private fun ShareReceiverScreen(
                 MessageComposer(
                     value = composerText,
                     enabled = !isSending && selectedRooms.isNotEmpty() &&
-                        (sharedContent is SharedContent.Text || shareFiles.isNotEmpty()),
+                        (sharedContent is SharedContent.Text || trayAttachments.isNotEmpty()),
                     isOffline = false,
                     replyingTo = null,
                     editing = null,
-                    attachments = previewAttachments,
+                    attachments = trayAttachments,
                     isUploadingAttachment = false,
                     onValueChange = { composerText = it },
                     onSend = { sendShare() },
                     onCancelReply = {},
                     onCancelEdit = {},
+                    onAttach = { showAttachmentPicker = true },
                     onRemoveAttachment = { index ->
-                        shareFiles = shareFiles.filterIndexed { i, _ -> i != index }
+                        trayAttachments = trayAttachments.filterIndexed { i, _ -> i != index }
                     },
+                    clipboardHandler = clipboardHandler,
+                    onAttachmentPasted = { appendPicked(listOf(it)) },
                     enableSlashCommands = false,
                 )
             }
@@ -514,40 +607,70 @@ private fun ShareReceiverScreen(
             )
         }
     }
+
+    if (showAttachmentPicker) {
+        AttachmentPicker(
+            onPickImage = { imagePicker.launch() },
+            onPickSticker = { stickerPicker.launch() },
+            onPickVideo = { videoPicker.launch() },
+            onPickFile = { filePicker.launch() },
+            onPasteFromClipboard = if (clipboardHasAttachment) {
+                {
+                    scope.launch {
+                        clipboardHandler.getAttachments().forEach { item ->
+                            appendPicked(
+                                listOf(item.toMagesAttachment(AttachmentSourceKind.LocalPath))
+                            )
+                        }
+                    }
+                    showAttachmentPicker = false
+                }
+            } else {
+                null
+            },
+            onCamera = { cameraPicker?.launch() },
+            onDismiss = { showAttachmentPicker = false },
+        )
+    }
 }
 
-private suspend fun prepareSharedContent(
+private suspend fun prepareTrayContent(
     context: Context,
-    content: SharedContent,
-    composerText: String
+    attachments: List<AttachmentData>,
+    composerText: String,
+    isText: Boolean,
 ): PreparedSharedContent = withContext(Dispatchers.IO) {
-    when (content) {
-        is SharedContent.Text -> {
-            PreparedSharedContent.Text(composerText)
+    if (isText) {
+        return@withContext PreparedSharedContent.Text(composerText)
+    }
+    val files = attachments.map { attachment ->
+        val tempFile = if (attachment.path.startsWith("content://")) {
+            copyUriToTempFile(context, Uri.parse(attachment.path), attachment.fileName)
+        } else {
+            val tempDir = File(context.cacheDir, "share_temp").apply { mkdirs() }
+            val copied = File(tempDir, "${UUID.randomUUID()}_${attachment.fileName}")
+            File(attachment.path).copyTo(copied, overwrite = true)
+            copied
         }
-
-        is SharedContent.SingleFile -> {
-            val tempFile = copyUriToTempFile(context, content.uri, content.fileName)
-            PreparedSharedContent.SingleFile(
-                file = tempFile,
-                mimeType = content.mimeType,
-                fileName = content.fileName,
-                caption = composerText.ifBlank { null }
-            )
-        }
-
-        is SharedContent.MultipleFiles -> {
-            PreparedSharedContent.MultipleFiles(
-                files = content.files.map { file ->
-                    PreparedSharedFile(
-                        file = copyUriToTempFile(context, file.uri, file.fileName),
-                        mimeType = file.mimeType,
-                        fileName = file.fileName
-                    )
-                },
-                comment = composerText.ifBlank { null }
-            )
-        }
+        PreparedSharedFile(
+            file = tempFile,
+            mimeType = attachment.mimeType,
+            fileName = attachment.fileName
+        )
+    }
+    if (files.size == 1) {
+        val single = files[0]
+        PreparedSharedContent.SingleFile(
+            file = single.file,
+            mimeType = single.mimeType,
+            fileName = single.fileName,
+            caption = composerText.ifBlank { null }
+        )
+    } else {
+        PreparedSharedContent.MultipleFiles(
+            files = files,
+            comment = composerText.ifBlank { null }
+        )
     }
 }
 
