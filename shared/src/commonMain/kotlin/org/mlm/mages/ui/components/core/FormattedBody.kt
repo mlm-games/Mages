@@ -406,6 +406,7 @@ private class Builder(
     private var spoilers = 0
     private val listStack = ArrayDeque<ListContext>()
     private var atLineStart = true
+    private var pendingLineBreak = false
     private var quoteDepth = 0
     private var quoteRails = 0
 
@@ -435,6 +436,17 @@ private class Builder(
         text.append('\n')
         atLineStart = true
         quoteRails = 0
+        pendingLineBreak = false
+    }
+
+    /**
+     * A block that ended mid-line owes the next content a line break, but only
+     * once content actually follows: a message that ends with the block must
+     * not gain a trailing blank line, and bare text after a block (no wrapper
+     * element of its own) would otherwise jam onto the block's line.
+     */
+    private fun flushPendingLineBreak() {
+        if (pendingLineBreak) appendLineBreak()
     }
 
     /** Added lazily, so an empty blockquote leaves no rail behind. */
@@ -575,6 +587,7 @@ private class Builder(
             preDepth++
             walkBlockChildren(element, linkify)
             preDepth--
+            if (!atLineStart) pendingLineBreak = true
             return
         }
         if (tag == "blockquote") {
@@ -586,6 +599,7 @@ private class Builder(
             quoteDepth++
             walkBlockChildren(element, linkify)
             quoteDepth--
+            if (!inTableCell && !atLineStart) pendingLineBreak = true
             return
         }
         if (tag == "hr") {
@@ -623,6 +637,7 @@ private class Builder(
                 }
                 fontScale = previousScale
             }
+            if (!inTableCell && !atLineStart) pendingLineBreak = true
             return
         }
         if (tag == "sub" || tag == "sup") {
@@ -740,6 +755,7 @@ private class Builder(
         val layout = pillLayout ?: return
         val width = layout.widthByUserId[ref.userId] ?: return
         val id = MENTION_KEY_PREFIX + ref.userId
+        flushPendingLineBreak()
         appendQuoteRail()
 
         inlineContent.getOrPut(id) {
@@ -770,6 +786,7 @@ private class Builder(
         val width = layout.widthByRoomLabel[ref.label] ?: return false
         roomPills++
         val id = ROOM_KEY_PREFIX + ref.target + ':' + ref.label
+        flushPendingLineBreak()
         appendQuoteRail()
 
         inlineContent.getOrPut(id) {
@@ -824,6 +841,7 @@ private class Builder(
             else -> raw.replace(WHITESPACE_RUN, " ")
         }
         if (collapsed.isEmpty()) return
+        flushPendingLineBreak()
         appendQuoteRail()
 
         val matches = if (linkify) textPillMatches(collapsed) else emptyList()
@@ -876,6 +894,7 @@ private class Builder(
         val layout = pillLayout ?: return
         val width = layout.everyoneWidth ?: return
         val id = EVERYONE_KEY
+        flushPendingLineBreak()
         appendQuoteRail()
         inlineContent.getOrPut(id) {
             InlineTextContent(
@@ -930,6 +949,7 @@ private class Builder(
         c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9'
 
     private fun appendEmote(element: Element) {
+        flushPendingLineBreak()
         appendQuoteRail()
         val mxcUri = element.attr("src").trim()
         if (!mxcUri.startsWith("mxc://")) {

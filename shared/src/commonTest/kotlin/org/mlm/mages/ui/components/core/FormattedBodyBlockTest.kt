@@ -16,6 +16,30 @@ class FormattedBodyBlockTest {
     }
 
     @Test
+    fun bareTextAfterAForwardedNoticeParagraphStartsANewLine() {
+        assertEquals(
+            "↷ Forwarded\nInform all to learn",
+            parseFormattedBody("<p data-mx-forwarded-notice><em>↷ Forwarded</em></p>Inform all to learn").text.text
+        )
+    }
+
+    @Test
+    fun blocksEndTheirLineBeforeFollowingBareText() {
+        assertEquals(
+            "one\ntwo",
+            parseFormattedBody("<p>one</p>two").text.text
+        )
+    }
+
+    @Test
+    fun trailingBlockBreakIsTrimmed() {
+        assertEquals(
+            "a",
+            parseFormattedBody("<p>a</p>").text.text
+        )
+    }
+
+    @Test
     fun divsStartTheirOwnLines() {
         assertEquals(
             "one\ntwo",
