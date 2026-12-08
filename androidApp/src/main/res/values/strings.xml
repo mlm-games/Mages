@@ -38,6 +38,7 @@
     <string name="share_send_n">Send to %1$d rooms</string>
     <string name="share_selected_rooms">Selected rooms</string>
     <string name="share_text_message">Text message</string>
+    <string name="share_add_message">Add a message</string>
     <string name="share_n_files">%1$d files</string>
     <string name="unifiedpush_endpoint_label">UnifiedPush endpoint</string>
 </resources>

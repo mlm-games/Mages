@@ -11,6 +11,7 @@ import mages.shared.generated.resources.ic_videocam
 import org.jetbrains.compose.resources.painterResource
 import android.content.Context
 import android.content.Intent
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +21,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import org.mlm.mages.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,7 +63,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -188,7 +193,8 @@ class ShareReceiverActivity : ComponentActivity() {
                                 mimeType = contentResolver.getType(uri) ?: mimeType,
                                 fileName = getFileName(uri)
                             )
-                        }
+                        },
+                        caption = intent.getStringExtra(Intent.EXTRA_TEXT)
                     )
                 } else {
                     null
@@ -220,7 +226,7 @@ sealed class SharedContent {
         val caption: String?
     ) : SharedContent()
 
-    data class MultipleFiles(val files: List<SharedFile>) : SharedContent()
+    data class MultipleFiles(val files: List<SharedFile>, val caption: String? = null) : SharedContent()
 }
 
 data class SharedFile(
@@ -240,7 +246,8 @@ private sealed class PreparedSharedContent {
     ) : PreparedSharedContent()
 
     data class MultipleFiles(
-        val files: List<PreparedSharedFile>
+        val files: List<PreparedSharedFile>,
+        val comment: String? = null
     ) : PreparedSharedContent()
 }
 
@@ -304,6 +311,15 @@ private fun ShareReceiverScreen(
     var selectedRoomIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var progress by remember { mutableStateOf<ShareBatchProgress?>(null) }
     var transientMessage by remember { mutableStateOf<String?>(null) }
+    var composerText by remember {
+        mutableStateOf(
+            when (sharedContent) {
+                is SharedContent.Text -> sharedContent.text
+                is SharedContent.SingleFile -> sharedContent.caption.orEmpty()
+                is SharedContent.MultipleFiles -> sharedContent.caption.orEmpty()
+            }
+        )
+    }
 
     LaunchedEffect(Unit) {
         rooms = loadForwardableRooms(service).sortedBy { it.name.lowercase() }
@@ -348,6 +364,9 @@ private fun ShareReceiverScreen(
                 selectedCount = selectedRooms.size,
                 isSending = isSending,
                 progress = progress,
+                messageText = composerText,
+                onMessageTextChange = { composerText = it },
+                isTextContent = sharedContent is SharedContent.Text,
                 onSend = {
                     if (selectedRooms.isEmpty() || isSending) return@ShareActionBar
 
@@ -355,7 +374,7 @@ private fun ShareReceiverScreen(
                         isSending = true
 
                         val prepared = try {
-                            prepareSharedContent(context, sharedContent)
+                            prepareSharedContent(context, sharedContent, composerText)
                         } catch (_: Exception) {
                             null
                         }
@@ -447,6 +466,9 @@ private fun ShareActionBar(
     selectedCount: Int,
     isSending: Boolean,
     progress: ShareBatchProgress?,
+    messageText: String,
+    onMessageTextChange: (String) -> Unit,
+    isTextContent: Boolean,
     onSend: () -> Unit
 ) {
     Surface(shadowElevation = 8.dp) {
@@ -456,6 +478,14 @@ private fun ShareActionBar(
                 .padding(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            OutlinedTextField(
+                value = messageText,
+                onValueChange = onMessageTextChange,
+                enabled = !isSending,
+                placeholder = { Text(stringResource(R.string.share_add_message)) },
+                maxLines = 3,
+                modifier = Modifier.fillMaxWidth()
+            )
             progress?.let {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
@@ -474,7 +504,7 @@ private fun ShareActionBar(
 
             Button(
                 onClick = onSend,
-                enabled = selectedCount > 0 && !isSending,
+                enabled = selectedCount > 0 && !isSending && (!isTextContent || messageText.isNotBlank()),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (isSending) {
@@ -564,12 +594,24 @@ private fun SharePreview(
                 is SharedContent.MultipleFiles -> painterResource(Res.drawable.ic_folder)
             }
 
-            Icon(
-                painter = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp)
-            )
+            if (content is SharedContent.SingleFile &&
+                (content.mimeType.startsWith("image/") || content.mimeType.startsWith("video/"))
+            ) {
+                SharedFileThumbnail(
+                    uri = content.uri,
+                    mimeType = content.mimeType,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                )
+            } else {
+                Icon(
+                    painter = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
 
             Spacer(Modifier.width(Spacing.md))
 
@@ -625,6 +667,23 @@ private fun SharePreview(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        val thumbs = content.files
+                            .filter { it.mimeType.startsWith("image/") || it.mimeType.startsWith("video/") }
+                            .take(6)
+                        if (thumbs.isNotEmpty()) {
+                            Spacer(Modifier.height(Spacing.sm))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                items(thumbs, key = { it.uri.toString() }) { file ->
+                                    SharedFileThumbnail(
+                                        uri = file.uri,
+                                        mimeType = file.mimeType,
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(MaterialTheme.shapes.small)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -632,13 +691,80 @@ private fun SharePreview(
     }
 }
 
+@Composable
+private fun SharedFileThumbnail(uri: Uri, mimeType: String, modifier: Modifier = Modifier) {
+    when {
+        mimeType.startsWith("image/") -> coil3.compose.AsyncImage(
+            model = uri,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+        )
+
+        mimeType.startsWith("video/") -> {
+            val thumbnail = rememberVideoThumbnail(uri)
+            if (thumbnail != null) {
+                Image(
+                    bitmap = thumbnail,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = modifier
+                )
+            } else {
+                Box(modifier, contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_videocam),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+        }
+
+        else -> Box(modifier, contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_attach_file),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberVideoThumbnail(uri: Uri): androidx.compose.ui.graphics.ImageBitmap? {
+    val context = LocalContext.current.applicationContext
+    var bitmap by remember(uri) {
+        mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    }
+    LaunchedEffect(uri) {
+        bitmap = withContext(Dispatchers.IO) {
+            runCatching {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(context, uri)
+                    retriever
+                        .getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                        ?.asImageBitmap()
+                } finally {
+                    retriever.release()
+                }
+            }.getOrNull()
+        }
+    }
+    return bitmap
+}
+
 private suspend fun prepareSharedContent(
     context: Context,
-    content: SharedContent
+    content: SharedContent,
+    composerText: String
 ): PreparedSharedContent = withContext(Dispatchers.IO) {
     when (content) {
         is SharedContent.Text -> {
-            PreparedSharedContent.Text(content.text)
+            PreparedSharedContent.Text(composerText)
         }
 
         is SharedContent.SingleFile -> {
@@ -647,7 +773,7 @@ private suspend fun prepareSharedContent(
                 file = tempFile,
                 mimeType = content.mimeType,
                 fileName = content.fileName,
-                caption = content.caption
+                caption = composerText.ifBlank { null }
             )
         }
 
@@ -659,7 +785,8 @@ private suspend fun prepareSharedContent(
                         mimeType = file.mimeType,
                         fileName = file.fileName
                     )
-                }
+                },
+                comment = composerText.ifBlank { null }
             )
         }
     }
@@ -704,6 +831,10 @@ private suspend fun sendPreparedSharedContent(
 
             is PreparedSharedContent.MultipleFiles -> {
                 var allSuccess = true
+
+                if (!content.comment.isNullOrBlank()) {
+                    if (port.send(roomId, content.comment).isSuccess.not()) allSuccess = false
+                }
 
                 for (file in content.files) {
                     val success = port.sendAttachmentFromPath(

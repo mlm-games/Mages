@@ -129,6 +129,7 @@ val viewModelModule = module {
     viewModel { params ->
         ForwardPickerViewModel(
             service = get(),
+            settingsRepository = get(),
             sourceRoomId = params.get(),
             eventIds = params.get()
         )

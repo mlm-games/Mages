@@ -291,6 +291,7 @@
     <string name="share">Share</string>
     <string name="share_profile">Share profile</string>
     <string name="forward">Forward</string>
+    <string name="forward_add_comment">Add a comment</string>
     <string name="delete">Delete</string>
     <string name="replies">%1$d replies</string>
     <string name="reply">1 reply</string>
