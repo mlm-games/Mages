@@ -8,8 +8,8 @@ import org.mlm.mages.AttachmentKind
 import org.mlm.mages.MatrixService
 import org.mlm.mages.MessageEvent
 import org.mlm.mages.captionOr
-import org.mlm.mages.platform.isTgsSticker
-import org.mlm.mages.matrix.EventType
+import org.mlm.mages.ui.components.AttachmentData
+import org.mlm.mages.ui.components.OutgoingMediaMode
 import org.mlm.mages.matrix.allowsMediaPreviews
 import org.mlm.mages.settings.AppSettings
 import org.mlm.mages.ui.ForwardableRoom
@@ -84,20 +84,6 @@ suspend fun BatchForwardSummary.userMessage(): String = buildString {
     if (failedRooms > 0) append(" • ").append(getString(Res.string.batch_summary_failed, failedRooms))
 }
 
-enum class ForwardPreviewKind {
-    Text, Image, Video, Audio, File, Sticker, Location, Poll, Call, Encrypted, Redacted, Other
-}
-
-data class ForwardPreviewItem(
-    val eventId: String,
-    val kind: ForwardPreviewKind,
-    val senderLabel: String,
-    val text: String,
-    val thumbnailPath: String? = null,
-    val metaLabel: String? = null,
-    val waveform: List<Float>? = null,
-    val isTgs: Boolean = false,
-)
 
 data class ForwardPickerUiState(
     val isLoading: Boolean = true,
@@ -108,7 +94,7 @@ data class ForwardPickerUiState(
     val isSubmitting: Boolean = false,
     val progress: BatchForwardProgress? = null,
     val roomStatuses: Map<String, RoomForwardStatus> = emptyMap(),
-    val previewItems: List<ForwardPreviewItem> = emptyList(),
+    val previewAttachments: List<AttachmentData> = emptyList(),
     val comment: String = "",
 ) {
     val filteredRooms: List<ForwardableRoom>
@@ -176,7 +162,7 @@ class ForwardPickerViewModel(
             updateState {
                 copy(
                     eventCount = eventsToForward.size,
-                    previewItems = eventsToForward.map { it.toForwardPreviewItem() }
+                    previewAttachments = eventsToForward.map { it.toForwardAttachment() }
                 )
             }
             resolvePreviewThumbnails(eventsToForward)
@@ -202,62 +188,75 @@ class ForwardPickerViewModel(
         updateState { copy(comment = value) }
     }
 
-    private fun MessageEvent.toForwardPreviewItem(): ForwardPreviewItem {
+    private fun MessageEvent.toForwardAttachment(): AttachmentData {
         val senderLabel = senderDisplayName?.takeIf { it.isNotBlank() }
             ?: sender.substringAfter("@").substringBefore(":")
         val excerpt = body.replace('\n', ' ').trim().take(140)
         val attachment = this.attachment
-        var kind = ForwardPreviewKind.Text
-        var text = excerpt
-        var metaLabel: String? = null
-        var waveform: List<Float>? = null
-        when {
-            isRedacted -> kind = ForwardPreviewKind.Redacted
-            utd != null -> kind = ForwardPreviewKind.Encrypted
-            pollData != null -> {
-                kind = ForwardPreviewKind.Poll
-                text = pollData!!.question.replace('\n', ' ').trim().take(140)
-            }
-            sticker != null -> kind = ForwardPreviewKind.Sticker
+        val poll = pollData
+        return when {
+            sticker != null -> AttachmentData(
+                path = "",
+                mimeType = sticker!!.mime ?: "image/*",
+                fileName = senderLabel,
+                sizeBytes = sticker!!.sizeBytes ?: 0,
+                mode = OutgoingMediaMode.Sticker,
+                altText = eventId,
+            )
             attachment != null -> {
-                kind = when (attachment.kind) {
-                    AttachmentKind.Image -> ForwardPreviewKind.Image
-                    AttachmentKind.Video -> ForwardPreviewKind.Video
-                    AttachmentKind.Audio -> ForwardPreviewKind.Audio
-                    AttachmentKind.File -> ForwardPreviewKind.File
-                }
-                text = attachment.captionOr(body)
+                val caption = attachment.captionOr(body)
                     ?.replace('\n', ' ')
                     ?.trim()
                     ?.take(140)
-                    ?: attachment.fileName
-                    ?: excerpt
-                metaLabel = when (attachment.kind) {
+                val meta = when (attachment.kind) {
                     AttachmentKind.Audio, AttachmentKind.Video ->
                         attachment.durationMs?.let(::formatDurationMs)
                     else -> attachment.sizeBytes?.let(::formatFileSize)
                 }
-                if (attachment.kind == AttachmentKind.Audio) {
-                    waveform = attachment.waveform
+                val label = when (attachment.kind) {
+                    AttachmentKind.Image, AttachmentKind.Video ->
+                        caption ?: attachment.fileName ?: excerpt
+                    else -> listOfNotNull(
+                        senderLabel,
+                        caption ?: attachment.fileName ?: excerpt.takeIf { it.isNotBlank() },
+                        meta,
+                    ).joinToString(" · ")
                 }
+                AttachmentData(
+                    path = "",
+                    mimeType = attachment.mime ?: when (attachment.kind) {
+                        AttachmentKind.Image -> "image/*"
+                        AttachmentKind.Video -> "video/*"
+                        AttachmentKind.Audio -> "audio/*"
+                        AttachmentKind.File -> "application/octet-stream"
+                    },
+                    fileName = label,
+                    sizeBytes = attachment.sizeBytes ?: 0,
+                    altText = eventId,
+                )
             }
-            liveLocation != null -> {
-                kind = ForwardPreviewKind.Location
-                text = liveLocation!!.geoUri.toLatLonLabel() ?: excerpt
-            }
-            eventType == EventType.CallInvite ||
-                eventType == EventType.CallNotification -> kind = ForwardPreviewKind.Call
-            eventType == EventType.Unsupported ||
-                eventType == EventType.Unknown -> kind = ForwardPreviewKind.Other
+            poll != null -> AttachmentData(
+                path = "",
+                mimeType = "text/plain",
+                fileName = "$senderLabel: ${poll.question.replace('\n', ' ').trim().take(140)}",
+                sizeBytes = 0,
+                altText = eventId,
+            )
+            liveLocation != null -> AttachmentData(
+                path = "",
+                mimeType = "text/plain",
+                fileName = "$senderLabel: ${liveLocation!!.geoUri.toLatLonLabel() ?: excerpt}",
+                sizeBytes = 0,
+                altText = eventId,
+            )
+            else -> AttachmentData(
+                path = "",
+                mimeType = "text/plain",
+                fileName = if (excerpt.isBlank()) senderLabel else "$senderLabel: $excerpt",
+                sizeBytes = 0,
+                altText = eventId,
+            )
         }
-        return ForwardPreviewItem(
-            eventId = eventId,
-            kind = kind,
-            senderLabel = senderLabel,
-            text = text,
-            metaLabel = metaLabel,
-            waveform = waveform,
-        )
     }
 
     private fun String.toLatLonLabel(): String? {
@@ -305,28 +304,16 @@ class ForwardPickerViewModel(
             val mode = settingsRepository.flow.first().mediaPreviews
             if (!mode.allowsMediaPreviews(null)) return@launch
             events.forEach { event ->
-                val sticker = event.sticker
-                val attachment = event.attachment
-                val path = when {
-                    sticker != null ->
-                        runSafe { service.downloadStickerToCache(sticker) }?.getOrNull()
-                    attachment != null &&
-                        (attachment.kind == AttachmentKind.Image || attachment.kind == AttachmentKind.Video) ->
-                        runSafe { service.previewThumbnail(attachment) }?.getOrNull()
-                    else -> null
+                val attachment = event.attachment ?: return@forEach
+                if (attachment.kind != AttachmentKind.Image && attachment.kind != AttachmentKind.Video) {
+                    return@forEach
                 }
+                val path = runSafe { service.previewThumbnail(attachment) }?.getOrNull()
                 if (!path.isNullOrBlank()) {
                     updateState {
                         copy(
-                            previewItems = previewItems.map { item ->
-                                if (item.eventId == event.eventId) {
-                                    item.copy(
-                                        thumbnailPath = path,
-                                        isTgs = sticker != null && isTgsSticker(sticker.mime, path),
-                                    )
-                                } else {
-                                    item
-                                }
+                            previewAttachments = previewAttachments.map { item ->
+                                if (item.altText == event.eventId) item.copy(path = path) else item
                             }
                         )
                     }
@@ -350,6 +337,7 @@ class ForwardPickerViewModel(
 
     fun submitForward() {
         if (!currentState.canSubmit) return
+        val comment = currentState.comment.trim()
 
         if (eventsToForward.isEmpty()) {
             launch {
@@ -401,7 +389,6 @@ class ForwardPickerViewModel(
                 var successCount = 0
                 var firstError: String? = null
 
-                val comment = currentState.comment.trim()
                 if (comment.isNotEmpty()) {
                     val sent = runSafe { service.port.send(room.roomId, comment) }?.isSuccess == true
                     if (!sent && firstError == null) {

@@ -11,23 +11,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.request.ImageRequest
-import coil3.request.crossfade
-import org.jetbrains.compose.resources.DrawableResource
 import org.koin.compose.koinInject
+import org.mlm.mages.ui.components.composer.MessageComposer
 import org.mlm.mages.ui.ForwardableRoom
 import org.mlm.mages.ui.components.snackbar.SnackbarManager
 import org.mlm.mages.ui.components.snackbar.rememberErrorPoster
 import org.mlm.mages.ui.components.snackbar.snackbarHost
 import org.mlm.mages.ui.theme.Spacing
 import org.mlm.mages.ui.viewmodel.*
-import org.mlm.mages.ui.components.sticker.TgsSticker
 import org.mlm.mages.ui.components.sheets.RoomAvatar
 import org.mlm.mages.ui.components.sheets.RoomSelectionList
 import org.mlm.mages.ui.components.sheets.SelectedRoomsRow
@@ -85,11 +79,45 @@ fun ForwardPickerScreen(
         },
         snackbarHost = { snackbarManager.snackbarHost() },
         bottomBar = {
-            ForwardActionBar(
-                state = state,
-                onSubmit = viewModel::submitForward,
-                onCommentChange = viewModel::setComment
-            )
+            Column {
+                state.progress?.let { progress ->
+                    Surface(shadowElevation = 8.dp) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(Spacing.md),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.forwarding_room_progress, progress.completedRooms + 1, progress.totalRooms),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            val totalWork = (progress.totalRooms * maxOf(progress.totalMessages, 1)).coerceAtLeast(1)
+                            val currentWork =
+                                (progress.completedRooms * maxOf(progress.totalMessages, 1) + progress.currentMessage)
+                                    .coerceAtMost(totalWork)
+                            LinearWavyProgressIndicator(
+                                progress = { currentWork.toFloat() / totalWork.toFloat() },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+                MessageComposer(
+                    value = state.comment,
+                    enabled = !state.isSubmitting && !state.isLoading && state.selectedRoomIds.isNotEmpty(),
+                    isOffline = false,
+                    replyingTo = null,
+                    editing = null,
+                    attachments = state.previewAttachments,
+                    isUploadingAttachment = false,
+                    onValueChange = viewModel::setComment,
+                    onSend = viewModel::submitForward,
+                    onCancelReply = {},
+                    onCancelEdit = {},
+                    enableSlashCommands = false,
+                )
+            }
         }
     ) { padding ->
         Column(
@@ -117,181 +145,6 @@ fun ForwardPickerScreen(
             )
         }
     }
-}
-
-@Composable
-private fun ForwardActionBar(
-    state: ForwardPickerUiState,
-    onSubmit: () -> Unit,
-    onCommentChange: (String) -> Unit
-) {
-    Surface(shadowElevation = 8.dp) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (state.previewItems.isNotEmpty()) {
-                ForwardPreviewStrip(items = state.previewItems)
-            }
-
-            OutlinedTextField(
-                value = state.comment,
-                onValueChange = onCommentChange,
-                enabled = !state.isSubmitting,
-                placeholder = { Text(stringResource(Res.string.forward_add_comment)) },
-                maxLines = 3,
-                modifier = Modifier.fillMaxWidth()
-            )
-            state.progress?.let { progress ->
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(Res.string.forwarding_room_progress, progress.completedRooms + 1, progress.totalRooms),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    val totalWork = (progress.totalRooms * maxOf(progress.totalMessages, 1)).coerceAtLeast(1)
-                    val currentWork =
-                        (progress.completedRooms * maxOf(progress.totalMessages, 1) + progress.currentMessage)
-                            .coerceAtMost(totalWork)
-
-                    LinearWavyProgressIndicator(
-                        progress = { currentWork.toFloat() / totalWork.toFloat() },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-
-            Button(
-                onClick = onSubmit,
-                enabled = state.canSubmit,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (state.isSubmitting) {
-                    CircularWavyProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.forwarding))
-                } else {
-                    val label = when (state.selectedCount) {
-                        0 -> stringResource(Res.string.select_rooms)
-                        1 -> stringResource(Res.string.forward_to_1_room)
-                        else -> stringResource(Res.string.forward_to_n_rooms, state.selectedCount)
-                    }
-                    Text(label)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ForwardPreviewStrip(items: List<ForwardPreviewItem>) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(items, key = { it.eventId }) { item ->
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.width(104.dp)
-            ) {
-                Column(Modifier.padding(6.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(MaterialTheme.shapes.small)
-                            .background(MaterialTheme.colorScheme.surface),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        when {
-                            item.thumbnailPath != null && item.isTgs -> TgsSticker(
-                                source = item.thumbnailPath,
-                                animate = false,
-                                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            item.thumbnailPath != null -> AsyncImage(
-                                model = ImageRequest.Builder(LocalPlatformContext.current)
-                                    .data(item.thumbnailPath)
-                                    .crossfade(true)
-                                    .build(),
-                                contentDescription = null,
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            item.kind == ForwardPreviewKind.Audio && !item.waveform.isNullOrEmpty() -> {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    item.waveform.take(16).forEach { level ->
-                                        Box(
-                                            modifier = Modifier
-                                                .width(2.dp)
-                                                .height((4f + level.coerceIn(0f, 1f) * 20f).dp)
-                                                .clip(MaterialTheme.shapes.extraSmall)
-                                                .background(MaterialTheme.colorScheme.primary)
-                                        )
-                                    }
-                                }
-                            }
-                            else -> Icon(
-                                painter = painterResource(item.kind.iconRes()),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = item.senderLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (item.text.isNotBlank()) {
-                        Text(
-                            text = item.text,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    item.metaLabel?.let { meta ->
-                        Text(
-                            text = meta,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun ForwardPreviewKind.iconRes(): DrawableResource = when (this) {
-    ForwardPreviewKind.Text -> Res.drawable.ic_text_fields
-    ForwardPreviewKind.Image -> Res.drawable.ic_image
-    ForwardPreviewKind.Video -> Res.drawable.ic_videocam
-    ForwardPreviewKind.Audio -> Res.drawable.ic_audio_file
-    ForwardPreviewKind.File -> Res.drawable.ic_attach_file
-    ForwardPreviewKind.Sticker -> Res.drawable.ic_sentiment_satisfied
-    ForwardPreviewKind.Location -> Res.drawable.ic_location_on
-    ForwardPreviewKind.Poll -> Res.drawable.ic_bar_chart
-    ForwardPreviewKind.Call -> Res.drawable.ic_call
-    ForwardPreviewKind.Encrypted -> Res.drawable.ic_lock_filled
-    ForwardPreviewKind.Redacted -> Res.drawable.ic_close
-    ForwardPreviewKind.Other -> Res.drawable.ic_attach_file
 }
 
 @Composable

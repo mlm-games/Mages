@@ -11,7 +11,6 @@ import mages.shared.generated.resources.ic_videocam
 import org.jetbrains.compose.resources.painterResource
 import android.content.Context
 import android.content.Intent
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -21,7 +20,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import org.mlm.mages.R
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,12 +42,10 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -63,10 +59,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,6 +76,8 @@ import org.mlm.mages.ui.ForwardableRoom
 import org.mlm.mages.ui.loadForwardableRooms
 import org.mlm.mages.ui.theme.MainTheme
 import org.mlm.mages.ui.theme.Spacing
+import org.mlm.mages.ui.components.AttachmentData
+import org.mlm.mages.ui.components.composer.MessageComposer
 import org.mlm.mages.ui.components.sheets.RoomSelectionList
 import org.mlm.mages.ui.components.sheets.SelectedRoomsRow
 import java.io.File
@@ -345,6 +340,84 @@ private fun ShareReceiverScreen(
         rooms.filter { it.roomId in selectedRoomIds }
     }
 
+    var shareFiles by remember {
+        mutableStateOf(
+            when (sharedContent) {
+                is SharedContent.Text -> emptyList()
+                is SharedContent.SingleFile -> listOf(
+                    SharedFile(sharedContent.uri, sharedContent.mimeType, sharedContent.fileName)
+                )
+                is SharedContent.MultipleFiles -> sharedContent.files
+            }
+        )
+    }
+
+    val previewAttachments = remember(shareFiles) {
+        shareFiles.map { file ->
+            AttachmentData(
+                path = file.uri.toString(),
+                mimeType = file.mimeType,
+                fileName = file.fileName,
+                sizeBytes = 0,
+            )
+        }
+    }
+
+    fun sendShare() {
+        if (selectedRooms.isEmpty() || isSending) return
+        if (sharedContent !is SharedContent.Text && shareFiles.isEmpty()) return
+
+        scope.launch {
+            isSending = true
+
+            val effective = when (sharedContent) {
+                is SharedContent.MultipleFiles -> sharedContent.copy(files = shareFiles)
+                else -> sharedContent
+            }
+            val prepared = try {
+                prepareSharedContent(context, effective, composerText)
+            } catch (_: Exception) {
+                null
+            }
+
+            if (prepared == null) {
+                isSending = false
+                transientMessage = context.getString(R.string.share_could_not_read)
+                return@launch
+            }
+
+            try {
+                val results = mutableListOf<ShareRoomResult>()
+
+                selectedRooms.forEachIndexed { index, room ->
+                    progress = ShareBatchProgress(
+                        currentRoomIndex = index + 1,
+                        totalRooms = selectedRooms.size,
+                        currentRoomName = room.name
+                    )
+
+                    val success = sendPreparedSharedContent(
+                        service = service,
+                        roomId = room.roomId,
+                        content = prepared
+                    )
+
+                    results += ShareRoomResult(
+                        roomId = room.roomId,
+                        roomName = room.name,
+                        success = success
+                    )
+                }
+
+                onCompleted(ShareBatchSummary(results))
+            } finally {
+                progress = null
+                isSending = false
+                prepared.cleanup()
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -360,63 +433,52 @@ private fun ShareReceiverScreen(
             )
         },
         bottomBar = {
-            ShareActionBar(
-                selectedCount = selectedRooms.size,
-                isSending = isSending,
-                progress = progress,
-                messageText = composerText,
-                onMessageTextChange = { composerText = it },
-                isTextContent = sharedContent is SharedContent.Text,
-                onSend = {
-                    if (selectedRooms.isEmpty() || isSending) return@ShareActionBar
-
-                    scope.launch {
-                        isSending = true
-
-                        val prepared = try {
-                            prepareSharedContent(context, sharedContent, composerText)
-                        } catch (_: Exception) {
-                            null
-                        }
-
-                        if (prepared == null) {
-                            isSending = false
-                            transientMessage = context.getString(R.string.share_could_not_read)
-                            return@launch
-                        }
-
-                        try {
-                            val results = mutableListOf<ShareRoomResult>()
-
-                            selectedRooms.forEachIndexed { index, room ->
-                                progress = ShareBatchProgress(
-                                    currentRoomIndex = index + 1,
-                                    totalRooms = selectedRooms.size,
-                                    currentRoomName = room.name
-                                )
-
-                                val success = sendPreparedSharedContent(
-                                    service = service,
-                                    roomId = room.roomId,
-                                    content = prepared
-                                )
-
-                                results += ShareRoomResult(
-                                    roomId = room.roomId,
-                                    roomName = room.name,
-                                    success = success
-                                )
-                            }
-
-                            onCompleted(ShareBatchSummary(results))
-                        } finally {
-                            progress = null
-                            isSending = false
-                            prepared.cleanup()
+            Column {
+                progress?.let { currentProgress ->
+                    Surface(shadowElevation = 8.dp) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(Spacing.md),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.share_sending_to,
+                                    currentProgress.currentRoomName,
+                                    currentProgress.currentRoomIndex,
+                                    currentProgress.totalRooms
+                                ),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            LinearWavyProgressIndicator(
+                                progress = {
+                                    currentProgress.currentRoomIndex.toFloat() / currentProgress.totalRooms
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }
-            )
+                MessageComposer(
+                    value = composerText,
+                    enabled = !isSending && selectedRooms.isNotEmpty() &&
+                        (sharedContent is SharedContent.Text || shareFiles.isNotEmpty()),
+                    isOffline = false,
+                    replyingTo = null,
+                    editing = null,
+                    attachments = previewAttachments,
+                    isUploadingAttachment = false,
+                    onValueChange = { composerText = it },
+                    onSend = { sendShare() },
+                    onCancelReply = {},
+                    onCancelEdit = {},
+                    onRemoveAttachment = { index ->
+                        shareFiles = shareFiles.filterIndexed { i, _ -> i != index }
+                    },
+                    enableSlashCommands = false,
+                )
+            }
         }
     ) { padding ->
         Column(
@@ -424,13 +486,6 @@ private fun ShareReceiverScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            SharePreview(
-                content = sharedContent,
-                modifier = Modifier.padding(Spacing.md)
-            )
-
-            HorizontalDivider()
-
             if (selectedRooms.isNotEmpty()) {
                 SelectedRoomsRow(
                     rooms = selectedRooms,
@@ -459,302 +514,6 @@ private fun ShareReceiverScreen(
             )
         }
     }
-}
-
-@Composable
-private fun ShareActionBar(
-    selectedCount: Int,
-    isSending: Boolean,
-    progress: ShareBatchProgress?,
-    messageText: String,
-    onMessageTextChange: (String) -> Unit,
-    isTextContent: Boolean,
-    onSend: () -> Unit
-) {
-    Surface(shadowElevation = 8.dp) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedTextField(
-                value = messageText,
-                onValueChange = onMessageTextChange,
-                enabled = !isSending,
-                placeholder = { Text(stringResource(R.string.share_add_message)) },
-                maxLines = 3,
-                modifier = Modifier.fillMaxWidth()
-            )
-            progress?.let {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(
-                            R.string.share_sending_to,
-                            it.currentRoomName, it.currentRoomIndex, it.totalRooms
-                        ),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    LinearWavyProgressIndicator(
-                        progress = { it.currentRoomIndex.toFloat() / it.totalRooms.toFloat() },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-
-            Button(
-                onClick = onSend,
-                enabled = selectedCount > 0 && !isSending && (!isTextContent || messageText.isNotBlank()),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (isSending) {
-                    CircularWavyProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.share_sending))
-                } else {
-                    Text(
-                        when (selectedCount) {
-                            0 -> stringResource(R.string.share_select_rooms)
-                            1 -> stringResource(R.string.share_send_one)
-                            else -> stringResource(R.string.share_send_n, selectedCount)
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SelectedRoomsRow(
-    rooms: List<ForwardableRoom>,
-    enabled: Boolean,
-    onRemove: (String) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = Spacing.xs)
-    ) {
-        Text(
-            text = stringResource(R.string.share_selected_rooms),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
-        )
-
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = Spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(rooms, key = { it.roomId }) { room ->
-                AssistChip(
-                    onClick = { if (enabled) onRemove(room.roomId) },
-                    label = {
-                        Text(
-                            text = room.name,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    trailingIcon = {
-                        Icon(painterResource(Res.drawable.ic_close), contentDescription = "Remove")
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SharePreview(
-    content: SharedContent,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = MaterialTheme.shapes.medium,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(Spacing.md),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val icon = when (content) {
-                is SharedContent.Text -> painterResource(Res.drawable.ic_text_fields)
-                is SharedContent.SingleFile -> when {
-                    content.mimeType.startsWith("image/") -> painterResource(Res.drawable.ic_image)
-                    content.mimeType.startsWith("video/") -> painterResource(Res.drawable.ic_videocam)
-                    content.mimeType.startsWith("audio/") -> painterResource(Res.drawable.ic_audio_file)
-                    else -> painterResource(Res.drawable.ic_attach_file)
-                }
-
-                is SharedContent.MultipleFiles -> painterResource(Res.drawable.ic_folder)
-            }
-
-            if (content is SharedContent.SingleFile &&
-                (content.mimeType.startsWith("image/") || content.mimeType.startsWith("video/"))
-            ) {
-                SharedFileThumbnail(
-                    uri = content.uri,
-                    mimeType = content.mimeType,
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(MaterialTheme.shapes.medium)
-                )
-            } else {
-                Icon(
-                    painter = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-
-            Spacer(Modifier.width(Spacing.md))
-
-            Column(modifier = Modifier.weight(1f)) {
-                when (content) {
-                    is SharedContent.Text -> {
-                        Text(
-                            text = stringResource(R.string.share_text_message),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = content.text,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    is SharedContent.SingleFile -> {
-                        Text(
-                            text = content.fileName,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = content.mimeType,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        content.caption?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    is SharedContent.MultipleFiles -> {
-                        Text(
-                            text = stringResource(R.string.share_n_files, content.files.size),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = content.files.take(3).joinToString(", ") { it.fileName },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        val thumbs = content.files
-                            .filter { it.mimeType.startsWith("image/") || it.mimeType.startsWith("video/") }
-                            .take(6)
-                        if (thumbs.isNotEmpty()) {
-                            Spacer(Modifier.height(Spacing.sm))
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                items(thumbs, key = { it.uri.toString() }) { file ->
-                                    SharedFileThumbnail(
-                                        uri = file.uri,
-                                        mimeType = file.mimeType,
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .clip(MaterialTheme.shapes.small)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SharedFileThumbnail(uri: Uri, mimeType: String, modifier: Modifier = Modifier) {
-    when {
-        mimeType.startsWith("image/") -> coil3.compose.AsyncImage(
-            model = uri,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-        )
-
-        mimeType.startsWith("video/") -> {
-            val thumbnail = rememberVideoThumbnail(uri)
-            if (thumbnail != null) {
-                Image(
-                    bitmap = thumbnail,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = modifier
-                )
-            } else {
-                Box(modifier, contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_videocam),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-        }
-
-        else -> Box(modifier, contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_attach_file),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun rememberVideoThumbnail(uri: Uri): androidx.compose.ui.graphics.ImageBitmap? {
-    val context = LocalContext.current.applicationContext
-    var bitmap by remember(uri) {
-        mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
-    }
-    LaunchedEffect(uri) {
-        bitmap = withContext(Dispatchers.IO) {
-            runCatching {
-                val retriever = MediaMetadataRetriever()
-                try {
-                    retriever.setDataSource(context, uri)
-                    retriever
-                        .getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                        ?.asImageBitmap()
-                } finally {
-                    retriever.release()
-                }
-            }.getOrNull()
-        }
-    }
-    return bitmap
 }
 
 private suspend fun prepareSharedContent(
