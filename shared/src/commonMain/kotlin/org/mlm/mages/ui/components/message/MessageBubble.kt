@@ -402,10 +402,7 @@ fun MessageBubble(
                                     FileAttachmentBubble(attachment, isMine, bubbleTextColor, onOpenAttachment, onLongPress)
                                     if (!attachment.caption.isNullOrBlank()) {
                                         Spacer(Modifier.height(Spacing.xs))
-                                        TimestampLayout(
-                                            position = TimestampPosition.Aligned,
-                                            timestamp = { timestampContent(bubbleTextColor) },
-                                        ) {
+                                        if (attachment.caption.trim() == "↷ Forwarded") {
                                             FormattedBodyText(
                                                 formattedBody = attachment.captionFormattedBody,
                                                 fallbackBody = attachment.caption,
@@ -416,6 +413,31 @@ fun MessageBubble(
                                                 mentionsRoom = model.mentionsRoom,
                                                 onMentionClick = onMentionClick
                                             )
+                                            Spacer(Modifier.height(Spacing.xs))
+                                            MessageTimeAndStatus(
+                                                timestamp = model.timestamp,
+                                                isEdited = model.isEdited,
+                                                textColor = bubbleTextColor,
+                                                isPinned = model.isPinned,
+                                                isMine = isMine,
+                                                modifier = Modifier.align(horizontalAlignment)
+                                            )
+                                        } else {
+                                            TimestampLayout(
+                                                position = TimestampPosition.Aligned,
+                                                timestamp = { timestampContent(bubbleTextColor) },
+                                            ) {
+                                                FormattedBodyText(
+                                                    formattedBody = attachment.captionFormattedBody,
+                                                    fallbackBody = attachment.caption,
+                                                    color = bubbleTextColor,
+                                                    containerColor = bubbleContainerColor,
+                                                    emotePaths = emotePaths,
+                                                    mentionRefs = model.mentions,
+                                                    mentionsRoom = model.mentionsRoom,
+                                                    onMentionClick = onMentionClick
+                                                )
+                                            }
                                         }
                                     } else {
                                         Spacer(Modifier.height(Spacing.xs))
@@ -473,10 +495,7 @@ fun MessageBubble(
                                     )
                                     if (!attachment.caption.isNullOrBlank()) {
                                         Spacer(Modifier.height(Spacing.xs))
-                                        TimestampLayout(
-                                            position = TimestampPosition.Aligned,
-                                            timestamp = { timestampContent(bubbleTextColor) },
-                                        ) {
+                                        if (attachment.caption.trim() == "↷ Forwarded") {
                                             FormattedBodyText(
                                                 formattedBody = attachment.captionFormattedBody,
                                                 fallbackBody = attachment.caption,
@@ -487,6 +506,31 @@ fun MessageBubble(
                                                 mentionsRoom = model.mentionsRoom,
                                                 onMentionClick = onMentionClick
                                             )
+                                            Spacer(Modifier.height(Spacing.xs))
+                                            MessageTimeAndStatus(
+                                                timestamp = model.timestamp,
+                                                isEdited = model.isEdited,
+                                                textColor = bubbleTextColor,
+                                                isPinned = model.isPinned,
+                                                isMine = isMine,
+                                                modifier = Modifier.align(horizontalAlignment)
+                                            )
+                                        } else {
+                                            TimestampLayout(
+                                                position = TimestampPosition.Aligned,
+                                                timestamp = { timestampContent(bubbleTextColor) },
+                                            ) {
+                                                FormattedBodyText(
+                                                    formattedBody = attachment.captionFormattedBody,
+                                                    fallbackBody = attachment.caption,
+                                                    color = bubbleTextColor,
+                                                    containerColor = bubbleContainerColor,
+                                                    emotePaths = emotePaths,
+                                                    mentionRefs = model.mentions,
+                                                    mentionsRoom = model.mentionsRoom,
+                                                    onMentionClick = onMentionClick
+                                                )
+                                            }
                                         }
                                     } else {
                                         Spacer(Modifier.height(Spacing.xs))
