@@ -9,6 +9,7 @@ import org.mlm.mages.MatrixService
 import org.mlm.mages.MessageEvent
 import org.mlm.mages.captionOr
 import org.mlm.mages.platform.isTgsSticker
+import org.mlm.mages.matrix.EventType
 import org.mlm.mages.matrix.allowsMediaPreviews
 import org.mlm.mages.settings.AppSettings
 import org.mlm.mages.ui.ForwardableRoom
@@ -244,10 +245,10 @@ class ForwardPickerViewModel(
                 kind = ForwardPreviewKind.Location
                 text = liveLocation!!.geoUri.toLatLonLabel() ?: excerpt
             }
-            eventType == org.mlm.mages.EventType.CallInvite ||
-                eventType == org.mlm.mages.EventType.CallNotification -> kind = ForwardPreviewKind.Call
-            eventType == org.mlm.mages.EventType.Unsupported ||
-                eventType == org.mlm.mages.EventType.Unknown -> kind = ForwardPreviewKind.Other
+            eventType == EventType.CallInvite ||
+                eventType == EventType.CallNotification -> kind = ForwardPreviewKind.Call
+            eventType == EventType.Unsupported ||
+                eventType == EventType.Unknown -> kind = ForwardPreviewKind.Other
         }
         return ForwardPreviewItem(
             eventId = eventId,

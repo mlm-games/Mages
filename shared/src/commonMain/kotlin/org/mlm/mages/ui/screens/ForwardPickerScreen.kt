@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import coil3.request.crossfade
+import org.jetbrains.compose.resources.DrawableResource
 import org.koin.compose.koinInject
 import org.mlm.mages.ui.ForwardableRoom
 import org.mlm.mages.ui.components.snackbar.SnackbarManager
@@ -277,7 +279,7 @@ private fun ForwardPreviewStrip(items: List<ForwardPreviewItem>) {
     }
 }
 
-private fun ForwardPreviewKind.iconRes(): Int = when (this) {
+private fun ForwardPreviewKind.iconRes(): DrawableResource = when (this) {
     ForwardPreviewKind.Text -> Res.drawable.ic_text_fields
     ForwardPreviewKind.Image -> Res.drawable.ic_image
     ForwardPreviewKind.Video -> Res.drawable.ic_videocam
