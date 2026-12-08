@@ -4563,7 +4563,7 @@ fn map_timeline_event(
                             is_live: ll_state.is_live(),
                             beacon_info_event_id,
                         });
-                        body = format!("{} shared live location", ev.sender());
+                        body = format!("{} shared live location", sender_display_name(ev));
                     } else {
                         live_location = Some(LiveLocationEvent {
                             user_id: ev.sender().to_string(),
@@ -4572,7 +4572,7 @@ fn map_timeline_event(
                             is_live: ll_state.is_live(),
                             beacon_info_event_id,
                         });
-                        body = format!("{} started sharing live location", ev.sender());
+                        body = format!("{} started sharing live location", sender_display_name(ev));
                     }
                 }
                 _ => {
@@ -5724,7 +5724,7 @@ fn map_latest_event_from_content(
         }
         TimelineItemContent::MembershipChange(ch) => {
             use matrix_sdk_ui::timeline::MembershipChange as MC;
-            let subject = ch.user_id().to_string();
+            let subject = display_name_or_localpart(ch.user_id(), ch.display_name());
             body = Some(match ch.change() {
                 Some(MC::Joined) => format!("{subject} joined the room"),
                 Some(MC::Left) => format!("{subject} left the room"),
@@ -5890,7 +5890,7 @@ fn try_map_timeline_event(
         }
         TimelineItemContent::MembershipChange(ch) => {
             use matrix_sdk_ui::timeline::MembershipChange as MC;
-            let subject = ch.user_id().to_string();
+            let subject = display_name_or_localpart(ch.user_id(), ch.display_name());
             body = Some(match ch.change() {
                 Some(MC::Joined) => format!("{subject} joined the room"),
                 Some(MC::Left) => format!("{subject} left the room"),
@@ -6036,55 +6036,110 @@ fn strip_reply_fallback(body: &str) -> String {
     }
 }
 
+fn display_name_or_localpart(user_id: &ruma::UserId, display_name: Option<String>) -> String {
+    display_name
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| user_id.localpart().to_string())
+}
+
+fn sender_display_name(ev: &EventTimelineItem) -> String {
+    let user_id = ev.sender();
+    let name = match ev.sender_profile() {
+        TimelineDetails::Ready(profile) => profile
+            .display_name
+            .clone()
+            .filter(|name| !name.is_empty())
+            .map(|name| {
+                if profile.display_name_ambiguous {
+                    format!("{name} ({user_id})")
+                } else {
+                    name
+                }
+            }),
+        _ => None,
+    };
+    name.unwrap_or_else(|| user_id.localpart().to_string())
+}
+
 fn render_membership_change(
     ev: &EventTimelineItem,
     ch: &matrix_sdk_ui::timeline::RoomMembershipChange,
 ) -> String {
+    use matrix_sdk::ruma::events::StateEventContentChange;
     use matrix_sdk_ui::timeline::MembershipChange as MC;
 
-    let actor = ev.sender().to_string();
-    let subject = ch.user_id().to_string();
+    let actor = sender_display_name(ev);
+    let subject = display_name_or_localpart(ch.user_id(), ch.display_name());
+    let reason = match ch.content() {
+        StateEventContentChange::Original { content, .. } => {
+            content.reason.clone().filter(|reason| !reason.is_empty())
+        }
+        _ => None,
+    };
+    let with_reason = |text: String| match &reason {
+        Some(reason) => format!("{text} ({reason})"),
+        None => text,
+    };
 
     match ch.change() {
         Some(MC::Joined) => format!("{subject} joined the room"),
         Some(MC::Left) => format!("{subject} left the room"),
         Some(MC::Invited) => format!("{actor} invited {subject}"),
-        Some(MC::Kicked) => format!("{actor} removed {subject}"),
-        Some(MC::Banned) => format!("{actor} banned {subject}"),
+        Some(MC::Kicked) => with_reason(format!("{actor} removed {subject}")),
+        Some(MC::Banned) => with_reason(format!("{actor} banned {subject}")),
         Some(MC::Unbanned) => format!("{actor} unbanned {subject}"),
         Some(MC::InvitationAccepted) => format!("{subject} accepted the invite"),
         Some(MC::InvitationRejected) => format!("{subject} rejected the invite"),
         Some(MC::InvitationRevoked) => format!("{actor} revoked the invite for {subject}"),
-        Some(MC::KickedAndBanned) => format!("{actor} removed and banned {subject}"),
+        Some(MC::KickedAndBanned) => with_reason(format!("{actor} removed and banned {subject}")),
         Some(MC::Knocked) => format!("{subject} knocked"),
         Some(MC::KnockAccepted) => format!("{actor} accepted {subject}"),
         Some(MC::KnockDenied) => format!("{actor} denied {subject}"),
+        Some(MC::KnockRetracted) => format!("{subject} retracted their knock"),
         _ => format!("{subject} updated membership"),
     }
 }
 
 fn render_profile_change(
-    _ev: &EventTimelineItem,
+    ev: &EventTimelineItem,
     pc: &matrix_sdk_ui::timeline::MemberProfileChange,
 ) -> String {
-    let subject = pc.user_id().to_string();
+    let subject = if pc.user_id() == ev.sender() {
+        sender_display_name(ev)
+    } else {
+        pc.user_id().localpart().to_string()
+    };
+
+    let mut parts: Vec<String> = Vec::new();
 
     if let Some(ch) = pc.displayname_change() {
         match (&ch.old, &ch.new) {
-            (None, Some(new)) => return format!("{subject} set their display name to \"{new}\""),
-            (Some(old), Some(new)) if old != new => {
-                return format!("{subject} changed their display name from \"{old}\" to \"{new}\"");
+            (None, Some(new)) => {
+                parts.push(format!("{subject} set their display name to \"{new}\""))
             }
-            (Some(_), None) => return format!("{subject} removed their display name"),
+            (Some(old), Some(new)) if old != new => {
+                parts.push(format!(
+                    "{subject} changed their display name from \"{old}\" to \"{new}\""
+                ))
+            }
+            (Some(_), None) => parts.push(format!("{subject} removed their display name")),
             _ => {}
         }
     }
 
-    if pc.avatar_url_change().is_some() {
-        return format!("{subject} updated their avatar");
+    if let Some(ch) = pc.avatar_url_change() {
+        match (&ch.old, &ch.new) {
+            (_, Some(_)) => parts.push(format!("{subject} changed their avatar")),
+            (Some(_), None) => parts.push(format!("{subject} removed their avatar")),
+            _ => {}
+        }
     }
 
-    format!("{subject} updated their profile")
+    if parts.is_empty() {
+        format!("{subject} updated their profile")
+    } else {
+        parts.join(" ")
+    }
 }
 
 fn map_other_state_type(s: &matrix_sdk_ui::timeline::OtherState) -> EventType {
@@ -6106,7 +6161,7 @@ fn render_other_state(ev: &EventTimelineItem, s: &matrix_sdk_ui::timeline::Other
     use matrix_sdk::ruma::events::StateEventContentChange;
     use matrix_sdk_ui::timeline::AnyOtherStateEventContentChange as A;
 
-    let actor = ev.sender().to_string();
+    let actor = sender_display_name(ev);
     let ty = s.content().event_type().to_string();
 
     // Drop MatrixRTC membership state spam
@@ -6121,25 +6176,147 @@ fn render_other_state(ev: &EventTimelineItem, s: &matrix_sdk_ui::timeline::Other
 
     match s.content() {
         A::RoomName(c) => {
-            let mut name = "";
-            if let StateEventContentChange::Original { content, .. } = c {
-                name = &content.name;
+            let (new_name, old_name) = match c {
+                StateEventContentChange::Original { content, prev_content } => (
+                    content.name.clone(),
+                    prev_content.as_ref().and_then(|prev| prev.name.clone()),
+                ),
+                _ => (String::new(), None),
+            };
+            if new_name.is_empty() {
+                format!("{actor} removed the room name")
+            } else if let Some(old_name) = old_name.filter(|old| !old.is_empty()) {
+                if old_name == new_name {
+                    format!("{actor} changed the room name to {new_name}")
+                } else {
+                    format!("{actor} changed the room name from {old_name} to {new_name}")
+                }
+            } else {
+                format!("{actor} changed the room name to {new_name}")
             }
-            format!("{actor} changed the room name to {name}")
         }
         A::RoomTopic(c) => {
-            let mut topic = "";
-            if let StateEventContentChange::Original { content, .. } = c {
-                topic = &content.topic;
+            let (new_topic, old_topic) = match c {
+                StateEventContentChange::Original { content, prev_content } => (
+                    content.topic.clone(),
+                    prev_content.as_ref().and_then(|prev| prev.topic.clone()),
+                ),
+                _ => (String::new(), None),
+            };
+            if new_topic.is_empty() {
+                format!("{actor} removed the room topic")
+            } else if let Some(old_topic) = old_topic.filter(|old| !old.is_empty()) {
+                if old_topic == new_topic {
+                    format!("{actor} changed the topic to {new_topic}")
+                } else {
+                    format!("{actor} changed the topic from {old_topic} to {new_topic}")
+                }
+            } else {
+                format!("{actor} changed the topic to {new_topic}")
             }
-            format!("{actor} changed the topic to {topic}")
         }
-        A::RoomAvatar(_) => format!("{actor} changed the room avatar"),
+        A::RoomAvatar(c) => {
+            let has_avatar = matches!(
+                c,
+                StateEventContentChange::Original { content, .. } if content.url.is_some()
+            );
+            if has_avatar {
+                format!("{actor} changed the room avatar")
+            } else {
+                format!("{actor} removed the room avatar")
+            }
+        }
         A::RoomEncryption(_) => "Encryption enabled for this room".to_string(),
         A::RoomPinnedEvents(_) => format!("{actor} updated pinned events"),
-        A::RoomPowerLevels(_) => format!("{actor} changed power levels"),
+        A::RoomPowerLevels(c) => render_power_level_change(&actor, c),
         A::RoomCanonicalAlias(_) => format!("{actor} changed the main address"),
         _ => format!("{actor} updated state: {ty}"),
+    }
+}
+
+fn render_power_level_change(
+    actor: &str,
+    change: &matrix_sdk::ruma::events::StateEventContentChange<
+        matrix_sdk::ruma::events::room::power_levels::RoomPowerLevelsEventContent,
+    >,
+) -> String {
+    use matrix_sdk::ruma::events::StateEventContentChange;
+
+    let StateEventContentChange::Original { content, prev_content } = change else {
+        return format!("{actor} changed power levels");
+    };
+    let Some(prev) = prev_content.as_ref() else {
+        return format!("{actor} changed power levels");
+    };
+
+    let mut changes: Vec<String> = Vec::new();
+
+    let mut user_ids: Vec<_> = prev.users.keys().chain(content.users.keys()).collect();
+    user_ids.sort();
+    user_ids.dedup();
+    for user_id in user_ids {
+        let old = prev.users.get(user_id).copied().unwrap_or(prev.users_default);
+        let new = content
+            .users
+            .get(user_id)
+            .copied()
+            .unwrap_or(content.users_default);
+        if old != new {
+            changes.push(format!(
+                "{}'s power level from {old} to {new}",
+                user_id.localpart()
+            ));
+        }
+    }
+
+    let mut event_types: Vec<_> = prev.events.keys().chain(content.events.keys()).collect();
+    event_types.sort();
+    event_types.dedup();
+    for event_type in event_types {
+        let old = prev
+            .events
+            .get(event_type)
+            .copied()
+            .unwrap_or(prev.events_default);
+        let new = content
+            .events
+            .get(event_type)
+            .copied()
+            .unwrap_or(content.events_default);
+        if old != new {
+            changes.push(format!(
+                "the {event_type} power level from {old} to {new}"
+            ));
+        }
+    }
+
+    let scalars: [(&str, ruma::Int, ruma::Int); 7] = [
+        ("default power level", prev.users_default, content.users_default),
+        (
+            "default message power level",
+            prev.events_default,
+            content.events_default,
+        ),
+        (
+            "default state power level",
+            prev.state_default,
+            content.state_default,
+        ),
+        ("invite power level", prev.invite, content.invite),
+        ("kick power level", prev.kick, content.kick),
+        ("ban power level", prev.ban, content.ban),
+        ("redact power level", prev.redact, content.redact),
+    ];
+    for (label, old, new) in scalars {
+        if old != new {
+            changes.push(format!("the {label} from {old} to {new}"));
+        }
+    }
+
+    if changes.is_empty() {
+        format!("{actor} changed power levels")
+    } else {
+        format!("{actor} changed power levels: {}", changes.join("; "))
     }
 }
 
