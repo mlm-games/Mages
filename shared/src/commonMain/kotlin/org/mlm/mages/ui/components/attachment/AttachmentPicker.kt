@@ -144,10 +144,7 @@ fun AttachmentPicker(
                             currentPlatform == SettingPlatform.JVM
                         )
                 ) {
-                    if (
-                        onShareStaticLocation != null &&
-                        (currentPlatform == SettingPlatform.ANDROID || currentPlatform == SettingPlatform.JVM)
-                    ) {
+                    if (onShareStaticLocation != null) {
                         AttachmentOption(
                             painterResource(Res.drawable.ic_location_on),
                             stringResource(Res.string.picker_location),
