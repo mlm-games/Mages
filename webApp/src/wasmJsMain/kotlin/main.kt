@@ -13,6 +13,7 @@ import org.mlm.mages.nav.parseMatrixLink
 import org.mlm.mages.platform.Notifier
 import org.mlm.mages.platform.SettingsProvider
 import org.mlm.mages.platform.installWebImageLoader
+import org.mlm.mages.platform.installWebMapLibre
 import org.mlm.mages.platform.requestNotificationPermissionFromUserGesture
 import org.mlm.mages.settings.RequestNotificationPermissionAction
 import org.mlm.mages.settings.TestNotificationAction
@@ -24,6 +25,7 @@ private fun markBooted(): Unit = js("window.__magesBooted = true")
 fun main() {
     markBooted()
     installWebImageLoader()
+    installWebMapLibre()
 
     val settingsRepo = SettingsProvider.get()
 

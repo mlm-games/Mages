@@ -147,6 +147,7 @@ kotlin {
             implementation(libs.filekit.core)
             implementation(libs.filekit.dialogs.compose)
             implementation(libs.kermit)
+            implementation(libs.maplibre.compose)
         }
 
         val gadulkaMain by creating {
@@ -156,15 +157,7 @@ kotlin {
             }
         }
 
-        val maplibreMain by creating {
-            dependsOn(commonMain.get())
-            dependencies {
-                implementation(libs.maplibre.compose)
-            }
-        }
-
         androidMain {
-            dependsOn(maplibreMain)
             dependsOn(gadulkaMain)
             dependencies {
                 implementation(project.dependencies.platform(libs.androidx.compose.bom))
@@ -192,7 +185,6 @@ kotlin {
         }
 
         jvmMain {
-            dependsOn(maplibreMain)
             dependencies {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.net.jna)
