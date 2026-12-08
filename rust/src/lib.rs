@@ -4326,22 +4326,49 @@ fn map_reply_preview(
         }
         TimelineItemContent::MembershipChange(change) => Some(ReplyPreview {
             kind: ReplyPreviewKind::Unsupported,
-            text: Some(format!("{} updated membership", change.user_id())),
+            text: Some(render_membership_change_text(
+                &profile_display_name(&ev.sender, &ev.sender_profile),
+                !me.is_empty() && ev.sender.as_str() == me,
+                change,
+                me,
+            )),
             attachment: None,
             sticker: None,
         }),
-        TimelineItemContent::ProfileChange(_) => Some(ReplyPreview {
-            kind: ReplyPreviewKind::Unsupported,
-            text: Some("Profile updated".to_owned()),
-            attachment: None,
-            sticker: None,
-        }),
-        TimelineItemContent::OtherState(state) => Some(ReplyPreview {
-            kind: ReplyPreviewKind::Unsupported,
-            text: Some(format!("State updated: {}", state.content().event_type())),
-            attachment: None,
-            sticker: None,
-        }),
+        TimelineItemContent::ProfileChange(change) => {
+            let subject = if change.user_id().as_str() == ev.sender.as_str() {
+                profile_display_name(&ev.sender, &ev.sender_profile)
+            } else {
+                change.user_id().localpart().to_string()
+            };
+            Some(ReplyPreview {
+                kind: ReplyPreviewKind::Unsupported,
+                text: Some(render_profile_change_text(
+                    &subject,
+                    change.user_id().as_str() == me,
+                    change,
+                )),
+                attachment: None,
+                sticker: None,
+            })
+        }
+        TimelineItemContent::OtherState(state) => {
+            let text = render_other_state_text(
+                &profile_display_name(&ev.sender, &ev.sender_profile),
+                !me.is_empty() && ev.sender.as_str() == me,
+                state.content(),
+            );
+            Some(ReplyPreview {
+                kind: ReplyPreviewKind::Unsupported,
+                text: Some(if text.is_empty() {
+                    format!("State updated: {}", state.content().event_type())
+                } else {
+                    text
+                }),
+                attachment: None,
+                sticker: None,
+            })
+        }
         _ => None,
     }
 }
@@ -4581,15 +4608,15 @@ fn map_timeline_event(
             }
         }
         TimelineItemContent::MembershipChange(_) => {
-            body = render_timeline_text(ev);
+            body = render_timeline_text(ev, me);
             event_type = EventType::MembershipChange;
         }
         TimelineItemContent::ProfileChange(_) => {
-            body = render_timeline_text(ev);
+            body = render_timeline_text(ev, me);
             event_type = EventType::ProfileChange;
         }
         TimelineItemContent::OtherState(state) => {
-            body = render_timeline_text(ev);
+            body = render_timeline_text(ev, me);
             event_type = map_other_state_type(state);
             state_event_type = Some(state.content().event_type().to_string());
         }
@@ -4617,7 +4644,7 @@ fn map_timeline_event(
             event_type = EventType::Unsupported;
         }
         _ => {
-            body = render_timeline_text(ev);
+            body = render_timeline_text(ev, me);
         }
     }
 
@@ -5475,13 +5502,13 @@ fn media_search_label(filename: &str, caption: Option<&str>) -> String {
     }
 }
 
-fn render_timeline_text(ev: &EventTimelineItem) -> String {
+fn render_timeline_text(ev: &EventTimelineItem, me: &str) -> String {
     #[allow(unreachable_patterns)]
     match ev.content() {
         TimelineItemContent::MsgLike(msg_like) => render_msg_like(ev, msg_like),
-        TimelineItemContent::MembershipChange(change) => render_membership_change(ev, change),
-        TimelineItemContent::ProfileChange(change) => render_profile_change(ev, change),
-        TimelineItemContent::OtherState(state) => render_other_state(ev, state),
+        TimelineItemContent::MembershipChange(change) => render_membership_change(ev, change, me),
+        TimelineItemContent::ProfileChange(change) => render_profile_change(ev, change, me),
+        TimelineItemContent::OtherState(state) => render_other_state(ev, state, me),
 
         TimelineItemContent::FailedToParseMessageLike { event_type, .. } => {
             format!("Unsupported message-like event: {}", event_type)
@@ -5549,6 +5576,7 @@ pub(crate) async fn latest_room_event_for(
     use matrix_sdk_ui::timeline::{LatestEventValue, RoomExt as _};
 
     let latest = room.latest_event().await;
+    let me = room.own_user_id().to_string();
 
     match latest {
         LatestEventValue::None => {
@@ -5561,7 +5589,7 @@ pub(crate) async fn latest_room_event_for(
             is_own: _,
             profile,
             content,
-        } => map_latest_event_from_content(content, timestamp, sender, &profile),
+        } => map_latest_event_from_content(content, timestamp, sender, &profile, &me),
         LatestEventValue::RemoteInvite {
             timestamp,
             inviter,
@@ -5587,7 +5615,7 @@ pub(crate) async fn latest_room_event_for(
             profile,
             content,
             state: _,
-        } => map_latest_event_from_content(content, timestamp, sender, &profile),
+        } => map_latest_event_from_content(content, timestamp, sender, &profile, &me),
     }
 }
 
@@ -5596,7 +5624,10 @@ fn map_latest_event_from_content(
     timestamp: ruma::MilliSecondsSinceUnixEpoch,
     sender: ruma::OwnedUserId,
     profile: &matrix_sdk_ui::timeline::TimelineDetails<matrix_sdk_ui::timeline::Profile>,
+    me: &str,
 ) -> Option<LatestRoomEvent> {
+    let actor_name = profile_display_name(&sender, profile);
+    let actor_is_me = !me.is_empty() && sender.as_str() == me;
     let sender_display_name = map_sender_profile(&sender, profile).0;
     use matrix_sdk_ui::timeline::TimelineItemContent;
 
@@ -5750,8 +5781,16 @@ fn map_latest_event_from_content(
         TimelineItemContent::ProfileChange(_) => {
             return None;
         }
-        TimelineItemContent::OtherState(_) => {
-            return None;
+        TimelineItemContent::OtherState(state) => {
+            let text = render_other_state_text(&actor_name, actor_is_me, state.content());
+            if text.is_empty() {
+                return None;
+            }
+            body = Some(text);
+            msgtype = None;
+            event_type = state.content().event_type().to_string();
+            is_redacted = false;
+            is_encrypted = false;
         }
         TimelineItemContent::FailedToParseMessageLike { .. } => {
             return None;
@@ -5916,8 +5955,16 @@ fn try_map_timeline_event(
         TimelineItemContent::ProfileChange(_) => {
             return None;
         }
-        TimelineItemContent::OtherState(_) => {
-            return None;
+        TimelineItemContent::OtherState(state) => {
+            let text = render_other_state_text(&profile_display_name(ev.sender(), ev.sender_profile()), false, state.content());
+            if text.is_empty() {
+                return None;
+            }
+            body = Some(text);
+            msgtype = None;
+            event_type = state.content().event_type().to_string();
+            is_redacted = false;
+            is_encrypted = false;
         }
         TimelineItemContent::FailedToParseMessageLike { .. } => {
             return None;
@@ -6042,9 +6089,11 @@ fn display_name_or_localpart(user_id: &ruma::UserId, display_name: Option<String
         .unwrap_or_else(|| user_id.localpart().to_string())
 }
 
-fn sender_display_name(ev: &EventTimelineItem) -> String {
-    let user_id = ev.sender();
-    let name = match ev.sender_profile() {
+fn profile_display_name(
+    user_id: &ruma::UserId,
+    details: &TimelineDetails<matrix_sdk_ui::timeline::Profile>,
+) -> String {
+    let name = match details {
         TimelineDetails::Ready(profile) => profile
             .display_name
             .clone()
@@ -6061,15 +6110,31 @@ fn sender_display_name(ev: &EventTimelineItem) -> String {
     name.unwrap_or_else(|| user_id.localpart().to_string())
 }
 
+fn sender_display_name(ev: &EventTimelineItem) -> String {
+    profile_display_name(ev.sender(), ev.sender_profile())
+}
+
 fn render_membership_change(
     ev: &EventTimelineItem,
     ch: &matrix_sdk_ui::timeline::RoomMembershipChange,
+    me: &str,
+) -> String {
+    let actor_is_me = !me.is_empty() && ev.sender().as_str() == me;
+    render_membership_change_text(&sender_display_name(ev), actor_is_me, ch, me)
+}
+
+fn render_membership_change_text(
+    actor: &str,
+    actor_is_me: bool,
+    ch: &matrix_sdk_ui::timeline::RoomMembershipChange,
+    me: &str,
 ) -> String {
     use matrix_sdk::ruma::events::StateEventContentChange;
     use matrix_sdk_ui::timeline::MembershipChange as MC;
 
-    let actor = sender_display_name(ev);
     let subject = display_name_or_localpart(ch.user_id(), ch.display_name());
+    let subject_is_me = ch.user_id().as_str() == me;
+    let actor_ref = if actor_is_me { "You" } else { actor };
     let reason = match ch.content() {
         StateEventContentChange::Original { content, .. } => {
             content.reason.clone().filter(|reason| !reason.is_empty())
@@ -6082,20 +6147,78 @@ fn render_membership_change(
     };
 
     match ch.change() {
-        Some(MC::Joined) => format!("{subject} joined the room"),
-        Some(MC::Left) => format!("{subject} left the room"),
-        Some(MC::Invited) => format!("{actor} invited {subject}"),
-        Some(MC::Kicked) => with_reason(format!("{actor} removed {subject}")),
-        Some(MC::Banned) => with_reason(format!("{actor} banned {subject}")),
-        Some(MC::Unbanned) => format!("{actor} unbanned {subject}"),
-        Some(MC::InvitationAccepted) => format!("{subject} accepted the invite"),
-        Some(MC::InvitationRejected) => format!("{subject} rejected the invite"),
-        Some(MC::InvitationRevoked) => format!("{actor} revoked the invite for {subject}"),
-        Some(MC::KickedAndBanned) => with_reason(format!("{actor} removed and banned {subject}")),
-        Some(MC::Knocked) => format!("{subject} knocked"),
-        Some(MC::KnockAccepted) => format!("{actor} accepted {subject}"),
-        Some(MC::KnockDenied) => format!("{actor} denied {subject}"),
-        Some(MC::KnockRetracted) => format!("{subject} retracted their knock"),
+        Some(MC::Joined) => {
+            if subject_is_me {
+                "You joined the room".to_string()
+            } else {
+                format!("{subject} joined the room")
+            }
+        }
+        Some(MC::Left) => {
+            if subject_is_me {
+                "You left the room".to_string()
+            } else {
+                format!("{subject} left the room")
+            }
+        }
+        Some(MC::Invited) => {
+            if subject_is_me && !actor_is_me {
+                format!("{actor} invited you")
+            } else {
+                format!("{actor_ref} invited {subject}")
+            }
+        }
+        Some(MC::Kicked) => with_reason(format!("{actor_ref} removed {subject}")),
+        Some(MC::Banned) => with_reason(format!("{actor_ref} banned {subject}")),
+        Some(MC::Unbanned) => format!("{actor_ref} unbanned {subject}"),
+        Some(MC::InvitationAccepted) => {
+            if subject_is_me {
+                "You accepted the invite".to_string()
+            } else {
+                format!("{subject} accepted the invite")
+            }
+        }
+        Some(MC::InvitationRejected) => {
+            if subject_is_me {
+                "You rejected the invite".to_string()
+            } else {
+                format!("{subject} rejected the invite")
+            }
+        }
+        Some(MC::InvitationRevoked) => {
+            format!("{actor_ref} revoked the invite for {subject}")
+        }
+        Some(MC::KickedAndBanned) => {
+            with_reason(format!("{actor_ref} removed and banned {subject}"))
+        }
+        Some(MC::Knocked) => {
+            if subject_is_me {
+                "You knocked".to_string()
+            } else {
+                format!("{subject} knocked")
+            }
+        }
+        Some(MC::KnockAccepted) => {
+            if subject_is_me && !actor_is_me {
+                format!("{actor} accepted you")
+            } else {
+                format!("{actor_ref} accepted {subject}")
+            }
+        }
+        Some(MC::KnockDenied) => {
+            if subject_is_me && !actor_is_me {
+                format!("{actor} denied you")
+            } else {
+                format!("{actor_ref} denied {subject}")
+            }
+        }
+        Some(MC::KnockRetracted) => {
+            if subject_is_me {
+                "You retracted your knock".to_string()
+            } else {
+                format!("{subject} retracted their knock")
+            }
+        }
         _ => format!("{subject} updated membership"),
     }
 }
@@ -6103,34 +6226,47 @@ fn render_membership_change(
 fn render_profile_change(
     ev: &EventTimelineItem,
     pc: &matrix_sdk_ui::timeline::MemberProfileChange,
+    me: &str,
 ) -> String {
     let subject = if pc.user_id() == ev.sender() {
         sender_display_name(ev)
     } else {
         pc.user_id().localpart().to_string()
     };
+    render_profile_change_text(&subject, pc.user_id().as_str() == me, pc)
+}
+
+fn render_profile_change_text(
+    subject: &str,
+    subject_is_me: bool,
+    pc: &matrix_sdk_ui::timeline::MemberProfileChange,
+) -> String {
+    let name_ref = if subject_is_me { "You" } else { subject };
+    let possessive = if subject_is_me { "your" } else { "their" };
 
     let mut parts: Vec<String> = Vec::new();
 
     if let Some(ch) = pc.displayname_change() {
         match (&ch.old, &ch.new) {
             (None, Some(new)) => {
-                parts.push(format!("{subject} set their display name to \"{new}\""))
+                parts.push(format!("{name_ref} set {possessive} display name to \"{new}\""))
             }
             (Some(old), Some(new)) if old != new => {
                 parts.push(format!(
-                    "{subject} changed their display name from \"{old}\" to \"{new}\""
+                    "{name_ref} changed {possessive} display name from \"{old}\" to \"{new}\""
                 ))
             }
-            (Some(_), None) => parts.push(format!("{subject} removed their display name")),
+            (Some(_), None) => {
+                parts.push(format!("{name_ref} removed {possessive} display name"))
+            }
             _ => {}
         }
     }
 
     if let Some(ch) = pc.avatar_url_change() {
         match (&ch.old, &ch.new) {
-            (_, Some(_)) => parts.push(format!("{subject} changed their avatar")),
-            (Some(_), None) => parts.push(format!("{subject} removed their avatar")),
+            (_, Some(_)) => parts.push(format!("{name_ref} changed {possessive} avatar")),
+            (Some(_), None) => parts.push(format!("{name_ref} removed {possessive} avatar")),
             _ => {}
         }
     }
@@ -6139,6 +6275,34 @@ fn render_profile_change(
         format!("{subject} updated their profile")
     } else {
         parts.join(" ")
+    }
+}
+
+fn history_visibility_label(
+    visibility: &matrix_sdk::ruma::events::room::history_visibility::HistoryVisibility,
+) -> String {
+    use matrix_sdk::ruma::events::room::history_visibility::HistoryVisibility;
+
+    match visibility {
+        HistoryVisibility::Invited => "invited members".to_string(),
+        HistoryVisibility::Joined => "joined members".to_string(),
+        HistoryVisibility::Shared => "shared".to_string(),
+        HistoryVisibility::WorldReadable => "world-readable".to_string(),
+        _ => "custom".to_string(),
+    }
+}
+
+fn join_rule_label(join_rule: &matrix_sdk::ruma::events::room::join_rules::JoinRule) -> String {
+    use matrix_sdk::ruma::events::room::join_rules::JoinRule;
+
+    match join_rule {
+        JoinRule::Public => "public".to_string(),
+        JoinRule::Invite => "invite-only".to_string(),
+        JoinRule::Knock => "knock".to_string(),
+        JoinRule::Private => "private".to_string(),
+        JoinRule::Restricted(_) => "restricted".to_string(),
+        JoinRule::KnockRestricted(_) => "knock-restricted".to_string(),
+        _ => "custom".to_string(),
     }
 }
 
@@ -6157,12 +6321,28 @@ fn map_other_state_type(s: &matrix_sdk_ui::timeline::OtherState) -> EventType {
     }
 }
 
-fn render_other_state(ev: &EventTimelineItem, s: &matrix_sdk_ui::timeline::OtherState) -> String {
+fn render_other_state(
+    ev: &EventTimelineItem,
+    s: &matrix_sdk_ui::timeline::OtherState,
+    me: &str,
+) -> String {
+    let actor_is_me = !me.is_empty() && ev.sender().as_str() == me;
+    render_other_state_text(&sender_display_name(ev), actor_is_me, s.content())
+}
+
+fn render_other_state_text(
+    actor: &str,
+    actor_is_me: bool,
+    content: &matrix_sdk_ui::timeline::AnyOtherStateEventContentChange,
+) -> String {
+    use matrix_sdk::ruma::events::room::guest_access::GuestAccess;
+    use matrix_sdk::ruma::events::room::history_visibility::HistoryVisibility;
+    use matrix_sdk::ruma::events::room::join_rules::JoinRule;
     use matrix_sdk::ruma::events::StateEventContentChange;
     use matrix_sdk_ui::timeline::AnyOtherStateEventContentChange as A;
 
-    let actor = sender_display_name(ev);
-    let ty = s.content().event_type().to_string();
+    let actor_ref = if actor_is_me { "You" } else { actor };
+    let ty = content.event_type().to_string();
 
     // Drop MatrixRTC membership state spam
     if ty == "org.matrix.msc3401.call.member" || ty == "m.call.member" || ty == "m.rtc.member" {
@@ -6174,7 +6354,7 @@ fn render_other_state(ev: &EventTimelineItem, s: &matrix_sdk_ui::timeline::Other
         return String::new();
     }
 
-    match s.content() {
+    match content {
         A::RoomName(c) => {
             let (new_name, old_name) = match c {
                 StateEventContentChange::Original { content, prev_content } => (
@@ -6184,15 +6364,15 @@ fn render_other_state(ev: &EventTimelineItem, s: &matrix_sdk_ui::timeline::Other
                 _ => (String::new(), None),
             };
             if new_name.is_empty() {
-                format!("{actor} removed the room name")
+                format!("{actor_ref} removed the room name")
             } else if let Some(old_name) = old_name.filter(|old| !old.is_empty()) {
                 if old_name == new_name {
-                    format!("{actor} changed the room name to {new_name}")
+                    format!("{actor_ref} changed the room name to {new_name}")
                 } else {
-                    format!("{actor} changed the room name from {old_name} to {new_name}")
+                    format!("{actor_ref} changed the room name from {old_name} to {new_name}")
                 }
             } else {
-                format!("{actor} changed the room name to {new_name}")
+                format!("{actor_ref} changed the room name to {new_name}")
             }
         }
         A::RoomTopic(c) => {
@@ -6204,15 +6384,15 @@ fn render_other_state(ev: &EventTimelineItem, s: &matrix_sdk_ui::timeline::Other
                 _ => (String::new(), None),
             };
             if new_topic.is_empty() {
-                format!("{actor} removed the room topic")
+                format!("{actor_ref} removed the room topic")
             } else if let Some(old_topic) = old_topic.filter(|old| !old.is_empty()) {
                 if old_topic == new_topic {
-                    format!("{actor} changed the topic to {new_topic}")
+                    format!("{actor_ref} changed the topic to {new_topic}")
                 } else {
-                    format!("{actor} changed the topic from {old_topic} to {new_topic}")
+                    format!("{actor_ref} changed the topic from {old_topic} to {new_topic}")
                 }
             } else {
-                format!("{actor} changed the topic to {new_topic}")
+                format!("{actor_ref} changed the topic to {new_topic}")
             }
         }
         A::RoomAvatar(c) => {
@@ -6221,16 +6401,118 @@ fn render_other_state(ev: &EventTimelineItem, s: &matrix_sdk_ui::timeline::Other
                 StateEventContentChange::Original { content, .. } if content.url.is_some()
             );
             if has_avatar {
-                format!("{actor} changed the room avatar")
+                format!("{actor_ref} changed the room avatar")
             } else {
-                format!("{actor} removed the room avatar")
+                format!("{actor_ref} removed the room avatar")
             }
         }
         A::RoomEncryption(_) => "Encryption enabled for this room".to_string(),
-        A::RoomPinnedEvents(_) => format!("{actor} updated pinned events"),
-        A::RoomPowerLevels(c) => render_power_level_change(&actor, c),
-        A::RoomCanonicalAlias(_) => format!("{actor} changed the main address"),
-        _ => format!("{actor} updated state: {ty}"),
+        A::RoomCreate(_) => format!("{actor_ref} created the room"),
+        A::RoomGuestAccess(c) => {
+            let allowed = matches!(
+                c,
+                StateEventContentChange::Original { content, .. }
+                    if matches!(content.guest_access, GuestAccess::CanJoin)
+            );
+            if allowed {
+                format!("{actor_ref} allowed guests to join the room")
+            } else {
+                format!("{actor_ref} forbade guests from joining the room")
+            }
+        }
+        A::RoomHistoryVisibility(c) => {
+            let label = match c {
+                StateEventContentChange::Original { content, .. } => {
+                    history_visibility_label(&content.history_visibility)
+                }
+                _ => "updated".to_string(),
+            };
+            format!("{actor_ref} changed the room history visibility to {label}")
+        }
+        A::RoomJoinRules(c) => {
+            let label = match c {
+                StateEventContentChange::Original { content, .. } => {
+                    join_rule_label(&content.join_rule)
+                }
+                _ => "updated".to_string(),
+            };
+            format!("{actor_ref} changed the join rules to {label}")
+        }
+        A::RoomServerAcl(c) => {
+            let deny: Vec<String> = match c {
+                StateEventContentChange::Original { content, .. } => content.deny.clone(),
+                _ => Vec::new(),
+            };
+            if deny.is_empty() {
+                format!("{actor_ref} updated the server ACL")
+            } else {
+                let shown = deny.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
+                let extra = if deny.len() > 3 {
+                    format!(" and {} more", deny.len() - 3)
+                } else {
+                    String::new()
+                };
+                format!("{actor_ref} updated the server ACL (denied: {shown}{extra})")
+            }
+        }
+        A::RoomThirdPartyInvite(c) => {
+            let display_name = match c {
+                StateEventContentChange::Original { content, .. } => {
+                    content.display_name.clone()
+                }
+                _ => String::new(),
+            };
+            if display_name.is_empty() {
+                format!("{actor_ref} sent a third-party invite")
+            } else {
+                format!("{actor_ref} invited {display_name}")
+            }
+        }
+        A::RoomPinnedEvents(c) => {
+            let (new_pinned, old_pinned) = match c {
+                StateEventContentChange::Original { content, prev_content } => (
+                    content.pinned.clone(),
+                    prev_content
+                        .as_ref()
+                        .and_then(|prev| prev.pinned.clone())
+                        .unwrap_or_default(),
+                ),
+                _ => (Vec::new(), Vec::new()),
+            };
+            let added = new_pinned.iter().any(|id| !old_pinned.contains(id));
+            let removed = old_pinned.iter().any(|id| !new_pinned.contains(id));
+            match (added, removed) {
+                (true, false) => format!("{actor_ref} pinned a message"),
+                (false, true) => format!("{actor_ref} unpinned a message"),
+                (true, true) => format!("{actor_ref} changed the pinned messages"),
+                (false, false) => format!("{actor_ref} updated pinned messages"),
+            }
+        }
+        A::RoomPowerLevels(c) => render_power_level_change(actor_ref, c),
+        A::RoomCanonicalAlias(c) => {
+            let (new_alias, old_alias) = match c {
+                StateEventContentChange::Original { content, prev_content } => (
+                    content.alias.clone(),
+                    prev_content.as_ref().and_then(|prev| prev.alias.clone()),
+                ),
+                _ => (None, None),
+            };
+            match (old_alias, new_alias) {
+                (_, None) => format!("{actor_ref} removed the main address"),
+                (Some(old_alias), Some(new_alias)) if old_alias != new_alias => {
+                    format!("{actor_ref} changed the main address from {old_alias} to {new_alias}")
+                }
+                (_, Some(new_alias)) => {
+                    format!("{actor_ref} changed the main address to {new_alias}")
+                }
+            }
+        }
+        A::SpaceChild(_) => format!("{actor_ref} updated the space children"),
+        A::SpaceParent(_) => format!("{actor_ref} updated the space parents"),
+        A::PolicyRuleRoom(_) => format!("{actor_ref} updated the room rules"),
+        A::PolicyRuleServer(_) => format!("{actor_ref} updated the server rules"),
+        A::PolicyRuleUser(_) => format!("{actor_ref} updated the user rules"),
+        _ => format!("{actor_ref} updated state: {ty}"),
     }
 }
 

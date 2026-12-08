@@ -566,7 +566,25 @@ class RoomsViewModel(
             evType  == "m.call.invite"  -> LastMessageType.Call
             evType  == "m.rtc.notification" -> LastMessageType.Call
             evType  == "m.call.notify" -> LastMessageType.Call
-            evType  == "m.room.member" -> LastMessageType.Membership
+            evType == "m.room.member" ||
+                evType == "m.room.create" ||
+                evType == "m.room.name" ||
+                evType == "m.room.topic" ||
+                evType == "m.room.avatar" ||
+                evType == "m.room.canonical_alias" ||
+                evType == "m.room.encryption" ||
+                evType == "m.room.guest_access" ||
+                evType == "m.room.history_visibility" ||
+                evType == "m.room.join_rules" ||
+                evType == "m.room.power_levels" ||
+                evType == "m.room.server_acl" ||
+                evType == "m.room.third_party_invite" ||
+                evType == "m.room.pinned_events" ||
+                evType == "m.space.child" ||
+                evType == "m.space.parent" ||
+                evType == "m.policy.rule.room" ||
+                evType == "m.policy.rule.server" ||
+                evType == "m.policy.rule.user" -> LastMessageType.Membership
             event.isEncrypted && event.body == null -> LastMessageType.Encrypted
             else -> LastMessageType.Text
         }
