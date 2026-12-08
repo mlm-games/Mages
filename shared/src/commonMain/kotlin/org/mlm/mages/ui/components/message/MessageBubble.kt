@@ -402,8 +402,12 @@ fun MessageBubble(
                                     FileAttachmentBubble(attachment, isMine, bubbleTextColor, onOpenAttachment, onLongPress)
                                     if (!attachment.caption.isNullOrBlank()) {
                                         Spacer(Modifier.height(Spacing.xs))
-                                        if (attachment.caption.trim().startsWith("↷ Forwarded") ||
-                                            attachment.captionFormattedBody?.contains("data-mx-forwarded-notice") == true) {
+                                        TimestampLayout(
+                                            position = TimestampPosition.Aligned,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            contentAlignment = horizontalAlignment,
+                                            timestamp = { timestampContent(bubbleTextColor) },
+                                        ) {
                                             FormattedBodyText(
                                                 formattedBody = attachment.captionFormattedBody,
                                                 fallbackBody = attachment.caption,
@@ -414,31 +418,6 @@ fun MessageBubble(
                                                 mentionsRoom = model.mentionsRoom,
                                                 onMentionClick = onMentionClick
                                             )
-                                            Spacer(Modifier.height(Spacing.xs))
-                                            MessageTimeAndStatus(
-                                                timestamp = model.timestamp,
-                                                isEdited = model.isEdited,
-                                                textColor = bubbleTextColor,
-                                                isPinned = model.isPinned,
-                                                isMine = isMine,
-                                                modifier = Modifier.align(horizontalAlignment)
-                                            )
-                                        } else {
-                                            TimestampLayout(
-                                                position = TimestampPosition.Aligned,
-                                                timestamp = { timestampContent(bubbleTextColor) },
-                                            ) {
-                                                FormattedBodyText(
-                                                    formattedBody = attachment.captionFormattedBody,
-                                                    fallbackBody = attachment.caption,
-                                                    color = bubbleTextColor,
-                                                    containerColor = bubbleContainerColor,
-                                                    emotePaths = emotePaths,
-                                                    mentionRefs = model.mentions,
-                                                    mentionsRoom = model.mentionsRoom,
-                                                    onMentionClick = onMentionClick
-                                                )
-                                            }
                                         }
                                     } else {
                                         Spacer(Modifier.height(Spacing.xs))
@@ -496,8 +475,12 @@ fun MessageBubble(
                                     )
                                     if (!attachment.caption.isNullOrBlank()) {
                                         Spacer(Modifier.height(Spacing.xs))
-                                        if (attachment.caption.trim().startsWith("↷ Forwarded") ||
-                                            attachment.captionFormattedBody?.contains("data-mx-forwarded-notice") == true) {
+                                        TimestampLayout(
+                                            position = TimestampPosition.Aligned,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            contentAlignment = horizontalAlignment,
+                                            timestamp = { timestampContent(bubbleTextColor) },
+                                        ) {
                                             FormattedBodyText(
                                                 formattedBody = attachment.captionFormattedBody,
                                                 fallbackBody = attachment.caption,
@@ -508,31 +491,6 @@ fun MessageBubble(
                                                 mentionsRoom = model.mentionsRoom,
                                                 onMentionClick = onMentionClick
                                             )
-                                            Spacer(Modifier.height(Spacing.xs))
-                                            MessageTimeAndStatus(
-                                                timestamp = model.timestamp,
-                                                isEdited = model.isEdited,
-                                                textColor = bubbleTextColor,
-                                                isPinned = model.isPinned,
-                                                isMine = isMine,
-                                                modifier = Modifier.align(horizontalAlignment)
-                                            )
-                                        } else {
-                                            TimestampLayout(
-                                                position = TimestampPosition.Aligned,
-                                                timestamp = { timestampContent(bubbleTextColor) },
-                                            ) {
-                                                FormattedBodyText(
-                                                    formattedBody = attachment.captionFormattedBody,
-                                                    fallbackBody = attachment.caption,
-                                                    color = bubbleTextColor,
-                                                    containerColor = bubbleContainerColor,
-                                                    emotePaths = emotePaths,
-                                                    mentionRefs = model.mentions,
-                                                    mentionsRoom = model.mentionsRoom,
-                                                    onMentionClick = onMentionClick
-                                                )
-                                            }
                                         }
                                     } else {
                                         Spacer(Modifier.height(Spacing.xs))
@@ -953,13 +911,15 @@ private fun ImageAttachmentBubble(
         }
         if (hasCaption) {
             Spacer(Modifier.height(4.dp))
-            val caption = attachment.caption!!
-            val isForwardedCaption = caption.trim().startsWith("\u21b7 Forwarded") ||
-                attachment.captionFormattedBody?.contains("data-mx-forwarded-notice") == true
-            if (isForwardedCaption) {
+            TimestampLayout(
+                position = TimestampPosition.Aligned,
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = horizontalAlignment,
+                timestamp = { timestamp(contentColor) },
+            ) {
                 FormattedBodyText(
                     formattedBody = attachment.captionFormattedBody,
-                    fallbackBody = caption,
+                    fallbackBody = attachment.caption!!,
                     color = contentColor,
                     containerColor = containerColor,
                     emotePaths = emotePaths,
@@ -967,26 +927,6 @@ private fun ImageAttachmentBubble(
                     mentionsRoom = mentionsRoom,
                     onMentionClick = onMentionClick
                 )
-                Spacer(Modifier.height(4.dp))
-                Box(Modifier.align(horizontalAlignment)) {
-                    timestamp(contentColor)
-                }
-            } else {
-                TimestampLayout(
-                    position = TimestampPosition.Aligned,
-                    timestamp = { timestamp(contentColor) },
-                ) {
-                    FormattedBodyText(
-                        formattedBody = attachment.captionFormattedBody,
-                        fallbackBody = caption,
-                        color = contentColor,
-                        containerColor = containerColor,
-                        emotePaths = emotePaths,
-                        mentionRefs = mentionRefs,
-                        mentionsRoom = mentionsRoom,
-                        onMentionClick = onMentionClick
-                    )
-                }
             }
         }
     }
@@ -1149,13 +1089,15 @@ private fun VideoAttachmentBubble(
         }
         if (hasCaption) {
             Spacer(Modifier.height(4.dp))
-            val caption = attachment.caption!!
-            val isForwardedCaption = caption.trim().startsWith("\u21b7 Forwarded") ||
-                attachment.captionFormattedBody?.contains("data-mx-forwarded-notice") == true
-            if (isForwardedCaption) {
+            TimestampLayout(
+                position = TimestampPosition.Aligned,
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = horizontalAlignment,
+                timestamp = { timestamp(contentColor) },
+            ) {
                 FormattedBodyText(
                     formattedBody = attachment.captionFormattedBody,
-                    fallbackBody = caption,
+                    fallbackBody = attachment.caption!!,
                     color = contentColor,
                     containerColor = containerColor,
                     emotePaths = emotePaths,
@@ -1163,26 +1105,6 @@ private fun VideoAttachmentBubble(
                     mentionsRoom = mentionsRoom,
                     onMentionClick = onMentionClick
                 )
-                Spacer(Modifier.height(4.dp))
-                Box(Modifier.align(horizontalAlignment)) {
-                    timestamp(contentColor)
-                }
-            } else {
-                TimestampLayout(
-                    position = TimestampPosition.Aligned,
-                    timestamp = { timestamp(contentColor) },
-                ) {
-                    FormattedBodyText(
-                        formattedBody = attachment.captionFormattedBody,
-                        fallbackBody = caption,
-                        color = contentColor,
-                        containerColor = containerColor,
-                        emotePaths = emotePaths,
-                        mentionRefs = mentionRefs,
-                        mentionsRoom = mentionsRoom,
-                        onMentionClick = onMentionClick
-                    )
-                }
             }
         }
     }
