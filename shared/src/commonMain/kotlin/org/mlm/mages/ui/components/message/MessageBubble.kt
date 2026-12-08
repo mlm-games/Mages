@@ -404,7 +404,6 @@ fun MessageBubble(
                                         Spacer(Modifier.height(Spacing.xs))
                                         TimestampLayout(
                                             position = TimestampPosition.Aligned,
-                                            modifier = Modifier.fillMaxWidth(),
                                             contentAlignment = horizontalAlignment,
                                             timestamp = { timestampContent(bubbleTextColor) },
                                         ) {
@@ -477,7 +476,6 @@ fun MessageBubble(
                                         Spacer(Modifier.height(Spacing.xs))
                                         TimestampLayout(
                                             position = TimestampPosition.Aligned,
-                                            modifier = Modifier.fillMaxWidth(),
                                             contentAlignment = horizontalAlignment,
                                             timestamp = { timestampContent(bubbleTextColor) },
                                         ) {
@@ -913,7 +911,6 @@ private fun ImageAttachmentBubble(
             Spacer(Modifier.height(4.dp))
             TimestampLayout(
                 position = TimestampPosition.Aligned,
-                modifier = Modifier.fillMaxWidth(),
                 contentAlignment = horizontalAlignment,
                 timestamp = { timestamp(contentColor) },
             ) {
@@ -1091,7 +1088,6 @@ private fun VideoAttachmentBubble(
             Spacer(Modifier.height(4.dp))
             TimestampLayout(
                 position = TimestampPosition.Aligned,
-                modifier = Modifier.fillMaxWidth(),
                 contentAlignment = horizontalAlignment,
                 timestamp = { timestamp(contentColor) },
             ) {
