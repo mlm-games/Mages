@@ -399,26 +399,33 @@ fun MessageBubble(
                         } else Column(horizontalAlignment = if (reply != null) Alignment.Start else horizontalAlignment) {
                             when (val attachment = model.attachment) {
                                 is MessageAttachmentUi.File -> {
-                                    FileAttachmentBubble(attachment, isMine, bubbleTextColor, onOpenAttachment, onLongPress)
                                     if (!attachment.caption.isNullOrBlank()) {
-                                        Spacer(Modifier.height(Spacing.xs))
-                                        TimestampLayout(
-                                            position = TimestampPosition.Aligned,
-                                            contentAlignment = horizontalAlignment,
-                                            timestamp = { timestampContent(bubbleTextColor) },
-                                        ) {
-                                            FormattedBodyText(
-                                                formattedBody = attachment.captionFormattedBody,
-                                                fallbackBody = attachment.caption,
-                                                color = bubbleTextColor,
-                                                containerColor = bubbleContainerColor,
-                                                emotePaths = emotePaths,
-                                                mentionRefs = model.mentions,
-                                                mentionsRoom = model.mentionsRoom,
-                                                onMentionClick = onMentionClick
-                                            )
-                                        }
+                                        MediaCaptionLayout(
+                                            mediaAlignment = if (reply != null) Alignment.Start else horizontalAlignment,
+                                            media = {
+                                                FileAttachmentBubble(attachment, isMine, bubbleTextColor, onOpenAttachment, onLongPress)
+                                            },
+                                            caption = {
+                                                TimestampLayout(
+                                                    position = TimestampPosition.Aligned,
+                                                    contentAlignment = horizontalAlignment,
+                                                    timestamp = { timestampContent(bubbleTextColor) },
+                                                ) {
+                                                    FormattedBodyText(
+                                                        formattedBody = attachment.captionFormattedBody,
+                                                        fallbackBody = attachment.caption,
+                                                        color = bubbleTextColor,
+                                                        containerColor = bubbleContainerColor,
+                                                        emotePaths = emotePaths,
+                                                        mentionRefs = model.mentions,
+                                                        mentionsRoom = model.mentionsRoom,
+                                                        onMentionClick = onMentionClick
+                                                    )
+                                                }
+                                            },
+                                        )
                                     } else {
+                                        FileAttachmentBubble(attachment, isMine, bubbleTextColor, onOpenAttachment, onLongPress)
                                         Spacer(Modifier.height(Spacing.xs))
                                         MessageTimeAndStatus(
                                             timestamp = model.timestamp,
@@ -464,33 +471,47 @@ fun MessageBubble(
                                 }
                                 null -> { /* no attachment */ }
                                 is MessageAttachmentUi.Audio -> {
-                                    VoiceMessageBubble(
-                                        filePath = attachment.filePath,
-                                        durationMs = attachment.durationMs ?: 0L,
-                                        waveformData = attachment.waveform,
-                                        isMine = isMine,
-                                        title = attachment.title.takeUnless { attachment.isVoice },
-                                        subtitle = attachment.subtitle.takeUnless { attachment.isVoice },
-                                    )
                                     if (!attachment.caption.isNullOrBlank()) {
-                                        Spacer(Modifier.height(Spacing.xs))
-                                        TimestampLayout(
-                                            position = TimestampPosition.Aligned,
-                                            contentAlignment = horizontalAlignment,
-                                            timestamp = { timestampContent(bubbleTextColor) },
-                                        ) {
-                                            FormattedBodyText(
-                                                formattedBody = attachment.captionFormattedBody,
-                                                fallbackBody = attachment.caption,
-                                                color = bubbleTextColor,
-                                                containerColor = bubbleContainerColor,
-                                                emotePaths = emotePaths,
-                                                mentionRefs = model.mentions,
-                                                mentionsRoom = model.mentionsRoom,
-                                                onMentionClick = onMentionClick
-                                            )
-                                        }
+                                        MediaCaptionLayout(
+                                            mediaAlignment = if (reply != null) Alignment.Start else horizontalAlignment,
+                                            media = {
+                                                VoiceMessageBubble(
+                                                    filePath = attachment.filePath,
+                                                    durationMs = attachment.durationMs ?: 0L,
+                                                    waveformData = attachment.waveform,
+                                                    isMine = isMine,
+                                                    title = attachment.title.takeUnless { attachment.isVoice },
+                                                    subtitle = attachment.subtitle.takeUnless { attachment.isVoice },
+                                                )
+                                            },
+                                            caption = {
+                                                TimestampLayout(
+                                                    position = TimestampPosition.Aligned,
+                                                    contentAlignment = horizontalAlignment,
+                                                    timestamp = { timestampContent(bubbleTextColor) },
+                                                ) {
+                                                    FormattedBodyText(
+                                                        formattedBody = attachment.captionFormattedBody,
+                                                        fallbackBody = attachment.caption,
+                                                        color = bubbleTextColor,
+                                                        containerColor = bubbleContainerColor,
+                                                        emotePaths = emotePaths,
+                                                        mentionRefs = model.mentions,
+                                                        mentionsRoom = model.mentionsRoom,
+                                                        onMentionClick = onMentionClick
+                                                    )
+                                                }
+                                            },
+                                        )
                                     } else {
+                                        VoiceMessageBubble(
+                                            filePath = attachment.filePath,
+                                            durationMs = attachment.durationMs ?: 0L,
+                                            waveformData = attachment.waveform,
+                                            isMine = isMine,
+                                            title = attachment.title.takeUnless { attachment.isVoice },
+                                            subtitle = attachment.subtitle.takeUnless { attachment.isVoice },
+                                        )
                                         Spacer(Modifier.height(Spacing.xs))
                                         MessageTimeAndStatus(
                                             timestamp = model.timestamp,
@@ -828,6 +849,41 @@ private fun FileAttachmentBubble(
 }
 
 @Composable
+private fun MediaCaptionLayout(
+    modifier: Modifier = Modifier,
+    mediaAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
+    media: @Composable () -> Unit,
+    caption: (@Composable () -> Unit)? = null,
+) {
+    Layout(
+        content = {
+            media()
+            caption?.invoke()
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val mediaPlaceable = measurables[0].measure(loose)
+        val captionPlaceable = measurables.getOrNull(1)?.measure(
+            loose.copy(minWidth = mediaPlaceable.width)
+        )
+        val spacing = if (captionPlaceable != null) 4.dp.roundToPx() else 0
+        val width = maxOf(mediaPlaceable.width, captionPlaceable?.width ?: 0, constraints.minWidth)
+            .coerceAtMost(constraints.maxWidth)
+        val height = mediaPlaceable.height + spacing + (captionPlaceable?.height ?: 0)
+        layout(width, height) {
+            val mediaX = when (mediaAlignment) {
+                Alignment.End -> width - mediaPlaceable.width
+                Alignment.CenterHorizontally -> (width - mediaPlaceable.width) / 2
+                else -> 0
+            }
+            mediaPlaceable.placeRelative(mediaX, 0)
+            captionPlaceable?.placeRelative(0, mediaPlaceable.height + spacing)
+        }
+    }
+}
+
+@Composable
 private fun ImageAttachmentBubble(
     attachment: MessageAttachmentUi.Image,
     isMine: Boolean,
@@ -849,15 +905,16 @@ private fun ImageAttachmentBubble(
     val blurhashImage = rememberBlurHashImage(attachment.blurhash)
     val previewBlocked = attachment.previewBlocked && previewPath == null
 
-    Column(horizontalAlignment = horizontalAlignment) {
-        MediaTile(
-            width = attachment.width,
-            height = attachment.height,
-            blurhashImage = blurhashImage,
-            onOpen = onOpen,
-            onLongPress = onLongPress,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        ) {
+    MediaCaptionLayout(
+        mediaAlignment = Alignment.CenterHorizontally,
+        media = {
+            MediaTile(
+                width = attachment.width,
+                height = attachment.height,
+                blurhashImage = blurhashImage,
+                onOpen = onOpen,
+                onLongPress = onLongPress,
+            ) {
             Box(modifier = Modifier.matchParentSize()) {
                 if (previewPath != null) {
                     if (isAnimatedImageMime(attachment.mime) &&
@@ -907,26 +964,30 @@ private fun ImageAttachmentBubble(
                 TimestampBadge(timestamp)
             }
         }
-        if (hasCaption) {
-            Spacer(Modifier.height(4.dp))
-            TimestampLayout(
-                position = TimestampPosition.Aligned,
-                contentAlignment = horizontalAlignment,
-                timestamp = { timestamp(contentColor) },
-            ) {
-                FormattedBodyText(
-                    formattedBody = attachment.captionFormattedBody,
-                    fallbackBody = attachment.caption!!,
-                    color = contentColor,
-                    containerColor = containerColor,
-                    emotePaths = emotePaths,
-                    mentionRefs = mentionRefs,
-                    mentionsRoom = mentionsRoom,
-                    onMentionClick = onMentionClick
-                )
-            }
-        }
-    }
+            },
+            caption = if (hasCaption) {
+                {
+                    TimestampLayout(
+                        position = TimestampPosition.Aligned,
+                        contentAlignment = horizontalAlignment,
+                        timestamp = { timestamp(contentColor) },
+                    ) {
+                        FormattedBodyText(
+                            formattedBody = attachment.captionFormattedBody,
+                            fallbackBody = attachment.caption!!,
+                            color = contentColor,
+                            containerColor = containerColor,
+                            emotePaths = emotePaths,
+                            mentionRefs = mentionRefs,
+                            mentionsRoom = mentionsRoom,
+                            onMentionClick = onMentionClick
+                        )
+                    }
+                }
+            } else {
+                null
+            },
+        )
 }
 
 private val MEDIA_MAX_WIDTH = 560.dp
@@ -1032,15 +1093,16 @@ private fun VideoAttachmentBubble(
     val blurhashImage = rememberBlurHashImage(attachment.blurhash)
     val previewBlocked = attachment.previewBlocked && previewPath == null
 
-    Column(horizontalAlignment = horizontalAlignment) {
-        MediaTile(
-            width = attachment.width,
-            height = attachment.height,
-            blurhashImage = blurhashImage,
-            onOpen = onOpen,
-            onLongPress = onLongPress,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-        ) {
+    MediaCaptionLayout(
+        mediaAlignment = Alignment.CenterHorizontally,
+        media = {
+            MediaTile(
+                width = attachment.width,
+                height = attachment.height,
+                blurhashImage = blurhashImage,
+                onOpen = onOpen,
+                onLongPress = onLongPress,
+            ) {
             Box(modifier = Modifier.matchParentSize()) {
                 if (previewPath != null) {
                     AsyncImage(
@@ -1084,26 +1146,30 @@ private fun VideoAttachmentBubble(
                 TimestampBadge(timestamp)
             }
         }
-        if (hasCaption) {
-            Spacer(Modifier.height(4.dp))
-            TimestampLayout(
-                position = TimestampPosition.Aligned,
-                contentAlignment = horizontalAlignment,
-                timestamp = { timestamp(contentColor) },
-            ) {
-                FormattedBodyText(
-                    formattedBody = attachment.captionFormattedBody,
-                    fallbackBody = attachment.caption!!,
-                    color = contentColor,
-                    containerColor = containerColor,
-                    emotePaths = emotePaths,
-                    mentionRefs = mentionRefs,
-                    mentionsRoom = mentionsRoom,
-                    onMentionClick = onMentionClick
-                )
-            }
-        }
-    }
+            },
+            caption = if (hasCaption) {
+                {
+                    TimestampLayout(
+                        position = TimestampPosition.Aligned,
+                        contentAlignment = horizontalAlignment,
+                        timestamp = { timestamp(contentColor) },
+                    ) {
+                        FormattedBodyText(
+                            formattedBody = attachment.captionFormattedBody,
+                            fallbackBody = attachment.caption!!,
+                            color = contentColor,
+                            containerColor = containerColor,
+                            emotePaths = emotePaths,
+                            mentionRefs = mentionRefs,
+                            mentionsRoom = mentionsRoom,
+                            onMentionClick = onMentionClick
+                        )
+                    }
+                }
+            } else {
+                null
+            },
+        )
 }
 
 @Composable
