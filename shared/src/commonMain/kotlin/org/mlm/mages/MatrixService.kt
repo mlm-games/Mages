@@ -16,6 +16,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import mages.shared.generated.resources.*
+import org.mlm.mages.accounts.InitOutcome
+import org.mlm.mages.matrix.SessionExpiredException
 import org.mlm.mages.accounts.AccountStore
 import org.mlm.mages.accounts.MatrixAccount
 import org.mlm.mages.accounts.MatrixClients
@@ -176,13 +178,18 @@ class MatrixService(
     }
 
     suspend fun switchAccount(account: MatrixAccount): Result<Unit> {
-        resetClientCaches()
-        val ok = clients.switchTo(account)
-        return if (ok) {
-            Result.success(Unit)
-        } else {
-            Result.failure(Exception(getString(Res.string.failed_to_switch_account)))
+        return when (clients.switchTo(account)) {
+            InitOutcome.Success -> {
+                resetClientCaches()
+                Result.success(Unit)
+            }
+            InitOutcome.Expired -> Result.failure(SessionExpiredException(account.userId))
+            InitOutcome.Failed -> Result.failure(Exception(getString(Res.string.failed_to_switch_account)))
         }
+    }
+
+    suspend fun signInAgain(accountId: String) {
+        clients.signInAgain(accountId)
     }
 
     suspend fun removeAccount(accountId: String) {

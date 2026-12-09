@@ -12,12 +12,15 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.mlm.mages.matrix.MatrixPort
+import org.mlm.mages.matrix.isSessionExpired
 import org.mlm.mages.matrix.createMatrixPort
 import org.mlm.mages.platform.MagesPaths
 import org.mlm.mages.platform.deleteDirectory
 import org.mlm.mages.settings.AppSettings
 import org.mlm.mages.toPresence
 import kotlin.concurrent.Volatile
+
+enum class InitOutcome { Success, Expired, Failed }
 
 internal fun Throwable.isTlsUnavailable(): Boolean {
     var current: Throwable? = this
@@ -77,18 +80,34 @@ class MatrixClients(
             return@withLock true
         }
 
-        return@withLock initAccountInternal(account, proxyUrl)
+        if (!account.isTokenValid) {
+            val fallback = accountStore.accounts.value.firstOrNull {
+                it.id != account.id && it.isTokenValid
+            }
+            if (fallback != null) {
+                return@withLock initAccountInternal(fallback, proxyUrl) == InitOutcome.Success
+            }
+            _activeAccount.value = account
+            _isReady.value = true
+            return@withLock false
+        }
+
+        return@withLock initAccountInternal(account, proxyUrl) == InitOutcome.Success
     }
 
-    suspend fun switchTo(account: MatrixAccount, proxyUrl: String? = null): Boolean = mutex.withLock {
-        // Close current client if any
-        _activePort?.let { port ->
-            runCatching { port.release() }
-        }
-        _activePort = null
-        _activeAccount.value = null
+    suspend fun switchTo(account: MatrixAccount, proxyUrl: String? = null): InitOutcome = mutex.withLock {
+        initAccountInternal(account, proxyUrl)
+    }
 
-        return@withLock initAccountInternal(account, proxyUrl)
+    suspend fun signInAgain(accountId: String) = mutex.withLock {
+        if (_activeAccount.value?.id == accountId) {
+            _activePort?.let { runCatching { it.release() } }
+            _activePort = null
+            _activeAccount.value = null
+        }
+        runCatching { deleteDirectory(accountStoreDir(accountId)) }
+        deleteSessionFiles(accountId)
+        _isReady.value = true
     }
 
     /**
@@ -127,7 +146,7 @@ class MatrixClients(
         runCatching { deleteDirectory(accountStoreDir(current.id)) }
         deleteSessionFiles(current.id)
 
-        val next = accountStore.accounts.value.firstOrNull()
+        val next = accountStore.accounts.value.firstOrNull { it.isTokenValid }
         if (next != null) {
             initAccountInternal(next)
         } else {
@@ -156,7 +175,7 @@ class MatrixClients(
         deleteSessionFiles(accountId)
 
         if (wasActive) {
-            val nextAccount = accountStore.accounts.value.firstOrNull()
+            val nextAccount = accountStore.accounts.value.firstOrNull { it.isTokenValid }
             if (nextAccount != null) {
                 initAccountInternal(nextAccount)
             }
@@ -170,11 +189,8 @@ class MatrixClients(
 
     fun getAccounts(): List<MatrixAccount> = accountStore.accounts.value
 
-    private suspend fun initAccountInternal(account: MatrixAccount, proxyUrl: String? = null): Boolean {
-        _activePort?.let { runCatching { it.release() } }
-        _activePort = null
-        _activeAccount.value = null
-
+    private suspend fun initAccountInternal(account: MatrixAccount, proxyUrl: String? = null): InitOutcome {
+        val previousPort = _activePort
         val port = createMatrixPort()
         val effectiveProxy = proxyUrl ?: account.proxyUrl
 
@@ -186,6 +202,17 @@ class MatrixClients(
                 enableShareHistoryOnInvite = account.enableShareHistoryOnInvite,
                 restoreSession = true,
             )
+
+            if (port.isSessionHardExpired()) {
+                if (account.isTokenValid) {
+                    accountStore.updateAccount(account.copy(isTokenValid = false))
+                }
+                Logger.w { "MatrixClients: session hard-expired for ${account.userId}" }
+                runCatching { port.release() }
+                _isReady.value = true
+                return InitOutcome.Expired
+            }
+
             applyStoredPresence(port)
 
             val loggedIn = try {
@@ -200,29 +227,41 @@ class MatrixClients(
                 Logger.w { "MatrixClients: SDK session unavailable for ${account.userId}, restore failed" }
                 runCatching { port.release() }
                 _isReady.value = true
-                return false
+                return InitOutcome.Failed
             }
 
-            _activePort = port
-            val resumedAccount = if (account.deviceId.isBlank()) {
-                val deviceId = port.currentDeviceId()?.takeIf { it.isNotBlank() }
-                if (deviceId != null) {
-                    account.copy(deviceId = deviceId).also { accountStore.updateAccount(it) }
-                } else {
-                    account
-                }
-            } else {
-                account
+            if (previousPort != null && previousPort !== port) {
+                runCatching { previousPort.release() }
             }
+            _activePort = port
+            val resumedAccount = account.copy(
+                deviceId = if (account.deviceId.isBlank()) {
+                    port.currentDeviceId()?.takeIf { it.isNotBlank() } ?: account.deviceId
+                } else {
+                    account.deviceId
+                },
+                isTokenValid = true,
+            )
             _activeAccount.value = resumedAccount
+            if (resumedAccount != account) {
+                accountStore.updateAccount(resumedAccount)
+            }
             accountStore.setActiveAccountId(account.id)
             _isReady.value = true
-            true
+            InitOutcome.Success
         } catch (e: CancellationException) {
             withContext(NonCancellable) { runCatching { port.release() } }
             _isReady.value = true
             throw e
         } catch (e: Exception) {
+            if (e.isSessionExpired()) {
+                if (account.isTokenValid) {
+                    accountStore.updateAccount(account.copy(isTokenValid = false))
+                }
+                runCatching { port.release() }
+                _isReady.value = true
+                return InitOutcome.Expired
+            }
             if (e.isTlsUnavailable()) {
                 Logger.e(e) { "MatrixClients: TLS unavailable, session resume failed for ${account.userId}" }
             } else {
@@ -230,7 +269,7 @@ class MatrixClients(
             }
             runCatching { port.release() }
             _isReady.value = true
-            false
+            InitOutcome.Failed
         }
     }
 

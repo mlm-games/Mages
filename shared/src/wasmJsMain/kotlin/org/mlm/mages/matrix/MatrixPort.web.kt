@@ -3,6 +3,7 @@ import co.touchlab.kermit.Logger
 
 import kotlinx.browser.document
 import kotlinx.browser.window
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.awaitClose
@@ -329,14 +330,21 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
         currentProxyUrl = null
         currentRestoreSession = false
         try { old?.free() } catch (e: Exception) { e.printStackTrace() }
-        val created = createWasmClient(
-            hs,
-            MagesPaths.storeDir(),
-            accountId,
-            proxyUrl,
-            enableShareHistoryOnInvite,
-            restoreSession,
-        )
+        val created = try {
+            createWasmClient(
+                hs,
+                MagesPaths.storeDir(),
+                accountId,
+                proxyUrl,
+                enableShareHistoryOnInvite,
+                restoreSession,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            if (e.toString().contains("session expired")) throw SessionExpiredException()
+            throw e
+        }
         client = created
         currentHs = hs
         currentAccountId = accountId
@@ -598,6 +606,9 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
     override fun isLoggedIn(): Boolean = client?.isLoggedIn() == true
 
     override suspend fun isLoggedInSuspend(): Boolean = isLoggedIn()
+
+    override suspend fun isSessionHardExpired(): Boolean =
+        requireClient().sessionHardExpired().awaitBoolResult().getOrDefault(false)
 
     override fun close() {
         val old = client

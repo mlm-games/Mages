@@ -86,8 +86,15 @@ private fun AccountRow(
             )
         },
         supportingContent = {
-            if (account.displayName != null) {
-                Text(
+            when {
+                !account.isTokenValid -> Text(
+                    text = stringResource(Res.string.session_expired_badge),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                account.displayName != null -> Text(
                     account.userId,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

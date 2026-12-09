@@ -178,6 +178,10 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
 
     override suspend fun isLoggedInSuspend(): Boolean = isLoggedIn()
 
+    override suspend fun isSessionHardExpired(): Boolean = withContext(matrixDispatcher) {
+        runWithFfiResult { withClient { it.sessionHardExpired() } }.getOrDefault(false)
+    }
+
     override suspend fun listRooms(): List<RoomSummary> =
         withContext(matrixDispatcher) {
             withClient { it.rooms().map { r -> r.toModel() } }

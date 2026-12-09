@@ -329,6 +329,7 @@ delegate! { result String;
     send_delayed_raw_json(room_id: String, event_type: String, content_json: String, delay_ms: u64);
 }
 delegate! { result bool; supports_delayed_events(); has_encrypted_rooms(); fetch_retention_configuration(); }
+delegate! { result bool; session_hard_expired(); }
 delegate! { result Vec<DelayedEventInfo>; list_delayed_events(); }
 delegate! { plain u64; total_unread_notifications(); }
 delegate! { plain (); wait_for_sync(); fetch_missing_global_profiles(); }

@@ -27,6 +27,10 @@
     <string name="hide_advanced_options">Hide advanced options</string>
     <string name="show_advanced_options">Show advanced options</string>
     <string name="sign_in">Sign In</string>
+    <string name="session_expired_title">Session expired</string>
+    <string name="session_expired_body">Your sign-in for %1$s is no longer valid. Sign in again to continue using this account.</string>
+    <string name="session_expired_badge">Session expired</string>
+    <string name="sign_in_again">Sign in again</string>
     <string name="or_use_password">Or use password login</string>
 
     <string name="rooms">Rooms</string>

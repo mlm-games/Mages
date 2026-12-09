@@ -4,6 +4,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import mages.shared.generated.resources.*
 import org.mlm.mages.MatrixService
+import org.mlm.mages.matrix.SessionExpiredException
 import org.mlm.mages.accounts.AccountStore
 import org.mlm.mages.accounts.MatrixAccount
 import org.jetbrains.compose.resources.getString
@@ -26,6 +27,7 @@ class AccountsViewModel(
         data object AccountRemoved : Event()
         data object AddAccountRequested : Event()
         data class ShowError(val message: String) : Event()
+        data class SessionExpired(val account: MatrixAccount) : Event()
     }
 
     private val _events = Channel<Event>(Channel.BUFFERED)
@@ -47,6 +49,10 @@ class AccountsViewModel(
 
     fun switchAccount(account: MatrixAccount) {
         if (account.id == currentState.activeAccountId) return
+        if (!account.isTokenValid) {
+            launch { _events.send(Event.SessionExpired(account)) }
+            return
+        }
 
         launch(onError = { t ->
             updateState { copy(isSwitching = false, error = t.message) }
@@ -60,6 +66,8 @@ class AccountsViewModel(
 
             if (result.isSuccess) {
                 _events.send(Event.AccountSwitched)
+            } else if (result.exceptionOrNull() is SessionExpiredException) {
+                _events.send(Event.SessionExpired(account))
             } else {
                 _events.send(Event.ShowError(result.toUserMessage(getString(Res.string.failed_to_switch_to_account, account.userId))))
             }

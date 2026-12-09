@@ -6415,6 +6415,13 @@ impl CoreClient {
         self.sdk.wait_for_sync().await;
     }
 
+    pub async fn session_hard_expired(&self) -> Result<bool, FfiError> {
+        Ok(match self.sdk.whoami().await {
+            Ok(_) => false,
+            Err(e) => crate::is_hard_http_auth_error(&e),
+        })
+    }
+
     pub async fn total_unread_notifications(&self) -> u64 {
         self.sdk.total_unread_notifications()
     }

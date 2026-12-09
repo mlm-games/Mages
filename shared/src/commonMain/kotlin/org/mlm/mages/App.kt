@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -67,7 +68,9 @@ import org.mlm.mages.calls.CALL_END_GRACE_MS
 import org.mlm.mages.calls.IncomingCallTracker
 import org.mlm.mages.calls.answerIncomingCall
 import org.mlm.mages.calls.declineIncomingCall
+import org.mlm.mages.accounts.MatrixAccount
 import org.mlm.mages.matrix.Presence
+import org.mlm.mages.matrix.SessionExpiredException
 import org.mlm.mages.matrix.SasPhase
 import org.mlm.mages.matrix.accountDataSettingsSync
 import org.mlm.mages.matrix.MatrixPort.CallDeclineObserver
@@ -346,6 +349,7 @@ private fun AppContent(
             var showStartChat by remember { mutableStateOf(false) }
             var showCreateRoom by remember { mutableStateOf(false) }
             var showAccountSwitcher by remember { mutableStateOf(false) }
+            var expiredAccount by remember { mutableStateOf<MatrixAccount?>(null) }
             var chatSelection by rememberSaveable(stateSaver = chatSelectionSaver) {
                 mutableStateOf<ChatSelection?>(null)
             }
@@ -1572,12 +1576,20 @@ private fun AppContent(
                     accounts = accounts,
                     activeAccountId = activeAccountId,
                     onSelectAccount = { account ->
-                        scope.launch {
-                            val result = service.switchAccount(account)
-                            if (result.isSuccess) {
-                                snackbarManager.show(getString(Res.string.switched_to_account, account.userId))
-                            } else {
-                                snackbarManager.showError(result.exceptionOrNull()?.message ?: getString(Res.string.failed_to_switch_account))
+                        if (!account.isTokenValid) {
+                            showAccountSwitcher = false
+                            expiredAccount = account
+                        } else {
+                            scope.launch {
+                                val result = service.switchAccount(account)
+                                if (result.isSuccess) {
+                                    snackbarManager.show(getString(Res.string.switched_to_account, account.userId))
+                                } else if (result.exceptionOrNull() is SessionExpiredException) {
+                                    showAccountSwitcher = false
+                                    expiredAccount = account
+                                } else {
+                                    snackbarManager.showError(result.exceptionOrNull()?.message ?: getString(Res.string.failed_to_switch_account))
+                                }
                             }
                         }
                     },
@@ -1594,6 +1606,39 @@ private fun AppContent(
                         }
                     },
                     onDismiss = { showAccountSwitcher = false }
+                )
+            }
+
+            expiredAccount?.let { account ->
+                AlertDialog(
+                    onDismissRequest = { expiredAccount = null },
+                    title = { Text(stringResource(Res.string.session_expired_title)) },
+                    text = { Text(stringResource(Res.string.session_expired_body, account.userId)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            expiredAccount = null
+                            scope.launch {
+                                service.signInAgain(account.id)
+                                backStack.add(Route.Login)
+                            }
+                        }) { Text(stringResource(Res.string.sign_in_again)) }
+                    },
+                    dismissButton = {
+                        Row {
+                            TextButton(onClick = { expiredAccount = null }) {
+                                Text(stringResource(Res.string.cancel))
+                            }
+                            TextButton(onClick = {
+                                expiredAccount = null
+                                scope.launch {
+                                    service.removeAccount(account.id)
+                                    if (!service.isLoggedInSuspend()) {
+                                        backStack.replaceTop(Route.Login)
+                                    }
+                                }
+                            }) { Text(stringResource(Res.string.remove_account)) }
+                        }
+                    },
                 )
             }
     }

@@ -1122,6 +1122,8 @@ interface MatrixPort {
 
     fun isLoggedIn(): Boolean
     suspend fun isLoggedInSuspend(): Boolean
+
+    suspend fun isSessionHardExpired(): Boolean = false
     fun close()
 
     suspend fun setTyping(roomId: String, typing: Boolean): Result<Unit>

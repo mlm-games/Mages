@@ -613,6 +613,7 @@ wasm_delegate! { |r: Result<SpaceSection, crate::FfiError>| to_json(&r.unwrap_or
 wasm_delegate! { webffi_value;
     "supportsDelayedEvents" => supports_delayed_events();
     "listDelayedEvents" => list_delayed_events();
+    "sessionHardExpired" => session_hard_expired();
     "sendMessageDelayed" => send_message_delayed(room_id: String, body: String, formatted_body: Option<String>, delay_ms: u64);
     "sendDelayedPoll" => send_delayed_poll(room_id: String, question: String, answers: Vec<String>, max_selections: u64, delay_ms: u64);
     "uploadAttachmentForDelayed" => upload_attachment_for_delayed(path: String, mime: String, filename: String);
