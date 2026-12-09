@@ -74,13 +74,13 @@ class RoomsViewModel(
     private val latestImageByRoomId = mutableMapOf<String, AttachmentInfo>()
 
     init {
+        observeScheduled(settingsRepo.flow, null, {
+            service.port.listDelayedEvents().getOrDefault(emptyList())
+        }) { merged ->
+            updateState { copy(scheduledMessages = merged) }
+        }
         launch {
             settingsRepo.flow.collect { current ->
-                val json = kotlinx.serialization.json.Json
-                val scheduled = runCatching {
-                    json.decodeFromString<List<ScheduledMessage>>(current.scheduledMessagesJson)
-                }.getOrDefault(emptyList()).sortedBy { it.sendAtMs }
-                updateState { copy(scheduledMessages = scheduled) }
                 recomputeGroupedRooms()
                 prefetchVisibleStickerPreviews(current.mediaPreviews)
                 prefetchVisibleImagePreviews(current.mediaPreviews)
@@ -185,7 +185,7 @@ class RoomsViewModel(
 
     fun cancelScheduled(delayId: String) {
         launch {
-            if (!service.port.updateDelayedEvent(delayId, "cancel").isSuccess) return@launch
+            if (!runCatchingResult { service.port.updateDelayedEvent(delayId, "cancel") }.isSuccess) return@launch
             val json = kotlinx.serialization.json.Json
             settingsRepo.update { settings ->
                 val existing = runCatching {

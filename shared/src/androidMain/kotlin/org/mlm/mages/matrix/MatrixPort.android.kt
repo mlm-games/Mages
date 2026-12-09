@@ -316,6 +316,10 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         runWithFfiResult { withClient { it.supportsDelayedEvents() } }
     }
 
+    override suspend fun listDelayedEvents(): Result<List<DelayedEventInfo>> = withContext(matrixDispatcher) {
+        runWithFfiResult { withClient { it.listDelayedEvents() } }.map { list -> list.map { it.toModel() } }
+    }
+
     override suspend fun sendDelayed(
         roomId: String,
         body: String,
@@ -3473,6 +3477,15 @@ private fun mages.RoomListEntry.toKotlinRoomListEntry(): RoomListEntry =
         peerStatusText = peerStatusText,
         peerCallJoinedTsMs = peerCallJoinedTsMs,
     )
+
+private fun mages.DelayedEventInfo.toModel() = DelayedEventInfo(
+    delayId = delayId,
+    roomId = roomId,
+    sendAtMs = sendAtMs,
+    eventType = eventType,
+    contentJson = contentJson,
+    delayMs = delayMs,
+)
 
 private fun mages.PollData.toModel(): PollData {
     val mappedOptions = options.map { it.toModel() }

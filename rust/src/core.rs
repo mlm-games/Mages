@@ -6429,6 +6429,32 @@ impl CoreClient {
         Ok(features.contains(&FeatureFlag::Msc4140))
     }
 
+    pub async fn list_delayed_events(&self) -> Result<Vec<crate::types::DelayedEventInfo>, FfiError> {
+        use matrix_sdk::ruma::api::client::delayed_events::get_all_delayed_events::msc4140::Request;
+
+        let response = self.sdk.send(Request::new()).await.ffi()?;
+        Ok(response
+            .delayed_events
+            .into_iter()
+            .filter(|event| event.finalized_ts.is_none())
+            .map(|event| {
+                let delay_ms = i64::try_from(event.delay.as_millis()).unwrap_or(i64::MAX);
+                let running_since_ms = i64::from(event.running_since.get());
+                crate::types::DelayedEventInfo {
+                    delay_id: event.delay_id,
+                    room_id: event.room_id.to_string(),
+                    send_at_ms: running_since_ms.saturating_add(delay_ms),
+                    event_type: serde_json::to_value(&event.event_type)
+                        .ok()
+                        .and_then(|value| value.as_str().map(str::to_owned))
+                        .unwrap_or_default(),
+                    content_json: event.content.json().get().to_owned(),
+                    delay_ms,
+                }
+            })
+            .collect())
+    }
+
     pub async fn send_message_delayed(
         &self,
         room_id: String,

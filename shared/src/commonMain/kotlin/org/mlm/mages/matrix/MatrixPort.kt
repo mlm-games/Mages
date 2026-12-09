@@ -661,6 +661,16 @@ data class RoomPowerLevelChanges(
 )
 
 @Serializable
+data class DelayedEventInfo(
+    val delayId: String,
+    val roomId: String,
+    val sendAtMs: Long,
+    val eventType: String,
+    val contentJson: String,
+    val delayMs: Long,
+)
+
+@Serializable
 data class LatestRoomEvent(
     val eventId: String,
     val sender: String,
@@ -1096,6 +1106,9 @@ interface MatrixPort {
         delayId: String,
         action: String,
     ): Result<Unit> = Result.failure(UnsupportedOperationException("Delayed events are not supported by this MatrixPort implementation"))
+
+    suspend fun listDelayedEvents(): Result<List<DelayedEventInfo>> =
+        Result.failure(UnsupportedOperationException("Delayed events are not supported by this MatrixPort implementation"))
 
     suspend fun sendQueueSetEnabled(enabled: Boolean): Result<Unit>
 

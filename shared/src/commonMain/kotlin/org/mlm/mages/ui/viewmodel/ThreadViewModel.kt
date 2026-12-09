@@ -829,7 +829,7 @@ class ThreadViewModel(
                     put("event_id", kotlinx.serialization.json.JsonPrimitive(rootEventId))
                 })
             }
-            service.port.sendDelayedRaw(roomId, "m.room.message", json.toString(), delayMs)
+            runCatchingResult { service.port.sendDelayedRaw(roomId, "m.room.message", json.toString(), delayMs) }
                 .onSuccess { delayId ->
                     val now = kotlin.time.Clock.System.now().toEpochMilliseconds()
                     val entry = org.mlm.mages.ui.ScheduledMessage(

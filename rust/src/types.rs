@@ -734,6 +734,16 @@ pub struct MediaRetentionPolicyInfo {
     pub last_access_expiry_days: Option<u64>,
 }
 
+#[derive(Clone, Serialize, Deserialize, Record)]
+pub struct DelayedEventInfo {
+    pub delay_id: String,
+    pub room_id: String,
+    pub send_at_ms: i64,
+    pub event_type: String,
+    pub content_json: String,
+    pub delay_ms: i64,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, uniffi::Record)]
 pub struct LatestRoomEvent {
     pub event_id: String,

@@ -1921,6 +1921,11 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
     override suspend fun supportsDelayedEvents(): Result<Boolean> =
         requireClient().supportsDelayedEvents().awaitBoolResult()
 
+    override suspend fun listDelayedEvents(): Result<List<DelayedEventInfo>> =
+        requireClient().listDelayedEvents().awaitValue<List<DelayedEventInfo>>("listDelayedEvents")
+            ?.let { Result.success(it) }
+            ?: Result.failure(Exception("listDelayedEvents failed"))
+
     override suspend fun sendDelayed(
         roomId: String,
         body: String,

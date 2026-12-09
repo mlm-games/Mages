@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,7 +18,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.mlm.mages.MatrixService
+import kotlinx.serialization.json.Json
+import org.mlm.mages.matrix.DelayedEventInfo
 import org.mlm.mages.matrix.SpaceChildInfo
+import org.mlm.mages.settings.AppSettings
+import org.mlm.mages.ui.ScheduledMessage
+import org.mlm.mages.ui.mergeScheduledMessages
 import org.mlm.mages.matrix.isUserLimitExceeded
 import org.koin.core.component.KoinComponent
 import org.jetbrains.compose.resources.getString
@@ -70,6 +76,45 @@ abstract class BaseViewModel<S>(initialState: S) : ViewModel(), KoinComponent {
         throw e
     } catch (e: Throwable) {
         onError?.invoke(e)
+    }
+
+    protected suspend fun <T> runCatchingResult(block: suspend () -> Result<T>): Result<T> = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e)
+    }
+
+    protected fun observeScheduled(
+        settingsFlow: Flow<AppSettings>,
+        roomId: String?,
+        fetchServer: suspend () -> List<DelayedEventInfo>,
+        onMerged: (List<ScheduledMessage>) -> Unit,
+    ) {
+        var server: List<DelayedEventInfo> = emptyList()
+        var lastJson: String? = null
+        launch {
+            settingsFlow.collect { value ->
+                val local = runCatching {
+                    Json.decodeFromString<List<ScheduledMessage>>(value.scheduledMessagesJson)
+                }.getOrDefault(emptyList()).filter { roomId == null || it.roomId == roomId }
+                onMerged(mergeScheduledMessages(local, server.filter { roomId == null || it.roomId == roomId }))
+                if (value.scheduledMessagesJson != lastJson) {
+                    lastJson = value.scheduledMessagesJson
+                    launch {
+                        val fetched = runSafe { fetchServer() }.orEmpty()
+                        server = fetched
+                        onMerged(
+                            mergeScheduledMessages(
+                                local,
+                                fetched.filter { roomId == null || it.roomId == roomId },
+                            )
+                        )
+                    }
+                }
+            }
+        }
     }
 
     /**

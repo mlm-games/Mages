@@ -57,6 +57,7 @@ import org.mlm.mages.ui.ReactionUser
 import org.mlm.mages.ui.theme.Durations
 import org.mlm.mages.ui.RoomUiState
 import org.mlm.mages.ui.ScheduledMessage
+import org.mlm.mages.ui.mergeScheduledMessages
 import org.mlm.mages.ui.components.AttachmentData
 import org.mlm.mages.ui.isEditableBy
 import org.mlm.mages.ui.canCancelSend
@@ -329,13 +330,10 @@ class RoomViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     init {
-        launch {
-            settings.collect { value ->
-                val scheduled = runCatching {
-                    kotlinx.serialization.json.Json.decodeFromString<List<ScheduledMessage>>(value.scheduledMessagesJson)
-                }.getOrDefault(emptyList()).filter { it.roomId == currentState.roomId }
-                updateState { copy(scheduledMessages = scheduled) }
-            }
+        observeScheduled(settings, currentState.roomId, {
+            service.port.listDelayedEvents().getOrDefault(emptyList())
+        }) { merged ->
+            updateState { copy(scheduledMessages = merged) }
         }
     }
 
@@ -878,30 +876,33 @@ class RoomViewModel(
         entry: ScheduledMessage,
         delayMs: Long,
         body: String = entry.body,
-    ): Result<String> = when (entry.kind) {
-        "attachment" -> {
-            val json = kotlinx.serialization.json.Json
-            val attachment = json.decodeFromString<AttachmentInfo>(
-                entry.attachmentJson ?: return Result.failure(IllegalStateException("missing attachment"))
+    ): Result<String> = runCatchingResult {
+        when (entry.kind) {
+            "attachment" -> {
+                val json = kotlinx.serialization.json.Json
+                val attachment = json.decodeFromString<AttachmentInfo>(
+                    entry.attachmentJson ?: throw IllegalStateException("missing attachment")
+                )
+                service.port.sendDelayedAttachment(
+                    entry.roomId, attachment, body.takeIf { it.isNotBlank() }, entry.formattedBody, delayMs
+                )
+            }
+            "poll" -> service.port.sendDelayedPoll(
+                entry.roomId,
+                entry.pollQuestion.orEmpty(),
+                entry.pollAnswers,
+                entry.pollMaxSelections,
+                delayMs,
             )
-            service.port.sendDelayedAttachment(
-                entry.roomId, attachment, body.takeIf { it.isNotBlank() }, entry.formattedBody, delayMs
+            "raw" -> service.port.sendDelayedRaw(
+                entry.roomId,
+                entry.eventType ?: throw IllegalStateException("missing event type"),
+                entry.contentJson ?: throw IllegalStateException("missing event content"),
+                delayMs,
             )
+            "text" -> service.port.sendDelayed(entry.roomId, body, entry.formattedBody, delayMs)
+            else -> throw IllegalStateException("unknown scheduled kind: ${entry.kind}")
         }
-        "poll" -> service.port.sendDelayedPoll(
-            entry.roomId,
-            entry.pollQuestion.orEmpty(),
-            entry.pollAnswers,
-            entry.pollMaxSelections,
-            delayMs,
-        )
-        "raw" -> service.port.sendDelayedRaw(
-            entry.roomId,
-            entry.eventType ?: return Result.failure(IllegalStateException("missing event type")),
-            entry.contentJson ?: return Result.failure(IllegalStateException("missing event content")),
-            delayMs,
-        )
-        else -> service.port.sendDelayed(entry.roomId, body, entry.formattedBody, delayMs)
     }
 
     private suspend fun forgetScheduled(delayId: String) {
@@ -918,19 +919,19 @@ class RoomViewModel(
 
     fun cancelScheduled(delayId: String) {
         launch {
-            if (service.port.updateDelayedEvent(delayId, "cancel").isSuccess) forgetScheduled(delayId)
+            if (runCatchingResult { service.port.updateDelayedEvent(delayId, "cancel") }.isSuccess) forgetScheduled(delayId)
         }
     }
 
     fun sendScheduledNow(entry: ScheduledMessage) {
         launch {
-            if (service.port.updateDelayedEvent(entry.delayId, "send").isSuccess) forgetScheduled(entry.delayId)
+            if (runCatchingResult { service.port.updateDelayedEvent(entry.delayId, "send") }.isSuccess) forgetScheduled(entry.delayId)
         }
     }
 
     fun editScheduled(entry: ScheduledMessage) {
         launch {
-            if (service.port.updateDelayedEvent(entry.delayId, "cancel").isSuccess) {
+            if (runCatchingResult { service.port.updateDelayedEvent(entry.delayId, "cancel") }.isSuccess) {
                 forgetScheduled(entry.delayId)
                 updateState { copy(input = entry.body, editingScheduled = entry) }
             }
@@ -946,7 +947,7 @@ class RoomViewModel(
         updateState { copy(input = "", editingScheduled = null) }
         launch {
             saveDraft(s.roomId, "")
-            service.port.sendDelayed(s.roomId, text, null, delayMs).onSuccess { delayId ->
+            runCatchingResult { service.port.sendDelayed(s.roomId, text, null, delayMs) }.onSuccess { delayId ->
                 rememberScheduled(delayId, text, delayMs, entry.cancelOnReply)
             }.onFailure { error ->
                 updateState { copy(input = text, editingScheduled = entry) }
@@ -1004,19 +1005,20 @@ class RoomViewModel(
         launch {
             saveDraft(s.roomId, "")
             val outgoing = text.takeIf { it.isNotBlank() }?.toOutgoingText()
-            val result = if (attachment != null) {
-                service.port.uploadAttachmentForDelayed(
-                    attachment.path,
-                    attachment.mimeType,
-                    attachment.fileName,
-                ).mapCatching { json ->
+            val result: Result<String> = runCatchingResult {
+                if (attachment != null) {
+                    val json = service.port.uploadAttachmentForDelayed(
+                        attachment.path,
+                        attachment.mimeType,
+                        attachment.fileName,
+                    ).getOrThrow()
                     val info = kotlinx.serialization.json.Json.decodeFromString<AttachmentInfo>(json)
                     service.port.sendDelayedAttachment(
                         s.roomId, info, outgoing?.body, outgoing?.formattedBody, delayMs
-                    ).getOrThrow()
+                    )
+                } else {
+                    service.port.sendDelayed(s.roomId, outgoing?.body.orEmpty(), outgoing?.formattedBody, delayMs)
                 }
-            } else {
-                service.port.sendDelayed(s.roomId, outgoing?.body.orEmpty(), outgoing?.formattedBody, delayMs)
             }
             result.onSuccess { delayId ->
                 rememberScheduled(
@@ -1043,7 +1045,7 @@ class RoomViewModel(
         val limit = maxSelections.coerceIn(1, opts.size)
         val roomId = currentState.roomId
         launch {
-            service.port.sendDelayedPoll(roomId, q, opts, limit, delayMs).onSuccess { delayId ->
+            runCatchingResult { service.port.sendDelayedPoll(roomId, q, opts, limit, delayMs) }.onSuccess { delayId ->
                 rememberScheduled(
                     delayId = delayId,
                     body = q,
@@ -1070,7 +1072,7 @@ class RoomViewModel(
     ) {
         val roomId = currentState.roomId
         launch {
-            service.port.sendDelayedRaw(roomId, eventType, contentJson, delayMs).onSuccess { delayId ->
+            runCatchingResult { service.port.sendDelayedRaw(roomId, eventType, contentJson, delayMs) }.onSuccess { delayId ->
                 rememberScheduled(
                     delayId = delayId,
                     body = body,

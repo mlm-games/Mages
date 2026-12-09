@@ -13,6 +13,11 @@ import org.mlm.mages.RoomSummary
 import org.mlm.mages.captionOr
 import org.mlm.mages.matrix.ActionAvailability
 import org.mlm.mages.matrix.ActionPresentation
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import org.mlm.mages.matrix.DelayedEventInfo
 import org.mlm.mages.matrix.DeviceSummary
 import org.mlm.mages.matrix.EventType
 import org.mlm.mages.matrix.HomeserverLoginDetails
@@ -144,6 +149,40 @@ data class ScheduledMessage(
     val eventType: String? = null,
     val contentJson: String? = null,
 )
+
+fun mergeScheduledMessages(
+    local: List<ScheduledMessage>,
+    server: List<DelayedEventInfo>,
+): List<ScheduledMessage> {
+    val merged = local.toMutableList()
+    val knownIds = local.mapTo(HashSet()) { it.delayId }
+    for (entry in server) {
+        if (entry.delayId in knownIds) continue
+        merged += entry.toScheduledMessage()
+    }
+    return merged.sortedBy { it.sendAtMs }
+}
+
+private fun DelayedEventInfo.toScheduledMessage(): ScheduledMessage {
+    val content = runCatching { Json.parseToJsonElement(contentJson).jsonObject }.getOrNull()
+    val body = content?.get("body")?.let { (it as? JsonPrimitive)?.contentOrNull }
+    val msgtype = content?.get("msgtype")?.let { (it as? JsonPrimitive)?.contentOrNull }
+    val isPlainText = eventType == "m.room.message" &&
+        content != null &&
+        body != null &&
+        content["ciphertext"] == null &&
+        (msgtype == null || msgtype == "m.text" || msgtype == "m.notice" || msgtype == "m.emote")
+    return ScheduledMessage(
+        delayId = delayId,
+        roomId = roomId,
+        body = body.orEmpty(),
+        sendAtMs = sendAtMs,
+        createdAtMs = (sendAtMs - delayMs).coerceAtLeast(0L),
+        kind = if (isPlainText) "text" else "raw",
+        eventType = eventType,
+        contentJson = contentJson,
+    )
+}
 
 enum class ActionPresentationUi {
     Hidden,
