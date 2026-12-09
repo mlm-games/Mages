@@ -6,6 +6,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.mlm.mages.matrix.MxcNotFoundException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -143,5 +144,57 @@ class AvatarLoaderTest {
         assertEquals("https://server/a.png", loader.resolve("https://server/a.png", 64))
         assertNull(loader.resolve(null, 64))
         assertEquals(0, calls)
+    }
+
+    @Test
+    fun notFoundIsNotRetriedAndRememberedLongerThanTransientFailures(): Unit = runTest {
+        var now = 0L
+        var calls = 0
+        val loader = AvatarLoader(
+            fetch = { _, _, _ ->
+                calls++
+                throw MxcNotFoundException()
+            },
+            dispatcher = StandardTestDispatcher(testScheduler),
+            retryBackoffMs = listOf(100L, 200L),
+            failureTtlMs = 10_000L,
+            notFoundTtlMs = 60_000L,
+            nowMs = { now },
+        )
+
+        val first = async { loader.resolve("mxc://server/gone", 64) }
+        advanceUntilIdle()
+        assertNull(first.await())
+        assertEquals(1, calls)
+
+        now = 10_001L
+        assertNull(loader.resolve("mxc://server/gone", 64))
+        assertEquals(1, calls)
+
+        now = 60_001L
+        val second = async { loader.resolve("mxc://server/gone", 64) }
+        advanceUntilIdle()
+        assertNull(second.await())
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun notFoundAfterTransientFailureStopsRetrying(): Unit = runTest {
+        var calls = 0
+        val loader = AvatarLoader(
+            fetch = { _, _, _ ->
+                calls++
+                if (calls == 1) throw IllegalStateException("boom") else throw MxcNotFoundException()
+            },
+            dispatcher = StandardTestDispatcher(testScheduler),
+            retryBackoffMs = listOf(100L, 200L, 400L),
+            nowMs = { 0L },
+        )
+
+        val pending = async { loader.resolve("mxc://server/gone", 64) }
+        advanceUntilIdle()
+
+        assertNull(pending.await())
+        assertEquals(2, calls)
     }
 }

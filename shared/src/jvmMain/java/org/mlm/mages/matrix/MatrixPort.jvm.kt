@@ -39,6 +39,7 @@ private inline fun <T> runWithFfiResult(block: () -> T): Result<T> =
                 is FfiException.LocationPermissionDenied -> IllegalStateException("Location permission denied")
                 is FfiException.InviteBlocked -> InviteBlockedException()
                 is FfiException.UserLimitExceeded -> UserLimitExceededException()
+                is FfiException.NotFound -> MxcNotFoundException()
             }
         } ?: e as? Exception ?: IllegalStateException(e.toString())
         throw mapped
@@ -2669,8 +2670,12 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         // account (or nothing), which would fetch against the wrong server.
         val c = synchronized(clientLock) { client }
             ?: error("Matrix client not initialized. Wait for init call.")
-        return withContext(mediaDispatcher) {
-            c.mxcThumbnailToCache(mxcUri, width.toUInt(), height.toUInt(), crop)
+        return try {
+            withContext(mediaDispatcher) {
+                c.mxcThumbnailToCache(mxcUri, width.toUInt(), height.toUInt(), crop)
+            }
+        } catch (e: FfiException.NotFound) {
+            throw MxcNotFoundException()
         }
     }
 

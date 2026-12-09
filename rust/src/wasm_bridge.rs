@@ -165,7 +165,16 @@ where
         .media()
         .get_media_content(req, false)
         .await
-        .map_err(|e| webffi_err(&format!("{label} failed: {e}")))?;
+        .map_err(|e| {
+            if matches!(
+                e.client_api_error_kind(),
+                Some(matrix_sdk::ruma::api::error::ErrorKind::NotFound)
+            ) {
+                webffi_err(&format!("mxc-not-found:{label} failed: {e}"))
+            } else {
+                webffi_err(&format!("{label} failed: {e}"))
+            }
+        })?;
     let b64 = base64_encode(&data).map_err(|e| {
         webffi_err(&format!(
             "base64 encode failed: {:?}",
@@ -2815,12 +2824,21 @@ impl WasmClient {
             height.into(),
         );
         let req = MediaRequestParameters {
-            source: MediaSource::Plain(uri),
+            source: MediaSource::Plain(uri.clone()),
             format: MediaFormat::Thumbnail(settings),
         };
         match media_data_url(state.client(), &req, sniff_image_mime, "mxc thumbnail").await {
             Ok(url) => JsValue::from_str(&url),
-            Err(e) => e,
+            Err(_) => {
+                let full_req = MediaRequestParameters {
+                    source: MediaSource::Plain(uri),
+                    format: MediaFormat::File,
+                };
+                match media_data_url(state.client(), &full_req, sniff_image_mime, "mxc thumbnail").await {
+                    Ok(url) => JsValue::from_str(&url),
+                    Err(e) => e,
+                }
+            }
         }
     }
 

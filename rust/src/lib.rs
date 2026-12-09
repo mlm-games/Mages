@@ -3601,7 +3601,15 @@ impl Client {
                         };
                         match self.core.sdk.media().get_media_content(&full, false).await {
                             Ok(b) => b,
-                            Err(_) => return Err(FfiError::Msg(thumb_err.to_string())),
+                            Err(full_err) => {
+                                if matches!(
+                                    full_err.client_api_error_kind(),
+                                    Some(matrix_sdk::ruma::api::error::ErrorKind::NotFound)
+                                ) {
+                                    return Err(FfiError::NotFound);
+                                }
+                                return Err(FfiError::Msg(thumb_err.to_string()));
+                            }
                         }
                     }
                 };

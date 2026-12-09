@@ -170,6 +170,20 @@ private suspend fun Promise<JsAny?>.awaitDataUri(): String? {
     return value.toString().takeIf { it.startsWith("data:") }
 }
 
+private fun mxcDataUriOrThrow(value: JsAny?): String {
+    val obj = value.toJsonObject()
+    if (obj != null) {
+        if ((obj["ok"] as? JsonPrimitive)?.booleanOrNull == true) {
+            return (obj["value"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.startsWith("data:") }
+                ?: error("mxc thumbnail fetch failed")
+        }
+        val err = (obj["error"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+        if (err.startsWith(MXC_NOT_FOUND_WASM_PREFIX)) throw MxcNotFoundException()
+        error(err.ifBlank { "mxc thumbnail fetch failed" })
+    }
+    return value.toString().takeIf { it.startsWith("data:") } ?: error("mxc thumbnail fetch failed")
+}
+
 private suspend fun Promise<JsAny?>.awaitUnit(): Result<Unit> {
     await<JsAny?>()
     return Result.success(Unit)
@@ -2114,9 +2128,9 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
         ) ?: emptyList()
 
     override suspend fun mxcThumbnailToCache(mxcUri: String, width: Int, height: Int, crop: Boolean): String =
-        requireClient().mxcThumbnailToCache(mxcUri, width.toDouble(), height.toDouble(), crop)
-            .awaitDataUri()
-            ?: error("mxc thumbnail fetch failed")
+        mxcDataUriOrThrow(
+            requireClient().mxcThumbnailToCache(mxcUri, width.toDouble(), height.toDouble(), crop).await<JsAny?>()
+        )
 
     override suspend fun getLinkPreview(url: String): LinkPreview? =
         requireClient().getLinkPreview(url).awaitValue("getLinkPreview")

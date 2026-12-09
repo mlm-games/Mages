@@ -22,6 +22,8 @@ pub enum FfiError {
     InviteBlocked,
     #[error("The homeserver reported that an account limit was exceeded")]
     UserLimitExceeded,
+    #[error("Media not found")]
+    NotFound,
 }
 
 /// MSC4335 surfaces `M_USER_LIMIT_EXCEEDED` as a typed error so callers can explain the
