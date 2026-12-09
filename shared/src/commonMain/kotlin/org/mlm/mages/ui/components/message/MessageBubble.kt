@@ -433,7 +433,7 @@ fun MessageBubble(
                                             textColor = bubbleTextColor,
                                             isPinned = model.isPinned,
                                             isMine = isMine,
-                                            modifier = Modifier.align(horizontalAlignment)
+                                            modifier = Modifier.align(Alignment.End)
                                         )
                                     }
                                 }
@@ -519,7 +519,7 @@ fun MessageBubble(
                                             textColor = bubbleTextColor,
                                             isPinned = model.isPinned,
                                             isMine = isMine,
-                                            modifier = Modifier.align(horizontalAlignment)
+                                            modifier = Modifier.align(Alignment.End)
                                         )
                                     }
                                 }
@@ -541,7 +541,7 @@ fun MessageBubble(
                                     textColor = bubbleTextColor,
                                     isPinned = model.isPinned,
                                     isMine = isMine,
-                                    modifier = Modifier.align(horizontalAlignment)
+                                    modifier = Modifier.align(Alignment.End)
                                 )
                             } else if (isRedacted) {
                                 TimestampLayout(
@@ -562,7 +562,7 @@ fun MessageBubble(
                                     textColor = bubbleTextColor,
                                     isPinned = model.isPinned,
                                     isMine = isMine,
-                                    modifier = Modifier.align(horizontalAlignment)
+                                    modifier = Modifier.align(Alignment.End)
                                 )
                             }
 
