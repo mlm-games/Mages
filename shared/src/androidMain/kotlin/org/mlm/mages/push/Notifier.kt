@@ -988,11 +988,12 @@ object Notifier {
         val summaryText = context.resources.getQuantityString(
             R.plurals.notif_conversations, summaryCount, summaryCount
         )
-        val summaryIntent = Intent(Intent.ACTION_MAIN).apply {
-            addCategory(Intent.CATEGORY_LAUNCHER)
-            setPackage(context.packageName)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+        val summaryIntent = (context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                setPackage(context.packageName)
+            }).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val summaryPendingIntent = PendingIntent.getActivity(
             context, SUMMARY_NOTIFICATION_ID, summaryIntent,

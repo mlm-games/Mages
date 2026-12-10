@@ -7,7 +7,12 @@ import android.os.Build
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -18,6 +23,8 @@ object FetchPushForegroundServiceManager {
     private const val TAG = "FetchPush"
     private val stopMutex = Mutex()
     private val inFlightWorkers = AtomicInteger(0)
+    private val stopScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var pendingStop: Job? = null
 
     fun start(context: Context): Boolean {
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -34,6 +41,8 @@ object FetchPushForegroundServiceManager {
     }
 
     fun acquire(context: Context): Boolean {
+        pendingStop?.cancel()
+        pendingStop = null
         inFlightWorkers.incrementAndGet()
         val started = start(context)
         if (!started) inFlightWorkers.decrementAndGet()
@@ -42,7 +51,14 @@ object FetchPushForegroundServiceManager {
 
     suspend fun release(context: Context): Boolean {
         if (inFlightWorkers.decrementAndGet() > 0) return false
-        return stop(context)
+        // Grace period: back-to-back workers must not churn the foreground
+        // service (each start re-posts the syncing notification to history).
+        pendingStop?.cancel()
+        pendingStop = stopScope.launch {
+            delay(30.seconds)
+            stop(context)
+        }
+        return true
     }
 
     suspend fun stop(context: Context): Boolean {
