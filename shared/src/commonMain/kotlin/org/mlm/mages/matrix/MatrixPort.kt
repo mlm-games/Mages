@@ -32,7 +32,8 @@ data class DeviceSummary(
     val displayName: String,
     val ed25519: String,
     val isOwn: Boolean,
-    var verified: Boolean
+    var verified: Boolean,
+    val signingKeyChanged: Boolean = false
 )
 
 @Serializable

@@ -2797,6 +2797,13 @@ impl Client {
                 .get_user_devices(self.core.sdk.user_id().or_ffi("no user")?)
                 .await
                 .ffi()?;
+            let changed: std::collections::HashSet<String> = self
+                .core
+                .changed_signing_key_devices()
+                .await
+                .unwrap_or_default()
+                .into_iter()
+                .collect();
             Ok(devices
                 .devices()
                 .map(|d| DeviceSummary {
@@ -2808,6 +2815,7 @@ impl Client {
                     ed25519: d.ed25519_key().map(|k| k.to_base64()).unwrap_or_default(),
                     is_own: d.device_id().to_string() == own_device_id,
                     verified: d.is_verified(),
+                    signing_key_changed: changed.contains(d.device_id().as_str()),
                 })
                 .collect())
         })

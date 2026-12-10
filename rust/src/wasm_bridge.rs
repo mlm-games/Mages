@@ -3323,6 +3323,13 @@ impl WasmClient {
         let Ok(devs) = state.client().encryption().get_user_devices(me).await else {
             return to_json(&Vec::<DeviceSummary>::new());
         };
+        let changed: std::collections::HashSet<String> = state
+            .core
+            .changed_signing_key_devices()
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
         let items: Vec<DeviceSummary> = devs
             .devices()
             .map(|d| DeviceSummary {
@@ -3335,6 +3342,7 @@ impl WasmClient {
                     .map(|my| my == d.device_id())
                     .unwrap_or(false),
                 verified: d.is_verified(),
+                signing_key_changed: changed.contains(d.device_id().as_str()),
             })
             .collect();
         to_json(&items)

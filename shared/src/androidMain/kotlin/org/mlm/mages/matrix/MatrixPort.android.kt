@@ -1019,7 +1019,8 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
                             displayName = d.displayName,
                             ed25519 = d.ed25519,
                             isOwn = d.isOwn,
-                            verified = d.verified
+                            verified = d.verified,
+                            signingKeyChanged = d.signingKeyChanged
                         )
                     }
                 }

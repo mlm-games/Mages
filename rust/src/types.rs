@@ -273,6 +273,8 @@ pub struct DeviceSummary {
     pub ed25519: String,
     pub is_own: bool,
     pub verified: bool,
+    #[serde(default)]
+    pub signing_key_changed: bool,
 }
 
 #[derive(Clone, Serialize, Deserialize, Record)]

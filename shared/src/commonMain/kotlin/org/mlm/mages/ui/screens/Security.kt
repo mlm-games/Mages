@@ -1501,6 +1501,13 @@ private fun DeviceCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (device.signingKeyChanged) {
+                    Text(
+                        stringResource(Res.string.device_key_changed_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 if (device.isOwn) {
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer,

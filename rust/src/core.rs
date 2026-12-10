@@ -6415,6 +6415,57 @@ impl CoreClient {
         self.sdk.wait_for_sync().await;
     }
 
+    fn signing_key_differs(stored: Option<&str>, server: Option<&str>) -> bool {
+        matches!((stored, server), (Some(a), Some(b)) if a != b)
+    }
+
+    pub async fn changed_signing_key_devices(&self) -> Result<Vec<String>, FfiError> {
+        use matrix_sdk::ruma::api::client::keys::get_keys::v3::Request;
+
+        let Some(me) = self.sdk.user_id().map(|u| u.to_owned()) else {
+            return Ok(Vec::new());
+        };
+        let mut device_keys = std::collections::BTreeMap::new();
+        device_keys.insert(me.clone(), Vec::new());
+        let mut request = Request::default();
+        request.device_keys = device_keys;
+        let response = self.sdk.send(request).await.ffi()?;
+        let Some(server_devices) = response.device_keys.get(&me) else {
+            return Ok(Vec::new());
+        };
+
+        let Ok(stored_devices) = self.sdk.encryption().get_user_devices(&me).await else {
+            return Ok(Vec::new());
+        };
+        let stored_by_id: std::collections::HashMap<String, String> = stored_devices
+            .devices()
+            .map(|d| {
+                (
+                    d.device_id().to_string(),
+                    d.ed25519_key().map(|k| k.to_base64()).unwrap_or_default(),
+                )
+            })
+            .collect();
+
+        let mut changed = Vec::new();
+        for (device_id, raw) in server_devices {
+            let Ok(server_keys) = raw.deserialize() else {
+                continue;
+            };
+            let server_ed25519 = server_keys
+                .keys
+                .iter()
+                .find_map(|(key_id, value)| {
+                    (key_id.to_string() == format!("ed25519:{device_id}")).then_some(value.clone())
+                });
+            let stored = stored_by_id.get(device_id.as_str());
+            if Self::signing_key_differs(stored.map(String::as_str), server_ed25519.as_deref()) {
+                changed.push(device_id.to_string());
+            }
+        }
+        Ok(changed)
+    }
+
     pub async fn session_hard_expired(&self) -> Result<bool, FfiError> {
         Ok(match self.sdk.whoami().await {
             Ok(_) => false,
@@ -6674,5 +6725,23 @@ mod profile_card_tests {
             CoreClient::profile_status(&profile),
             (Some("⌛".to_owned()), Some("waiting".to_owned()))
         );
+    }
+}
+
+#[cfg(test)]
+mod signing_key_tests {
+    use super::CoreClient;
+
+    #[test]
+    fn differing_keys_are_flagged() {
+        assert!(CoreClient::signing_key_differs(Some("old"), Some("new")));
+    }
+
+    #[test]
+    fn identical_or_missing_keys_are_not_flagged() {
+        assert!(!CoreClient::signing_key_differs(Some("same"), Some("same")));
+        assert!(!CoreClient::signing_key_differs(None, Some("new")));
+        assert!(!CoreClient::signing_key_differs(Some("old"), None));
+        assert!(!CoreClient::signing_key_differs(None, None));
     }
 }
