@@ -1408,9 +1408,6 @@ private fun DevicesTab(
                         value = name,
                         onValueChange = { name = it },
                         label = { Text(stringResource(Res.string.device_name)) },
-                        supportingText = {
-                            Text(stringResource(Res.string.device_name_visible_hint))
-                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
