@@ -724,7 +724,6 @@ class SecurityViewModel(
             val result = service.renameOwnDevice(trimmed)
             if (result.isSuccess) {
                 if (isCurrentAccountData(version)) {
-                    _events.send(Event.ShowSuccess(getString(Res.string.device_name_updated)))
                     refreshDevices()
                 }
             } else if (isCurrentAccountData(version)) {

@@ -516,7 +516,7 @@ private fun MemberDeviceRow(device: DeviceSummary) {
             )
             if (device.signingKeyChanged) {
                 Text(
-                    stringResource(Res.string.device_key_changed_warning),
+                    stringResource(Res.string.signing_key_changed),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )

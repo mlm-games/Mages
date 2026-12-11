@@ -32,9 +32,9 @@
     <string name="session_expired_badge">Session expired</string>
     <string name="sign_in_again">Sign in again</string>
     <string name="device_key_changed_warning">Signing key changed. Verification will not work until trust is reset: remove and re-add this account to trust the current keys.</string>
+    <string name="signing_key_changed">Signing key changed</string>
     <string name="rename_device">Rename device</string>
     <string name="device_name">Device name</string>
-    <string name="device_name_updated">Device name updated</string>
     <string name="failed_to_rename_device">Failed to rename device: %1$s</string>
     <string name="device_rename_failed">Failed to rename device</string>
     <string name="device_list_failed">Failed to load devices</string>
