@@ -268,82 +268,6 @@ fun MemberActionsSheet(
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showDevices = !showDevices }
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    painterResource(Res.drawable.ic_devices),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.width(Spacing.md))
-                Text(
-                    stringResource(Res.string.devices),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-                val loadedDevices = devices
-                if (loadedDevices != null) {
-                    Text(
-                        loadedDevices.size.toString(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.width(Spacing.sm))
-                }
-                if (devicesLoading) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(Spacing.sm))
-                }
-                Icon(
-                    painterResource(
-                        if (showDevices) Res.drawable.ic_expand_less else Res.drawable.ic_expand_more
-                    ),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            AnimatedVisibility(
-                visible = showDevices && (devices != null || devicesFailed),
-                enter = detailEnter,
-                exit = detailExit,
-            ) {
-                val deviceList = devices.orEmpty()
-                if (devicesFailed) {
-                    Text(
-                        stringResource(Res.string.device_list_failed),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)
-                    )
-                } else if (deviceList.isEmpty()) {
-                    Text(
-                        stringResource(Res.string.no_devices_found),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)
-                    )
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 300.dp)
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-                    ) {
-                        deviceList.forEach { device ->
-                            MemberDeviceRow(device)
-                        }
-                    }
-                }
-            }
 
             HorizontalDivider()
 
@@ -440,6 +364,84 @@ fun MemberActionsSheet(
                             tint = MaterialTheme.colorScheme.error,
                             onClick = { showBanDialog = true }
                         )
+                    }
+                }
+            }
+
+            HorizontalDivider(Modifier.padding(vertical = Spacing.sm))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showDevices = !showDevices }
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    painterResource(Res.drawable.ic_devices),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.width(Spacing.md))
+                Text(
+                    stringResource(Res.string.devices),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f)
+                )
+                val loadedDevices = devices
+                if (loadedDevices != null) {
+                    Text(
+                        loadedDevices.size.toString(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.width(Spacing.sm))
+                }
+                if (devicesLoading) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(Spacing.sm))
+                }
+                Icon(
+                    painterResource(
+                        if (showDevices) Res.drawable.ic_expand_less else Res.drawable.ic_expand_more
+                    ),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            AnimatedVisibility(
+                visible = showDevices && (devices != null || devicesFailed),
+                enter = detailEnter,
+                exit = detailExit,
+            ) {
+                val deviceList = devices.orEmpty()
+                if (devicesFailed) {
+                    Text(
+                        stringResource(Res.string.device_list_failed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+                    )
+                } else if (deviceList.isEmpty()) {
+                    Text(
+                        stringResource(Res.string.no_devices_found),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 300.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        deviceList.forEach { device ->
+                            MemberDeviceRow(device)
+                        }
                     }
                 }
             }
