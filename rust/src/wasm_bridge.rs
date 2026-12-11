@@ -3320,32 +3320,33 @@ impl WasmClient {
         let Some(me) = state.client().user_id() else {
             return to_json(&Vec::<DeviceSummary>::new());
         };
-        let Ok(devs) = state.client().encryption().get_user_devices(me).await else {
+        let me = me.to_owned();
+        let Ok(items) = state.core.devices_for(&me).await else {
             return to_json(&Vec::<DeviceSummary>::new());
         };
-        let changed: std::collections::HashSet<String> = state
-            .core
-            .changed_signing_key_devices()
-            .await
-            .unwrap_or_default()
-            .into_iter()
-            .collect();
-        let items: Vec<DeviceSummary> = devs
-            .devices()
-            .map(|d| DeviceSummary {
-                device_id: d.device_id().to_string(),
-                display_name: d.display_name().unwrap_or_default().to_string(),
-                ed25519: d.ed25519_key().map(|k| k.to_base64()).unwrap_or_default(),
-                is_own: state
-                    .client()
-                    .device_id()
-                    .map(|my| my == d.device_id())
-                    .unwrap_or(false),
-                verified: d.is_verified(),
-                signing_key_changed: changed.contains(d.device_id().as_str()),
-            })
-            .collect();
         to_json(&items)
+    }
+
+    #[wasm_bindgen(js_name = listDevicesFor)]
+    pub async fn list_devices_for(&self, user_id: String) -> JsValue {
+        let Some(state) = self.state() else {
+            return to_json(&Vec::<DeviceSummary>::new());
+        };
+        let Ok(target) = crate::CoreClient::parse_uid(&user_id) else {
+            return to_json(&Vec::<DeviceSummary>::new());
+        };
+        let Ok(items) = state.core.devices_for(&target).await else {
+            return to_json(&Vec::<DeviceSummary>::new());
+        };
+        to_json(&items)
+    }
+
+    #[wasm_bindgen(js_name = renameOwnDevice)]
+    pub async fn rename_own_device(&self, name: String) -> bool {
+        let Some(state) = self.state() else {
+            return false;
+        };
+        state.core.rename_own_device(&name).await.is_ok()
     }
 
     #[wasm_bindgen(js_name = recoverWithKey)]

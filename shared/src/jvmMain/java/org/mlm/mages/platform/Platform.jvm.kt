@@ -9,21 +9,9 @@ import kotlinx.coroutines.swing.Swing
 import org.mlm.mages.content.TransferItem
 import org.mlm.mages.ui.util.guessMimeType
 import java.io.File
-import java.net.InetAddress
 import java.nio.file.Files
 
-actual fun getDeviceDisplayName(): String {
-    val os = System.getProperty("os.name") ?: "Desktop"
-    val hostname = runCatching {
-        InetAddress.getLocalHost().hostName
-    }.getOrNull()
-
-    return if (hostname != null) {
-        "Mages ($os - $hostname)"
-    } else {
-        "Mages ($os)"
-    }
-}
+actual fun getDeviceDisplayName(): String = genericDeviceDisplayName("Mages (Desktop")
 
 actual fun platformSystemBarColorScheme(): ColorScheme? = null
 

@@ -11,7 +11,7 @@ use matrix_sdk::{
     deserialized_responses::SyncOrStrippedState,
     notification_settings::RoomNotificationMode,
     ruma::{
-        EventId, MatrixToUri, OwnedEventId, OwnedRoomAliasId, OwnedRoomId, OwnedRoomOrAliasId,
+        EventId, MatrixToUri, OwnedDeviceId, OwnedEventId, OwnedRoomAliasId, OwnedRoomId, OwnedRoomOrAliasId,
         OwnedServerName, OwnedUserId, RoomVersionId, SpaceChildOrder, UInt, UserId,
         api::client::{
             directory::get_public_rooms_filtered,
@@ -69,7 +69,7 @@ use serde_json;
 use tracing::warn;
 
 use crate::{
-    ActionAvailability, ActionPresentation, AttachmentInfo, AttachmentKind, ChangePasswordKind, ChangePasswordOutcome, DirectoryUser,
+    ActionAvailability, ActionPresentation, AttachmentInfo, AttachmentKind, ChangePasswordKind, ChangePasswordOutcome, DeviceSummary, DirectoryUser,
     FfiError, FfiPushRule, FfiPushRuleKind, FfiRoomNotificationMode, FfiStoreSizes, ForwardResult, ImagePackSummary,
     KnockRequestSummary, LinkPreview, MediaPreviewMode, MemberActionState, MemberRole, MemberSummary,
     MessageActionState, MessageEvent, MessageSendType, MutualRooms, OwnProfile, OwnReceipt, PasswordLoginKind,
@@ -6426,22 +6426,23 @@ impl CoreClient {
         matches!((stored, server), (Some(a), Some(b)) if a != b)
     }
 
-    pub async fn changed_signing_key_devices(&self) -> Result<Vec<String>, FfiError> {
+    pub async fn changed_signing_key_devices_for(
+        &self,
+        user_id: &OwnedUserId,
+    ) -> Result<Vec<String>, FfiError> {
         use matrix_sdk::ruma::api::client::keys::get_keys::v3::Request;
 
-        let Some(me) = self.sdk.user_id().map(|u| u.to_owned()) else {
-            return Ok(Vec::new());
-        };
+        let user_id = user_id.clone();
         let mut device_keys = std::collections::BTreeMap::new();
-        device_keys.insert(me.clone(), Vec::new());
+        device_keys.insert(user_id.clone(), Vec::new());
         let mut request = Request::default();
         request.device_keys = device_keys;
         let response = self.sdk.send(request).await.ffi()?;
-        let Some(server_devices) = response.device_keys.get(&me) else {
+        let Some(server_devices) = response.device_keys.get(&user_id) else {
             return Ok(Vec::new());
         };
 
-        let Ok(stored_devices) = self.sdk.encryption().get_user_devices(&me).await else {
+        let Ok(stored_devices) = self.sdk.encryption().get_user_devices(&user_id).await else {
             return Ok(Vec::new());
         };
         let stored_by_id: std::collections::HashMap<String, String> = stored_devices
@@ -6471,6 +6472,63 @@ impl CoreClient {
             }
         }
         Ok(changed)
+    }
+
+    pub fn own_device_id(&self) -> Option<OwnedDeviceId> {
+        self.sdk.session_meta().map(|m| m.device_id.to_owned())
+    }
+
+    pub async fn rename_own_device(&self, name: &str) -> Result<(), FfiError> {
+        use matrix_sdk::ruma::api::client::device::update_device;
+
+        let name = name.trim();
+        if name.is_empty() {
+            return Err(FfiError::Msg("empty device name".into()));
+        }
+        let Some(device_id) = self.sdk.device_id() else {
+            return Err(FfiError::Msg("no device id".into()));
+        };
+        let mut req = update_device::v3::Request::new(device_id.to_owned());
+        req.display_name = Some(name.to_owned());
+        self.sdk.send(req).await.ffi()?;
+        Ok(())
+    }
+
+    pub async fn devices_for(
+        &self,
+        user_id: &OwnedUserId,
+    ) -> Result<Vec<DeviceSummary>, FfiError> {
+        let own_device_id = self
+            .own_device_id()
+            .map(|d| d.to_string())
+            .unwrap_or_default();
+        let is_own_user = self.sdk.user_id() == Some(user_id);
+        let devices = self
+            .sdk
+            .encryption()
+            .get_user_devices(user_id)
+            .await
+            .ffi()?;
+        let changed: std::collections::HashSet<String> = self
+            .changed_signing_key_devices_for(user_id)
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
+        Ok(devices
+            .devices()
+            .map(|d| DeviceSummary {
+                device_id: d.device_id().to_string(),
+                display_name: d
+                    .display_name()
+                    .unwrap_or(d.device_id().as_str())
+                    .to_string(),
+                ed25519: d.ed25519_key().map(|k| k.to_base64()).unwrap_or_default(),
+                is_own: is_own_user && d.device_id().to_string() == own_device_id,
+                verified: d.is_verified(),
+                signing_key_changed: changed.contains(d.device_id().as_str()),
+            })
+            .collect())
     }
 
     pub async fn session_hard_expired(&self) -> Result<bool, FfiError> {

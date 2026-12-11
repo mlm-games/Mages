@@ -9,6 +9,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,6 +26,7 @@ import co.touchlab.kermit.Logger
 import mages.shared.generated.resources.*
 import org.koin.compose.koinInject
 import org.mlm.mages.MatrixService
+import org.mlm.mages.matrix.DeviceSummary
 import org.mlm.mages.matrix.MemberSummary
 import org.mlm.mages.matrix.ProfileCard
 import org.mlm.mages.ui.ActionAvailabilityUi
@@ -81,6 +84,24 @@ fun MemberActionsSheet(
         profileCard = runCatching { service.portOrNull?.profileCard(member.userId) }
             .onFailure { Logger.w(it) { "Member profile fetch failed for ${member.userId}" } }
             .getOrNull()
+    }
+
+    var devices by remember(member.userId) { mutableStateOf<List<DeviceSummary>?>(null) }
+    var devicesLoading by remember(member.userId) { mutableStateOf(false) }
+    var devicesFailed by remember(member.userId) { mutableStateOf(false) }
+    var showDevices by remember(member.userId) { mutableStateOf(false) }
+    LaunchedEffect(showDevices, member.userId) {
+        if (showDevices && devices == null && !devicesLoading) {
+            devicesLoading = true
+            devicesFailed = false
+            runCatching { service.listDevicesOf(member.userId).getOrThrow() }
+                .onSuccess { devices = it }
+                .onFailure {
+                    Logger.w(it) { "Device list fetch failed for ${member.userId}" }
+                    devicesFailed = true
+                }
+            devicesLoading = false
+        }
     }
 
     val reduceMotion = LocalReduceMotion.current
@@ -247,6 +268,83 @@ fun MemberActionsSheet(
                 }
             }
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showDevices = !showDevices }
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    painterResource(Res.drawable.ic_devices),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.width(Spacing.md))
+                Text(
+                    stringResource(Res.string.devices),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f)
+                )
+                val loadedDevices = devices
+                if (loadedDevices != null) {
+                    Text(
+                        loadedDevices.size.toString(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.width(Spacing.sm))
+                }
+                if (devicesLoading) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(Spacing.sm))
+                }
+                Icon(
+                    painterResource(
+                        if (showDevices) Res.drawable.ic_expand_less else Res.drawable.ic_expand_more
+                    ),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            AnimatedVisibility(
+                visible = showDevices && (devices != null || devicesFailed),
+                enter = detailEnter,
+                exit = detailExit,
+            ) {
+                val deviceList = devices.orEmpty()
+                if (devicesFailed) {
+                    Text(
+                        stringResource(Res.string.device_list_failed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+                    )
+                } else if (deviceList.isEmpty()) {
+                    Text(
+                        stringResource(Res.string.no_devices_found),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 300.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        deviceList.forEach { device ->
+                            MemberDeviceRow(device)
+                        }
+                    }
+                }
+            }
+
             HorizontalDivider()
 
             // Actions
@@ -377,6 +475,66 @@ fun MemberActionsSheet(
             },
             onDismiss = { showBanDialog = false }
         )
+    }
+}
+
+@Composable
+private fun MemberDeviceRow(device: DeviceSummary) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+    ) {
+        Icon(
+            painterResource(
+                if (device.verified) Res.drawable.ic_verified_user_filled else Res.drawable.ic_smartphone
+            ),
+            contentDescription = null,
+            tint = if (device.verified) {
+                AppColors.Verified
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(Spacing.md))
+        Column(Modifier.weight(1f)) {
+            Text(
+                device.label,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                device.deviceId,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (device.signingKeyChanged) {
+                Text(
+                    stringResource(Res.string.device_key_changed_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+        if (device.isOwn) {
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = MaterialTheme.shapes.small
+            ) {
+                Text(
+                    stringResource(Res.string.this_device),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                )
+            }
+        }
     }
 }
 

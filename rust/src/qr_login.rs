@@ -164,13 +164,8 @@ impl Client {
             match outcome {
                 Ok(()) => {
                     core.finish_authenticated_setup_common().await;
-                    if let Some(name) = device_name
-                        && let Some(device_id) = sdk.device_id()
-                    {
-                        use matrix_sdk::ruma::api::client::device::update_device;
-                        let mut request = update_device::v3::Request::new(device_id.to_owned());
-                        request.display_name = Some(name);
-                        let _ = sdk.send(request).await;
+                    if let Some(name) = device_name {
+                        let _ = core.rename_own_device(&name).await;
                     }
                     crate::platform::build_and_persist_session(&sdk, &store_dir).await;
                     observer.on_done();

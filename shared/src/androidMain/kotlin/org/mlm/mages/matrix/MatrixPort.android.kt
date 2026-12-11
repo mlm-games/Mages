@@ -1027,6 +1027,29 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
             }.getOrElse { emptyList() }
         }
 
+    override suspend fun listDevicesOf(userId: String): List<DeviceSummary> =
+        withContext(matrixDispatcher) {
+            runCatching {
+                withClient {
+                    it.devicesForUser(userId).map { d ->
+                        DeviceSummary(
+                            deviceId = d.deviceId,
+                            displayName = d.displayName,
+                            ed25519 = d.ed25519,
+                            isOwn = d.isOwn,
+                            verified = d.verified,
+                            signingKeyChanged = d.signingKeyChanged
+                        )
+                    }
+                }
+            }.getOrElse { emptyList() }
+        }
+
+    override suspend fun renameOwnDevice(name: String): Result<Unit> =
+        withContext(matrixDispatcher) {
+            runWithFfiResult { withClient { it.renameOwnDevice(name) } }
+        }
+
     private val json = Json { ignoreUnknownKeys = true; classDiscriminator = "phase" }
 
     override fun startDeviceVerification(deviceId: String): Flow<VerifEvent> = callbackFlow {

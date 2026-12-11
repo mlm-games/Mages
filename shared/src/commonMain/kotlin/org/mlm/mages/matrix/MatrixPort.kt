@@ -34,7 +34,9 @@ data class DeviceSummary(
     val isOwn: Boolean,
     var verified: Boolean,
     val signingKeyChanged: Boolean = false
-)
+) {
+    val label: String get() = displayName.ifBlank { deviceId }
+}
 
 @Serializable
 data class SeenByEntry (
@@ -1304,6 +1306,11 @@ interface MatrixPort {
     suspend fun waitForSync(): Result<Unit> = Result.success(Unit)
 
     suspend fun listMyDevices(): List<DeviceSummary>
+
+    suspend fun listDevicesOf(userId: String): List<DeviceSummary> = emptyList()
+
+    suspend fun renameOwnDevice(name: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException("Device rename is not supported by this MatrixPort implementation"))
 
     suspend fun isUserVerified(userId: String): Boolean
 

@@ -305,6 +305,12 @@ class MatrixService(
     suspend fun listMyDevices(): Result<List<DeviceSummary>> =
         runCatching { port.listMyDevices() }
 
+    suspend fun listDevicesOf(userId: String): Result<List<DeviceSummary>> =
+        runCatching { port.listDevicesOf(userId) }
+
+    suspend fun renameOwnDevice(name: String): Result<Unit> =
+        port.renameOwnDevice(name)
+
     suspend fun logout(): Result<Unit> = runCatching {
         supervisedSyncStarted = false
         ThreadReplyIndex.clear()

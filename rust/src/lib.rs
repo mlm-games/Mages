@@ -2387,12 +2387,7 @@ impl Client {
                 .await
                 .ffi()?;
             if let Some(name) = device_name {
-                if let Some(device_id) = self.core.sdk.device_id() {
-                    use matrix_sdk::ruma::api::client::device::update_device;
-                    let mut req = update_device::v3::Request::new(device_id.to_owned());
-                    req.display_name = Some(name);
-                    let _ = self.core.sdk.send(req).await;
-                }
+                let _ = self.core.rename_own_device(&name).await;
             }
             self.finish_login_setup().await;
             Ok(())
@@ -2424,7 +2419,9 @@ impl Client {
                 .map(UrlOrQuery::Url)
                 .unwrap_or_else(|_| UrlOrQuery::Query(callback_data));
             oauth.finish_login(callback).await.ffi()?;
-            Self::maybe_update_device_name(self, device_name).await;
+            if let Some(name) = device_name {
+                let _ = self.core.rename_own_device(&name).await;
+            }
             self.finish_login_setup().await;
             Ok(())
         })
@@ -2786,46 +2783,24 @@ impl Client {
 
     pub fn devices(&self) -> Result<Vec<DeviceSummary>, FfiError> {
         RT.block_on(async {
-            let encryption = self.core.sdk.encryption();
-            let own_device_id = self
-                .core
-                .sdk
-                .session_meta()
-                .map(|m| m.device_id.to_string())
-                .unwrap_or_default();
-            let devices = encryption
-                .get_user_devices(self.core.sdk.user_id().or_ffi("no user")?)
-                .await
-                .ffi()?;
-            let changed: std::collections::HashSet<String> = self
-                .core
-                .changed_signing_key_devices()
-                .await
-                .unwrap_or_default()
-                .into_iter()
-                .collect();
-            Ok(devices
-                .devices()
-                .map(|d| DeviceSummary {
-                    device_id: d.device_id().to_string(),
-                    display_name: d
-                        .display_name()
-                        .unwrap_or(d.device_id().as_str())
-                        .to_string(),
-                    ed25519: d.ed25519_key().map(|k| k.to_base64()).unwrap_or_default(),
-                    is_own: d.device_id().to_string() == own_device_id,
-                    verified: d.is_verified(),
-                    signing_key_changed: changed.contains(d.device_id().as_str()),
-                })
-                .collect())
+            let user_id = self.core.sdk.user_id().or_ffi("no user")?.to_owned();
+            self.core.devices_for(&user_id).await
         })
     }
 
+    pub fn devices_for_user(&self, user_id: String) -> Result<Vec<DeviceSummary>, FfiError> {
+        RT.block_on(async {
+            let user_id = CoreClient::parse_uid(&user_id)?;
+            self.core.devices_for(&user_id).await
+        })
+    }
+
+    pub fn rename_own_device(&self, name: String) -> Result<(), FfiError> {
+        RT.block_on(self.core.rename_own_device(&name))
+    }
+
     pub fn device_id(&self) -> Option<String> {
-        self.core
-            .sdk
-            .session_meta()
-            .map(|m| m.device_id.to_string())
+        self.core.own_device_id().map(|d| d.to_string())
     }
 
     pub fn start_element_call(
@@ -4072,17 +4047,6 @@ impl Client {
             {
                 task.abort();
             }
-        }
-    }
-
-    async fn maybe_update_device_name(client: &Client, device_name: Option<String>) {
-        if let Some(name) = device_name
-            && let Some(device_id) = client.core.sdk.device_id()
-        {
-            use matrix_sdk::ruma::api::client::device::update_device;
-            let mut req = update_device::v3::Request::new(device_id.to_owned());
-            req.display_name = Some(name);
-            let _ = client.core.sdk.send(req).await;
         }
     }
 

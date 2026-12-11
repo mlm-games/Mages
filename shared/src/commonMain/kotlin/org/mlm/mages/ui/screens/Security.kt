@@ -299,6 +299,7 @@ fun SecurityScreen(
                     enableShareHistoryOnInvite = state.enableShareHistoryOnInvite,
                     onRefresh = viewModel::refreshDevices,
                     onVerifyDevice = viewModel::startSelfVerify,
+                    onRenameOwnDevice = viewModel::renameOwnDevice,
                     onVerifyUser = { showVerifyUserDialog = true },
                     onSetupRecovery = { activeSheet = SecuritySheet.SetupRecovery(isChange = false) },
                     onChangeRecovery = { activeSheet = SecuritySheet.SetupRecovery(isChange = true) },
@@ -1169,6 +1170,7 @@ private fun DevicesTab(
     enableShareHistoryOnInvite: Boolean,
     onRefresh: () -> Unit,
     onVerifyDevice: (String) -> Unit,
+    onRenameOwnDevice: (String) -> Unit,
     onVerifyUser: () -> Unit,
     onSetupRecovery: () -> Unit,
     onChangeRecovery: () -> Unit,
@@ -1177,6 +1179,7 @@ private fun DevicesTab(
     onSetEnableShareHistoryOnInvite: (Boolean) -> Unit,
     onLinkDevice: () -> Unit,
 ) {
+    var renamingDevice by remember { mutableStateOf<DeviceSummary?>(null) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Spacing.lg)
@@ -1383,9 +1386,53 @@ private fun DevicesTab(
         items(devices, key = { it.deviceId }) { device ->
             DeviceCard(
                 device = device,
-                onVerify = { onVerifyDevice(device.deviceId) }
+                onVerify = { onVerifyDevice(device.deviceId) },
+                onRename = if (device.isOwn) ({ renamingDevice = device }) else null
             )
         }
+    }
+
+    val deviceToRename = renamingDevice
+    if (deviceToRename != null) {
+        var name by remember(deviceToRename.deviceId) {
+            mutableStateOf(
+                deviceToRename.displayName.takeIf { it != deviceToRename.deviceId } ?: ""
+            )
+        }
+        AlertDialog(
+            onDismissRequest = { renamingDevice = null },
+            title = { Text(stringResource(Res.string.rename_device)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(stringResource(Res.string.device_name)) },
+                        supportingText = {
+                            Text(stringResource(Res.string.device_name_visible_hint))
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onRenameOwnDevice(name.trim())
+                        renamingDevice = null
+                    },
+                    enabled = name.isNotBlank()
+                ) {
+                    Text(stringResource(Res.string.save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { renamingDevice = null }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            }
+        )
     }
 }
 
@@ -1458,7 +1505,8 @@ private fun ActionCard(
 @Composable
 private fun DeviceCard(
     device: DeviceSummary,
-    onVerify: () -> Unit
+    onVerify: () -> Unit,
+    onRename: (() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier
@@ -1491,7 +1539,7 @@ private fun DeviceCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        device.displayName.ifBlank { device.deviceId },
+                        device.label,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Medium
                     )
@@ -1520,6 +1568,15 @@ private fun DeviceCard(
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                         )
                     }
+                }
+            }
+
+            if (onRename != null) {
+                IconButton(onClick = onRename) {
+                    Icon(
+                        painterResource(Res.drawable.ic_edit),
+                        contentDescription = stringResource(Res.string.rename_device)
+                    )
                 }
             }
 

@@ -1,7 +1,6 @@
 package org.mlm.mages.push
 
 import android.content.Context
-import android.os.Build
 import android.util.Log
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -46,7 +45,7 @@ object PusherReconciler : KoinComponent {
                 appId = context.packageName,
                 pushKey = endpoint,
                 gatewayUrl = gatewayUrl,
-                deviceName = Build.MODEL ?: "Android",
+                deviceName = "Mages (Android)",
                 lang = languageTag,
                 profileTag = accountId
             )

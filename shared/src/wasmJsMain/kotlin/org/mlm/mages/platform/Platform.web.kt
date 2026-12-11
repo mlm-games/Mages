@@ -73,7 +73,7 @@ private external fun createAudioBlobUrl(base64: String, mime: String): String?
 }""")
 private external fun revokeBlobUrl(url: String)
 
-actual fun getDeviceDisplayName(): String = "Mages (Web)"
+actual fun getDeviceDisplayName(): String = genericDeviceDisplayName("Mages (Web")
 
 actual fun platformSystemBarColorScheme(): ColorScheme? = null
 

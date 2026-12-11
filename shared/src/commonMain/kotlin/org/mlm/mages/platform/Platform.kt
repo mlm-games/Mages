@@ -8,6 +8,13 @@ import org.mlm.mages.content.TransferItem
 
 expect fun getDeviceDisplayName(): String
 
+fun genericDeviceDisplayName(label: String): String {
+    val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    val code = buildString(4) { repeat(4) { append(alphabet.random()) } }
+    return "$label - $code)"
+}
+
+
 expect fun deleteDirectory(path: String): Boolean
 
 expect fun platformSystemBarColorScheme(): ColorScheme?

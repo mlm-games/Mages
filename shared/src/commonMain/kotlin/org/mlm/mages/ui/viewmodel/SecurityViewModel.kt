@@ -716,6 +716,32 @@ class SecurityViewModel(
         }
     }
 
+    fun renameOwnDevice(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isBlank()) return
+        val version = accountDataVersion
+        launch {
+            val result = service.renameOwnDevice(trimmed)
+            if (result.isSuccess) {
+                if (isCurrentAccountData(version)) {
+                    _events.send(Event.ShowSuccess(getString(Res.string.device_name_updated)))
+                    refreshDevices()
+                }
+            } else if (isCurrentAccountData(version)) {
+                val message = result.exceptionOrNull()?.message
+                _events.send(
+                    Event.ShowError(
+                        if (message.isNullOrBlank()) {
+                            getString(Res.string.device_rename_failed)
+                        } else {
+                            getString(Res.string.failed_to_rename_device, message)
+                        }
+                    )
+                )
+            }
+        }
+    }
+
     // Verification actions delegated to the global coordinator
     fun startSelfVerify(deviceId: String) = verification.startSelfVerify(deviceId)
     fun startUserVerify(userId: String) = verification.startUserVerify(userId.trim())

@@ -965,6 +965,14 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
     override suspend fun listMyDevices(): List<DeviceSummary> =
         decodeValueOrNull(requireClient().listMyDevices().awaitAny(), "listMyDevices") ?: emptyList()
 
+    override suspend fun listDevicesOf(userId: String): List<DeviceSummary> =
+        decodeValueOrNull(requireClient().listDevicesFor(userId).awaitAny(), "listDevicesFor") ?: emptyList()
+
+    override suspend fun renameOwnDevice(name: String): Result<Unit> = runCatching {
+        val ok = requireClient().renameOwnDevice(name).awaitPlainBool()
+        if (!ok) error("Device rename failed")
+    }
+
     override fun isForegrounded(): Boolean = isInForeground
 
     override fun enterForeground() {

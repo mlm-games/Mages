@@ -32,15 +32,7 @@ import org.koin.mp.KoinPlatform
 import org.mlm.mages.content.TransferItem
 import java.io.File
 
-actual fun getDeviceDisplayName(): String {
-    val manufacturer = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
-    val model = Build.MODEL
-    return if (model.startsWith(manufacturer, ignoreCase = true)) {
-        "Mages (Android - $model)"
-    } else {
-        "Mages (Android - $manufacturer $model)"
-    }
-}
+actual fun getDeviceDisplayName(): String = genericDeviceDisplayName("Mages (Android")
 
 actual fun platformSystemBarColorScheme(): ColorScheme? = null
 

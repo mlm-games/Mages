@@ -1,7 +1,6 @@
 package org.mlm.mages.push
 
 import android.content.Context
-import android.os.Build
 import android.util.Log
 import androidx.core.content.edit
 import androidx.work.BackoffPolicy
@@ -168,7 +167,7 @@ class AppPushService : PushService(), KoinComponent {
                 appId = context.packageName,
                 pushKey = pushKey,
                 gatewayUrl = gatewayUrl,
-                deviceName = Build.MODEL ?: "Android",
+                deviceName = "Mages (Android)",
                 lang = languageTag,
                 profileTag = accountId
             )
