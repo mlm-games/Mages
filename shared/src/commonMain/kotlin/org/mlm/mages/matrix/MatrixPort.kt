@@ -985,6 +985,7 @@ data class HomeserverLoginDetails(
     val supportsOauth: Boolean,
     val supportsSso: Boolean,
     val supportsPassword: Boolean,
+    val supportsQrLogin: Boolean = false,
 )
 
 data class QrMatrix(

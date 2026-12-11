@@ -1140,6 +1140,7 @@ pub struct HomeserverLoginDetails {
     pub supports_oauth: bool,
     pub supports_sso: bool,
     pub supports_password: bool,
+    pub supports_qr_login: bool,
 }
 
 #[derive(Clone, Serialize, Deserialize, Record)]

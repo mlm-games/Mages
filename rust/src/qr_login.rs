@@ -3,7 +3,8 @@ use std::sync::{Arc, Mutex};
 use futures_util::StreamExt;
 use matrix_sdk::authentication::oauth::qrcode::{
     CheckCodeSender, ContinuationMessageSender, GeneratedQrProgress, GrantLoginProgress,
-    LoginProgress, QrCodeData, QrProgress,
+    LoginProgress, QRCodeGrantLoginError, QRCodeLoginError, QrCodeData, QrProgress,
+    SecureChannelError,
 };
 use matrix_sdk::authentication::oauth::registration::{
     ApplicationType, ClientMetadata, Localized, OAuthGrantType,
@@ -57,6 +58,38 @@ impl Default for QrState {
             grant_continuation: Arc::new(tokio::sync::Mutex::new(None)),
         }
     }
+}
+
+fn rendezvous_unsupported(error: &SecureChannelError) -> bool {
+    matches!(
+        error,
+        SecureChannelError::RendezvousChannel(http)
+            if matches!(
+                http.client_api_error_kind(),
+                Some(
+                    matrix_sdk::ruma::api::error::ErrorKind::NotFound
+                        | matrix_sdk::ruma::api::error::ErrorKind::Unrecognized
+                )
+            )
+    )
+}
+
+fn qr_login_error_message(error: &QRCodeLoginError) -> String {
+    if let QRCodeLoginError::SecureChannel(channel_error) = error {
+        if rendezvous_unsupported(channel_error) {
+            return "This server doesn't support QR code login".to_owned();
+        }
+    }
+    error.to_string()
+}
+
+fn qr_grant_error_message(error: &QRCodeGrantLoginError) -> String {
+    if let QRCodeGrantLoginError::SecureChannel(channel_error) = error {
+        if rendezvous_unsupported(channel_error) {
+            return "This server doesn't support QR code login".to_owned();
+        }
+    }
+    error.to_string()
 }
 
 fn render_qr(data: &[u8]) -> Result<QrMatrix, String> {
@@ -170,7 +203,7 @@ impl Client {
                     crate::platform::build_and_persist_session(&sdk, &store_dir).await;
                     observer.on_done();
                 }
-                Err(error) => observer.on_error(error.to_string()),
+                Err(error) => observer.on_error(qr_login_error_message(&error)),
             }
         });
 
@@ -283,7 +316,7 @@ impl Client {
 
             match outcome {
                 Ok(()) => observer.on_done(),
-                Err(error) => observer.on_error(error.to_string()),
+                Err(error) => observer.on_error(qr_grant_error_message(&error)),
             }
         });
 

@@ -2276,6 +2276,15 @@ impl Client {
                 }
             };
 
+            let supports_qr_login =
+                match self.core.sdk.oauth().msc_4388_rendezvous_server_supported().await {
+                    Ok(supported) => supported,
+                    Err(e) => {
+                        warn!("rendezvous discovery failed, treating as unsupported: {e:?}");
+                        false
+                    }
+                };
+
             let homeserver_url = self.core.sdk.homeserver().to_string();
 
             HomeserverLoginDetails {
@@ -2283,6 +2292,7 @@ impl Client {
                 supports_oauth,
                 supports_sso,
                 supports_password,
+                supports_qr_login,
             }
         })
     }

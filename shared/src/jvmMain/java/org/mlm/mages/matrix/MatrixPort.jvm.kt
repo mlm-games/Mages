@@ -1561,6 +1561,7 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
             supportsOauth = details.supportsOauth,
             supportsSso = details.supportsSso,
             supportsPassword = details.supportsPassword,
+            supportsQrLogin = details.supportsQrLogin,
         )
     }
 

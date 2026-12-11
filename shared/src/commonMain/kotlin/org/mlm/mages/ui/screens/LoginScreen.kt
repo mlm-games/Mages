@@ -62,7 +62,7 @@ fun LoginScreen(
     val ssoAvailable = details?.supportsSso == true
     val passwordAvailable = details?.supportsPassword == true
     val serverKnown = details != null
-    val qrAvailable = oauthAvailable && currentPlatform != SettingPlatform.WEB
+    val qrAvailable = oauthAvailable && details?.supportsQrLogin == true && currentPlatform != SettingPlatform.WEB
 
     val identifierLabel = when (state.passwordLoginKind) {
         PasswordLoginKind.Username -> stringResource(Res.string.username)

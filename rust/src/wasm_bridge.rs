@@ -1162,7 +1162,7 @@ impl WasmClient {
     pub async fn homeserver_login_details(&self) -> JsValue {
         let Some(state) = self.state() else {
             return JsValue::from_str(
-                "{\"supportsOauth\":false,\"supportsSso\":false,\"supportsPassword\":true}",
+                "{\"supportsOauth\":false,\"supportsSso\":false,\"supportsPassword\":true,\"supportsQrLogin\":false}",
             );
         };
         let supports_oauth = match crate::timeout(
@@ -1196,12 +1196,22 @@ impl WasmClient {
                 (false, false)
             }
         };
+        let supports_qr_login = match crate::timeout(
+            state.client().oauth().msc_4388_rendezvous_server_supported(),
+            crate::HOMESERVER_DISCOVERY_TIMEOUT,
+        )
+        .await
+        {
+            Ok(Ok(supported)) => supported,
+            _ => false,
+        };
         let homeserver_url = state.client().homeserver().to_string();
         to_json(&HomeserverLoginDetails {
             homeserver_url,
             supports_oauth,
             supports_sso,
             supports_password,
+            supports_qr_login,
         })
     }
 
