@@ -1175,6 +1175,13 @@ impl CoreClient {
     }
 
     pub async fn finish_authenticated_setup_common(&self) {
+        #[cfg(target_family = "wasm")]
+        let _ = timeout_compat(
+            Duration::from_secs(20),
+            self.sdk.encryption().wait_for_e2ee_initialization_tasks(),
+        )
+        .await;
+        #[cfg(not(target_family = "wasm"))]
         self.sdk
             .encryption()
             .wait_for_e2ee_initialization_tasks()
