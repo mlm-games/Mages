@@ -64,6 +64,8 @@ fun StickerPickerSheet(
     onDismiss: () -> Unit,
 ) {
     val stickerPacks = remember(packs) { packs.filter { it.servesStickers() } }
+    var query by rememberSaveable { mutableStateOf("") }
+    val searchedPacks = remember(stickerPacks, query) { filterImagePacks(stickerPacks, query) }
     var showDiscovery by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showDiscovery) {
         if (showDiscovery) onDiscover()
@@ -86,6 +88,24 @@ fun StickerPickerSheet(
                 onToggle = { showDiscovery = !showDiscovery },
                 onRefresh = onRefreshDiscovery,
             )
+
+            if (!showDiscovery && stickerPacks.isNotEmpty()) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(stringResource(Res.string.picker_search_images)) },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_search),
+                            contentDescription = null
+                        )
+                    },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+                )
+            }
 
             when {
                 showDiscovery && discoveredPacks == null -> loadingBox()
@@ -127,6 +147,19 @@ fun StickerPickerSheet(
 
                 isLoading -> loadingBox()
 
+                query.isNotBlank() && searchedPacks.isEmpty() -> Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(EMPTY_STATE_HEIGHT),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(Res.string.search_no_results),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
                 stickerPacks.isEmpty() -> Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -152,7 +185,7 @@ fun StickerPickerSheet(
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     packItems(
-                        packs = stickerPacks,
+                        packs = searchedPacks,
                         isEncryptedRoom = isEncryptedRoom,
                         showSourceRoom = false,
                         packIdsBeingUpdated = packIdsBeingUpdated,

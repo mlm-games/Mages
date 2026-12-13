@@ -161,7 +161,7 @@ private fun LazyGridScope.packHeading(pack: ImagePackSummary) {
     }
 }
 
-private fun filterImagePacks(
+internal fun filterImagePacks(
     packs: List<ImagePackSummary>,
     query: String
 ): List<ImagePackSummary> {

@@ -536,13 +536,36 @@ internal fun filterEmoteSuggestionsInternal(
     query: String
 ): List<EmoteSuggestion> {
     val normalized = query.trim(':').lowercase()
-    return suggestions
-        .asSequence()
-        .filter {
-            normalized.isEmpty() || it.shortcode.trim(':').lowercase().startsWith(normalized)
+    if (normalized.isEmpty()) return suggestions.take(24)
+    return suggestions.withIndex()
+        .mapNotNull { indexed ->
+            val shortcode = indexed.value.shortcode.trim(':').lowercase()
+            emoteRank(shortcode, indexed.value.ref.label.lowercase(), normalized)
+                ?.let { indexed to it }
         }
+        .sortedWith(
+            compareBy(
+                { it.second.first },
+                { it.second.second },
+                { it.first.value.shortcode.trim(':').length },
+                { it.first.index }
+            )
+        )
         .take(24)
-        .toList()
+        .map { it.first.value }
+}
+
+private fun emoteRank(shortcode: String, label: String, query: String): Pair<Int, Int>? {
+    if (shortcode == query) return 0 to 0
+    if (shortcode.startsWith(query)) return 1 to 0
+    val segments = shortcode.split('_', '-').filter { it.isNotEmpty() }
+    if (segments.any { it == query }) return 2 to shortcode.indexOf(query)
+    if (segments.any { it.startsWith(query) }) return 3 to shortcode.indexOf(query)
+    val at = shortcode.indexOf(query)
+    if (at >= 0) return 4 to at
+    val labelAt = label.indexOf(query)
+    if (labelAt >= 0) return 5 to labelAt
+    return null
 }
 
 private data class SlashQueryInternal(
