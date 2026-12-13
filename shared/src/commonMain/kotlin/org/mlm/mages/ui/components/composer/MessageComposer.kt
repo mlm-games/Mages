@@ -540,32 +540,44 @@ internal fun filterEmoteSuggestionsInternal(
     return suggestions.withIndex()
         .mapNotNull { indexed ->
             val shortcode = indexed.value.shortcode.trim(':').lowercase()
-            emoteRank(shortcode, indexed.value.ref.label.lowercase(), normalized)
-                ?.let { indexed to it }
+            emoteRank(shortcode, indexed.value.ref.label, normalized)
+                ?.let { Triple(indexed.index, indexed.value, it) to shortcode.length }
         }
         .sortedWith(
             compareBy(
-                { it.second.first },
-                { it.second.second },
-                { it.first.value.shortcode.trim(':').length },
-                { it.first.index }
+                { it.first.second.first },
+                { it.first.second.second },
+                { it.second },
+                { it.first.first }
             )
         )
         .take(24)
-        .map { it.first.value }
+        .map { it.first.first.second }
 }
 
 private fun emoteRank(shortcode: String, label: String, query: String): Pair<Int, Int>? {
     if (shortcode == query) return 0 to 0
     if (shortcode.startsWith(query)) return 1 to 0
-    val segments = shortcode.split('_', '-').filter { it.isNotEmpty() }
-    if (segments.any { it == query }) return 2 to shortcode.indexOf(query)
-    if (segments.any { it.startsWith(query) }) return 3 to shortcode.indexOf(query)
-    val at = shortcode.indexOf(query)
-    if (at >= 0) return 4 to at
-    val labelAt = label.indexOf(query)
-    if (labelAt >= 0) return 5 to labelAt
-    return null
+    if (!shortcode.contains(query)) {
+        val labelAt = label.lowercase().indexOf(query)
+        return if (labelAt >= 0) 5 to labelAt else null
+    }
+    val segmentQuery = query.trim('_', '-').takeIf { it.isNotEmpty() } ?: return 4 to shortcode.indexOf(query)
+    var startsWithAt = -1
+    var at = 0
+    while (at < shortcode.length) {
+        val boundary = shortcode.indexOfAny(charArrayOf('_', '-'), at)
+        val end = if (boundary < 0) shortcode.length else boundary
+        if (end > at) {
+            val segment = shortcode.substring(at, end)
+            if (segment == segmentQuery) return 2 to at
+            if (startsWithAt < 0 && segment.startsWith(segmentQuery)) startsWithAt = at
+        }
+        if (boundary < 0) break
+        at = boundary + 1
+    }
+    if (startsWithAt >= 0) return 3 to startsWithAt
+    return 4 to shortcode.indexOf(query)
 }
 
 private data class SlashQueryInternal(

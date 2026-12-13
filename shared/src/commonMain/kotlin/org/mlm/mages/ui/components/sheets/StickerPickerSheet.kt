@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,12 +65,16 @@ fun StickerPickerSheet(
     onDismiss: () -> Unit,
 ) {
     val stickerPacks = remember(packs) { packs.filter { it.servesStickers() } }
-    var query by rememberSaveable { mutableStateOf("") }
+    val hasAnyImage = remember(stickerPacks) { stickerPacks.any { it.images.isNotEmpty() } }
+    var query by remember { mutableStateOf("") }
     val searchedPacks = remember(stickerPacks, query) { filterImagePacks(stickerPacks, query) }
     var showDiscovery by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showDiscovery) {
         if (showDiscovery) onDiscover()
     }
+
+    val resultsGridState = rememberLazyGridState()
+    LaunchedEffect(query) { resultsGridState.scrollToItem(0) }
 
     val discoveryPacks = remember(discoveredPacks, packs) {
         val visible = packs.mapTo(mutableSetOf()) { it.packId }
@@ -89,7 +94,7 @@ fun StickerPickerSheet(
                 onRefresh = onRefreshDiscovery,
             )
 
-            if (!showDiscovery && stickerPacks.isNotEmpty()) {
+            if (!showDiscovery && hasAnyImage) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
@@ -147,6 +152,18 @@ fun StickerPickerSheet(
 
                 isLoading -> loadingBox()
 
+                stickerPacks.isEmpty() -> Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(EMPTY_STATE_HEIGHT),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EmptyState(
+                        icon = painterResource(Res.drawable.ic_collections_bookmark),
+                        title = stringResource(Res.string.picker_no_sticker_packs)
+                    )
+                }
+
                 query.isNotBlank() && searchedPacks.isEmpty() -> Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -160,20 +177,9 @@ fun StickerPickerSheet(
                     )
                 }
 
-                stickerPacks.isEmpty() -> Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(EMPTY_STATE_HEIGHT),
-                    contentAlignment = Alignment.Center
-                ) {
-                    EmptyState(
-                        icon = painterResource(Res.drawable.ic_collections_bookmark),
-                        title = stringResource(Res.string.picker_no_sticker_packs)
-                    )
-                }
-
                 else -> LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 64.dp),
+                    state = resultsGridState,
                     modifier = Modifier.heightIn(max = GRID_MAX_HEIGHT),
                     contentPadding = PaddingValues(
                         start = Spacing.lg,
