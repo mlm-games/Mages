@@ -541,19 +541,35 @@ internal fun filterEmoteSuggestionsInternal(
         .mapNotNull { indexed ->
             val shortcode = indexed.value.shortcode.trim(':').lowercase()
             emoteRank(shortcode, indexed.value.ref.label, normalized)
-                ?.let { Triple(indexed.index, indexed.value, it) to shortcode.length }
+                ?.let { rank ->
+                    RankedEmote(
+                        index = indexed.index,
+                        suggestion = indexed.value,
+                        tier = rank.first,
+                        offset = rank.second,
+                        shortcodeLength = shortcode.length,
+                    )
+                }
         }
         .sortedWith(
             compareBy(
-                { it.first.second.first },
-                { it.first.second.second },
-                { it.second },
-                { it.first.first }
+                { it.tier },
+                { it.offset },
+                { it.shortcodeLength },
+                { it.index }
             )
         )
         .take(24)
-        .map { it.first.first.second }
+        .map { it.suggestion }
 }
+
+private data class RankedEmote(
+    val index: Int,
+    val suggestion: EmoteSuggestion,
+    val tier: Int,
+    val offset: Int,
+    val shortcodeLength: Int,
+)
 
 private fun emoteRank(shortcode: String, label: String, query: String): Pair<Int, Int>? {
     if (shortcode == query) return 0 to 0
