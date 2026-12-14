@@ -30,7 +30,6 @@ class CallActivity : ComponentActivity() {
     private val callManager: CallManager by inject()
 
     private val backProgress = mutableFloatStateOf(0f)
-    private var enteredPipForBack = false
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(ContextCompat.getContextForLanguage(newBase))
@@ -57,10 +56,6 @@ class CallActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackStarted(backEvent: BackEventCompat) {
                 backProgress.value = backEvent.progress
-                if (!enteredPipForBack) {
-                    enteredPipForBack = true
-                    enterCallPip()
-                }
             }
 
             override fun handleOnBackProgressed(backEvent: BackEventCompat) {
@@ -68,16 +63,12 @@ class CallActivity : ComponentActivity() {
             }
 
             override fun handleOnBackCancelled() {
-                if (enteredPipForBack) {
-                    enteredPipForBack = false
-                    callManager.setMinimized(false)
-                }
                 backProgress.value = 0f
             }
 
             override fun handleOnBackPressed() {
                 backProgress.value = 0f
-                enteredPipForBack = false
+                enterCallPip(fallbackToBack = true)
             }
         })
 
