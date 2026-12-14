@@ -46,6 +46,28 @@
     <content_attribute id="social-audio">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="5.5.6" date="2026-12-14" type="stable">
+      <description>
+        <ul>
+          <li>keep bubbled notifications suppressed</li>
+          <li>enter pip on completed back gesture</li>
+          <li>add open in bubble shortcut</li>
+          <li>handle predictive back in call activity</li>
+          <li>fix emote ranking compile error</li>
+          <li>fix sticker search review issues</li>
+          <li>support substring matches for stickers and allow searching in sticker picker</li>
+          <li>move devices below actions</li>
+          <li>Hide QR login when server lacks rendezvous</li>
+          <li>trim rename feedback text</li>
+          <li>drop rename dialog hint</li>
+          <li>restore model name for pushers</li>
+          <li>show devices in room info, and make newer logins use a random id instead of the device name (harder to indentify, but can't have a toggle for this)</li>
+          <li>Bound e2ee init wait on web login</li>
+          <li>Fix summary tap and sync notification spam</li>
+          <li>bubble loader centering fix</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.5.5" date="2026-12-07" type="stable">
       <description>
         <ul>

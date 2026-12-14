@@ -1,3 +1,23 @@
+## v5.5.6
+
+- keep bubbled notifications suppressed
+- enter pip on completed back gesture
+- add open in bubble shortcut
+- handle predictive back in call activity
+- fix emote ranking compile error
+- fix sticker search review issues
+- support substring matches for stickers and allow searching in sticker picker
+- move devices below actions
+- Hide QR login when server lacks rendezvous
+- trim rename feedback text
+- drop rename dialog hint
+- restore model name for pushers
+- show devices in room info, and make newer logins use a random id instead of the device name (harder to indentify, but can't have a toggle for this)
+- Bound e2ee init wait on web login
+- Fix summary tap and sync notification spam
+- bubble loader centering fix
+
+
 ## v5.5.5
 
 - Fix setting card anim to properly use the aosp predictive back anim
