@@ -1086,6 +1086,8 @@
     <string name="add_rooms_or_subspaces_to_organize_your_conversations">Add rooms or subspaces to organize your conversations</string>
     <string name="add_to_favorites">Add to favorites</string>
     <string name="add_to_home_screen">Add to Home screen</string>
+    <string name="open_in_bubble">Open in bubble</string>
+    <string name="bubble_unavailable">Chat bubbles are not available</string>
     <string name="added_to_favourites">Added to favourites</string>
     <string name="additional_details_optional">Additional details (optional)</string>
     <string name="address">Address</string>

@@ -948,6 +948,90 @@ object Notifier {
         updateSummaryNotification(context)
     }
 
+    fun showManualBubble(
+        context: Context,
+        roomId: String,
+        roomName: String,
+        roomAvatar: AvatarResult,
+    ): Boolean {
+        if (!BubbleEligibilityEvaluator.canBubble(context, roomId)) return false
+        val bubbleActivityClass = try {
+            Class.forName("org.mlm.mages.activities.BubbleConversationActivity")
+        } catch (_: ClassNotFoundException) {
+            return false
+        }
+
+        val conversationId = ConversationShortcutPublisher.shortcutId(roomId)
+        val shortcutIntent = Intent(context, bubbleActivityClass)
+            .setAction(Intent.ACTION_VIEW)
+            .putExtra(ConversationShortcutPublisher.EXTRA_ROOM_ID, roomId)
+        val conversationShortcutReady = ConversationShortcutPublisher.publishOrUpdate(
+            context = context,
+            id = conversationId,
+            label = roomName,
+            personName = roomName,
+            personKey = conversationId,
+            icon = roomAvatar.icon,
+            intent = shortcutIntent,
+        )
+        if (!conversationShortcutReady) return false
+
+        val notificationId = roomId.hashCode()
+        val bubblePendingIntent = PendingIntent.getActivity(
+            context,
+            REQUEST_BUBBLE + notificationId,
+            Intent(context, bubbleActivityClass)
+                .putExtra(ConversationShortcutPublisher.EXTRA_ROOM_ID, roomId),
+            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val bubbleMetadata = NotificationCompat.BubbleMetadata.Builder(
+            bubblePendingIntent, roomAvatar.icon
+        )
+            .setDesiredHeight((Resources.getSystem().displayMetrics.density * 480).toInt())
+            .setSuppressNotification(false)
+            .build()
+
+        val sender = Person.Builder()
+            .setName(roomName)
+            .setKey(conversationId)
+            .setIcon(roomAvatar.icon)
+            .build()
+        val style = NotificationCompat.MessagingStyle(sender)
+            .setConversationTitle(roomName)
+            .setGroupConversation(true)
+
+        val discardIntent = PendingIntent.getBroadcast(
+            context,
+            REQUEST_DISMISS + notificationId,
+            Intent(context, NotificationActionReceiver::class.java)
+                .setAction(NotificationActionReceiver.ACTION_DISMISSED)
+                .putExtra(NotificationActionReceiver.EXTRA_ROOM_ID, roomId),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val builder = NotificationCompat.Builder(context, AppNotificationChannels.CHANNEL_MESSAGES_SILENT)
+            .setSmallIcon(R.drawable.ic_notif_status_bar)
+            .setStyle(style)
+            .setLargeIcon(roomAvatar.bitmap)
+            .setCategory(Notification.CATEGORY_MESSAGE)
+            .setAutoCancel(true)
+            .setDeleteIntent(discardIntent)
+            .setOnlyAlertOnce(true)
+            .setShortcutId(conversationId)
+            .setBubbleMetadata(bubbleMetadata)
+            .addExtras(
+                Bundle().apply {
+                    putString(NotificationReconcileWorker.EXTRA_MATRIX_ROOM_ID, roomId)
+                }
+            )
+
+        val nm = NotificationManagerCompat.from(context)
+        if (!nm.areNotificationsEnabled()) return false
+        nm.notify(notificationId, builder.build())
+        updateSummaryNotification(context)
+        return true
+    }
+
     private fun isSuppressedBubble(notification: Notification): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
         return notification.bubbleMetadata?.isNotificationSuppressed == true

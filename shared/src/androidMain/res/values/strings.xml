@@ -43,6 +43,7 @@
     <string name="unlock_mages">Unlock Mages</string>
     <string name="confirm_its_you">"Confirm it's you"</string>
     <string name="shortcuts_unsupported">Home screen shortcuts are not supported on this launcher</string>
+    <string name="bubble_unavailable">Chat bubbles are not available</string>
     <string name="location_timed_out_gps">Timed out waiting for a GPS fix</string>
     <plurals name="notif_conversations">
         <item quantity="one">%1$d conversation</item>

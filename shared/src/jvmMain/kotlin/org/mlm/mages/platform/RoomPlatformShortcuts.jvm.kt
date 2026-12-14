@@ -10,4 +10,11 @@ actual object RoomPlatformShortcuts {
     ): Result<Unit> = Result.failure(
         UnsupportedOperationException("Only on Android")
     )
+
+    actual fun openInBubble(
+        roomId: String,
+        roomName: String?,
+    ): Result<Unit> = Result.failure(
+        UnsupportedOperationException("Only on Android")
+    )
 }

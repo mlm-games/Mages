@@ -102,6 +102,18 @@ fun RoomInfoRoute(
             }
     }
 
+    val bubbleFailedText = stringResource(Res.string.bubble_unavailable)
+
+    fun openInBubble() {
+        val roomId = state.profile?.roomId ?: return
+        val roomName = state.profile?.name ?: state.editedName.takeIf { it.isNotBlank() }
+
+        RoomPlatformShortcuts.openInBubble(roomId, roomName)
+            .onFailure {
+                postError(it.message ?: bubbleFailedText)
+            }
+    }
+
     RoomInfoScreen(
         state = state,
         onBack = onBack,
@@ -166,6 +178,8 @@ fun RoomInfoRoute(
 
         showHomeScreenShortcut = currentPlatform == SettingPlatform.ANDROID && shortcutSupport.homeScreenShortcut,
         onAddHomeScreenShortcut = ::addHomeShortcut,
+        showBubbleShortcut = currentPlatform == SettingPlatform.ANDROID && shortcutSupport.bubbleShortcut,
+        onOpenInBubble = ::openInBubble,
     )
 
     AvatarViewerHost(avatarViewer)
@@ -228,6 +242,8 @@ fun RoomInfoScreen(
 
     showHomeScreenShortcut: Boolean,
     onAddHomeScreenShortcut: () -> Unit,
+    showBubbleShortcut: Boolean = false,
+    onOpenInBubble: () -> Unit = {},
 ) {
     var showLeaveDialog by remember { mutableStateOf(false) }
     var showAliasesSheet by remember { mutableStateOf(false) }
@@ -615,16 +631,28 @@ fun RoomInfoScreen(
                     }
                 }
 
-                if (showHomeScreenShortcut) {
+                if (showHomeScreenShortcut || showBubbleShortcut) {
                     item {
                         SettingsGroupHeader(stringResource(Res.string.shortcuts))
                         SettingsGroup {
-                            SettingsActionRow(
-                                icon = painterResource(Res.drawable.ic_home),
-                                title = stringResource(Res.string.add_to_home_screen),
-                                subtitle = stringResource(Res.string.create_a_launcher_shortcut_for_this_room),
-                                onClick = onAddHomeScreenShortcut
-                            )
+                            if (showHomeScreenShortcut) {
+                                SettingsActionRow(
+                                    icon = painterResource(Res.drawable.ic_home),
+                                    title = stringResource(Res.string.add_to_home_screen),
+                                    subtitle = stringResource(Res.string.create_a_launcher_shortcut_for_this_room),
+                                    onClick = onAddHomeScreenShortcut
+                                )
+                            }
+                            if (showBubbleShortcut) {
+                                if (showHomeScreenShortcut) {
+                                    HorizontalDivider(Modifier.padding(horizontal = Spacing.md))
+                                }
+                                SettingsActionRow(
+                                    icon = painterResource(Res.drawable.ic_chat_bubble),
+                                    title = stringResource(Res.string.open_in_bubble),
+                                    onClick = onOpenInBubble
+                                )
+                            }
                         }
                     }
                 }
