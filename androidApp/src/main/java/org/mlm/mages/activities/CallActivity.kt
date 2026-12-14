@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Rational
 import android.view.WindowManager
+import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -14,7 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
 import androidx.core.content.ContextCompat
 import org.koin.android.ext.android.inject
 import org.mlm.mages.calls.CallManager
@@ -24,6 +28,9 @@ import org.mlm.mages.ui.theme.MainTheme
 class CallActivity : ComponentActivity() {
 
     private val callManager: CallManager by inject()
+
+    private val backProgress = mutableFloatStateOf(0f)
+    private var enteredPipForBack = false
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(ContextCompat.getContextForLanguage(newBase))
@@ -48,20 +55,50 @@ class CallActivity : ComponentActivity() {
         callManager.setExternalHost(true)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackStarted(backEvent: BackEventCompat) {
+                backProgress.value = backEvent.progress
+                if (!enteredPipForBack) {
+                    enteredPipForBack = true
+                    enterCallPip()
+                }
+            }
+
+            override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+                backProgress.value = backEvent.progress
+            }
+
+            override fun handleOnBackCancelled() {
+                if (enteredPipForBack) {
+                    enteredPipForBack = false
+                    callManager.setMinimized(false)
+                }
+                backProgress.value = 0f
+            }
+
             override fun handleOnBackPressed() {
-                moveTaskToBack(true)
+                backProgress.value = 0f
+                enteredPipForBack = false
             }
         })
 
         setContent {
             val call by callManager.call.collectAsState()
+            val progress by backProgress
             LaunchedEffect(call) {
                 if (call == null) finish()
             }
             MainTheme {
+                val baseModifier = if (progress > 0f) {
+                    Modifier
+                        .fillMaxSize()
+                        .alpha(1f - 0.35f * progress)
+                        .scale(1f - 0.12f * progress)
+                } else {
+                    Modifier.fillMaxSize()
+                }
                 GlobalCallOverlay(
                     callManager,
-                    Modifier.fillMaxSize(),
+                    baseModifier,
                     onMinimize = { enterCallPip(fallbackToBack = true) }
                 )
             }
