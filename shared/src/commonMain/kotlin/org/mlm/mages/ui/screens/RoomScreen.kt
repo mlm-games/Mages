@@ -1085,6 +1085,9 @@ fun RoomScreen(
                                         },
                                         staticLocation = { locItem ->
                                             val coords = locItem.event.liveLocation?.geoUri?.let { parseGeoUri(it) }
+                                            LaunchedEffect(locItem.event.reactions) {
+                                                viewModel.ensureReactionImages(locItem.event.reactions)
+                                            }
                                             TimelineLocationItem(
                                                 item = locItem,
                                                 onClick = {
@@ -1106,9 +1109,21 @@ fun RoomScreen(
                                                 },
                                                 senderDisplayName = locItem.event.senderDisplayName,
                                                 senderAvatarPath = state.avatarByUserId[locItem.event.sender],
+                                                avatarPathsByUserId = state.avatarByUserId,
+                                                imagePaths = state.reactionImagePathByMxc,
+                                                shortcodes = viewModel.reactionShortcodes,
+                                                showAvatars = listSettings.showReactionAvatars,
+                                                onReact = { emoji ->
+                                                    if (state.sendReactionAction.isEnabled) {
+                                                        viewModel.react(locItem.event, emoji)
+                                                    }
+                                                },
                                             )
                                         },
                                         liveLocation = { locItem ->
+                                            LaunchedEffect(locItem.event.reactions) {
+                                                viewModel.ensureReactionImages(locItem.event.reactions)
+                                            }
                                             val activeShare = state.liveLocationShares[locItem.event.sender]
                                             val belongsToActiveSession = locItem.event.liveLocation?.beaconInfoEventId?.let { beaconId ->
                                                 beaconId.isNotEmpty() && beaconId == activeShare?.beaconInfoEventId
@@ -1135,6 +1150,15 @@ fun RoomScreen(
                                                 onStopLiveLocation = if (locItem.event.sender == state.myUserId) viewModel::stopLiveLocation else null,
                                                 senderDisplayName = locItem.event.senderDisplayName,
                                                 senderAvatarPath = state.avatarByUserId[locItem.event.sender],
+                                                avatarPathsByUserId = state.avatarByUserId,
+                                                imagePaths = state.reactionImagePathByMxc,
+                                                shortcodes = viewModel.reactionShortcodes,
+                                                showAvatars = listSettings.showReactionAvatars,
+                                                onReact = { emoji ->
+                                                    if (state.sendReactionAction.isEnabled) {
+                                                        viewModel.react(locItem.event, emoji)
+                                                    }
+                                                },
                                             )
                                         },
                                     )

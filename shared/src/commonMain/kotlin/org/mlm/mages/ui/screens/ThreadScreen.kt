@@ -808,6 +808,11 @@ fun ThreadScreen(
                                         },
                                         senderDisplayName = locItem.event.senderDisplayName,
                                         senderAvatarPath = state.avatarByUserId[locItem.event.sender],
+                                        avatarPathsByUserId = state.avatarByUserId,
+                                        imagePaths = state.reactionImagePathByMxc,
+                                        shortcodes = reactionShortcodes,
+                                        showAvatars = showReactionAvatars,
+                                        onReact = { emoji -> onReact(locItem.event, emoji) },
                                     )
                                 },
                                 liveLocation = { locItem ->
@@ -832,6 +837,11 @@ fun ThreadScreen(
                                         },
                                         senderDisplayName = locItem.event.senderDisplayName,
                                         senderAvatarPath = state.avatarByUserId[locItem.event.sender],
+                                        avatarPathsByUserId = state.avatarByUserId,
+                                        imagePaths = state.reactionImagePathByMxc,
+                                        shortcodes = reactionShortcodes,
+                                        showAvatars = showReactionAvatars,
+                                        onReact = { emoji -> onReact(locItem.event, emoji) },
                                     )
                                 },
                             )
@@ -927,6 +937,11 @@ fun ThreadScreen(
                                             },
                                             senderDisplayName = locItem.event.senderDisplayName,
                                             senderAvatarPath = state.avatarByUserId[locItem.event.sender],
+                                        avatarPathsByUserId = state.avatarByUserId,
+                                        imagePaths = state.reactionImagePathByMxc,
+                                        shortcodes = reactionShortcodes,
+                                        showAvatars = showReactionAvatars,
+                                        onReact = { emoji -> onReact(locItem.event, emoji) },
                                         )
                                     },
                                     liveLocation = { locItem ->
@@ -951,6 +966,11 @@ fun ThreadScreen(
                                             },
                                             senderDisplayName = locItem.event.senderDisplayName,
                                             senderAvatarPath = state.avatarByUserId[locItem.event.sender],
+                                        avatarPathsByUserId = state.avatarByUserId,
+                                        imagePaths = state.reactionImagePathByMxc,
+                                        shortcodes = reactionShortcodes,
+                                        showAvatars = showReactionAvatars,
+                                        onReact = { emoji -> onReact(locItem.event, emoji) },
                                         )
                                     },
                                 )

@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import io.github.mlmgames.settings.core.SettingsRepository
 import mages.shared.generated.resources.*
 import org.koin.compose.koinInject
+import org.mlm.mages.ui.components.message.ReactionChipsRow
 import org.mlm.mages.ui.components.timeline.TimelineContent
 import org.mlm.mages.settings.AppSettings
 import org.mlm.mages.settings.ThemeMode
@@ -65,6 +66,11 @@ internal fun TimelineLocationItem(
     senderDisplayName: String? = null,
     senderAvatarPath: String? = null,
     modifier: Modifier = Modifier,
+    avatarPathsByUserId: Map<String, String> = emptyMap(),
+    imagePaths: Map<String, String> = emptyMap(),
+    shortcodes: Map<String, String> = emptyMap(),
+    showAvatars: Boolean = false,
+    onReact: ((String) -> Unit)? = null,
 ) {
     val event = item.event
     val geoUri = event.liveLocation?.geoUri
@@ -88,10 +94,11 @@ internal fun TimelineLocationItem(
         Modifier.clickable(onClick = onClick)
     }
 
+    Column(modifier = modifier) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f),
-        modifier = modifier
+        modifier = Modifier
             .padding(horizontal = Spacing.md, vertical = Spacing.xs)
             .fillMaxWidth()
             .then(clickModifier),
@@ -186,5 +193,17 @@ internal fun TimelineLocationItem(
                 }
             }
         }
+    }
+    if (event.reactions.isNotEmpty()) {
+        ReactionChipsRow(
+            chips = event.reactions,
+            avatarPathsByUserId = avatarPathsByUserId,
+            imagePaths = imagePaths,
+            shortcodes = shortcodes,
+            showAvatars = showAvatars,
+            onClick = onReact,
+            modifier = Modifier.offset(y = (-10).dp).padding(horizontal = Spacing.xs),
+        )
+    }
     }
 }
