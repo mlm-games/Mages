@@ -161,7 +161,7 @@ class NotificationActionReceiver : BroadcastReceiver(), KoinComponent {
                         if (threadId != null) {
                             AndroidNotificationHelper.cancelThreadNotification(context, roomId, threadId)
                         } else if (notifId != 0) {
-                            AndroidNotificationHelper.cancelRoomNotification(context, roomId, force = true)
+                            AndroidNotificationHelper.cancelRoomNotification(context, roomId, force = false)
                         }
                     }
 

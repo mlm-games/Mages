@@ -195,7 +195,6 @@ object AndroidNotificationHelper : KoinComponent {
         includeThreads: Boolean = false,
     ) {
         val mgr = ctx.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        val id = roomId.hashCode()
         val conversationNotifications = mgr.activeNotifications
             .filter {
                 it.notification.extras
@@ -206,23 +205,36 @@ object AndroidNotificationHelper : KoinComponent {
                         .getString(NotificationReconcileWorker.EXTRA_MATRIX_THREAD_ID) == null)
             }
         val bubbleOpen = BubbleActivityTracker.isBubbleOpen(roomId)
-        val keepIds = conversationNotifications
-            .filter {
-                isFlaggedBubble(it.notification) ||
-                    (bubbleOpen && hasBubbleMetadata(it.notification))
+        val bubbledIds = conversationNotifications
+            .filter { entry ->
+                val notification = entry.notification
+                isSuppressibleBubble(notification) && (
+                    isFlaggedBubble(notification) ||
+                        (bubbleOpen && hasBubbleMetadata(notification)) ||
+                        (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                            notification.bubbleMetadata?.isNotificationSuppressed == true &&
+                            notification.extras.containsKey(NotificationReconcileWorker.EXTRA_MATRIX_TS))
+                    )
             }
             .map { it.id }
             .toSet()
-        val messageIds = conversationNotifications.map { it.id }.toMutableSet()
-        if (!force) {
-            messageIds.removeAll(keepIds)
-            if (keepIds.isNotEmpty()) suppressBubbledNotification(ctx, mgr, id)
-        } else if (keepIds.isNotEmpty()) {
+        val keepIds = if (force) emptySet() else bubbledIds
+        if (force && bubbledIds.isNotEmpty()) {
             BubbleActivityTracker.clear(roomId)
+        }
+        val messageIds = conversationNotifications.map { it.id }.toMutableSet()
+        messageIds.removeAll(keepIds)
+        keepIds.forEach { keepId ->
+            if (!suppressBubbledNotification(ctx, mgr, keepId)) {
+                messageIds.add(keepId)
+            }
         }
 
         messageIds.forEach { mgr.cancel(it) }
         if (includeThreads) {
+            if (force) {
+                runCatching { ConversationShortcutPublisher.remove(ctx, roomId) }
+            }
             conversationNotifications
                 .mapNotNull {
                     it.notification.extras
@@ -247,13 +259,30 @@ object AndroidNotificationHelper : KoinComponent {
         Notifier.updateSummaryNotification(ctx)
     }
 
+    private fun isSuppressibleBubble(notification: Notification): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        val meta = notification.bubbleMetadata ?: return false
+        return meta.intent != null && meta.icon != null
+    }
+
+    fun cancelAllMessageNotifications(ctx: Context) {
+        val mgr = ctx.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        mgr.activeNotifications
+            .filter {
+                it.notification.channelId == AppNotificationChannels.CHANNEL_MESSAGES ||
+                    it.notification.channelId == AppNotificationChannels.CHANNEL_MESSAGES_SILENT
+            }
+            .forEach { mgr.cancel(it.tag, it.id) }
+        Notifier.updateSummaryNotification(ctx)
+    }
+
     private fun suppressBubbledNotification(
         ctx: Context,
         mgr: NotificationManager,
         id: Int,
     ): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
-        val existing = mgr.activeNotifications.find { it.id == id }?.notification ?: return false
+        val existing = mgr.activeNotifications.find { it.id == id }?.notification ?: return true
         val meta = existing.bubbleMetadata ?: return false
         if (meta.isNotificationSuppressed) return true
         val intent = meta.intent ?: return false
@@ -1047,7 +1076,8 @@ object Notifier {
                 (it.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0
         }
         val children = grouped.filter {
-            (it.notification.flags and Notification.FLAG_GROUP_SUMMARY) == 0
+            (it.notification.flags and Notification.FLAG_GROUP_SUMMARY) == 0 &&
+                !isSuppressedBubble(it.notification)
         }
         if (children.isEmpty()) {
             if (hasSummary) nm.cancel(SUMMARY_NOTIFICATION_ID)

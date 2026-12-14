@@ -10,7 +10,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
@@ -187,6 +190,17 @@ actual fun BindNotifications(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val activeAccount by service.activeAccount.collectAsState()
+    var previousAccountId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(activeAccount?.id) {
+        val currentId = activeAccount?.id
+        val previousId = previousAccountId
+        previousAccountId = currentId
+        if (previousId != null && previousId != currentId) {
+            AndroidNotificationHelper.cancelAllMessageNotifications(context)
+        }
+    }
 
     DisposableEffect(service) {
         val previousUnreadState = mutableMapOf<String, Boolean>()
