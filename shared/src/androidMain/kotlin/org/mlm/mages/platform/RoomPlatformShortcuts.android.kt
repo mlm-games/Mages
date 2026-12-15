@@ -3,6 +3,7 @@ package org.mlm.mages.platform
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -12,7 +13,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.mlm.mages.MatrixService
-import org.mlm.mages.push.BubbleEligibilityEvaluator
 import org.mlm.mages.push.NotificationAvatarHelper
 import org.mlm.mages.push.Notifier
 import org.mlm.mages.shared.R
@@ -27,7 +27,7 @@ actual object RoomPlatformShortcuts : KoinComponent {
 
         return RoomPlatformShortcutSupport(
             homeScreenShortcut = homeSupported,
-            bubbleShortcut = BubbleEligibilityEvaluator.canBubble(context, ""),
+            bubbleShortcut = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R,
         )
     }
 
