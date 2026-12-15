@@ -22,6 +22,8 @@ import org.mlm.mages.matrix.TimelineListReducer
 import org.mlm.mages.settings.AppSettings
 import org.jetbrains.compose.resources.getString
 import mages.shared.generated.resources.Res
+import io.github.mlmgames.settings.core.annotations.SettingPlatform
+import io.github.mlmgames.settings.core.platform.currentPlatform
 
 data class MediaGalleryUiState(
     val isLoading: Boolean = true,
@@ -353,14 +355,23 @@ class MediaGalleryViewModel(
         if (selected.isEmpty()) return
 
         launch {
-            var successCount = 0
+            val downloaded = mutableListOf<Pair<String, String?>>()
             selected.forEach { event ->
                 val att = event.attachment ?: return@forEach
                 val hint = event.body.takeIf { it.contains('.') && !it.startsWith("mxc://") }
                 service.port.downloadAttachmentToCache(att, hint)
-                    .onSuccess { successCount++ }
+                    .onSuccess { downloaded += it to att.mime }
             }
-            _events.send(Event.ShowSuccess(getString(Res.string.downloaded_n_files, successCount)))
+            if (currentPlatform == SettingPlatform.WEB && downloaded.isNotEmpty()) {
+                _events.send(
+                    Event.ShareFiles(
+                        paths = downloaded.map { it.first },
+                        mimeTypes = downloaded.map { it.second }
+                    )
+                )
+            } else {
+                _events.send(Event.ShowSuccess(getString(Res.string.downloaded_n_files, downloaded.size)))
+            }
             clearSelection()
         }
     }

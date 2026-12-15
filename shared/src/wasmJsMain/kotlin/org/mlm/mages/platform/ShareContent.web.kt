@@ -5,6 +5,7 @@ import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.download
 import kotlinx.browser.document
 import kotlinx.coroutines.await
+import org.mlm.mages.ui.util.mimeToExtension
 import org.w3c.dom.HTMLTextAreaElement
 import kotlin.js.JsAny
 
@@ -48,7 +49,13 @@ private suspend fun shareContent(content: ShareContent): ShareOutcome {
         var downloadedAny = false
 
         content.allFilePaths.forEachIndexed { index, path ->
-            val fileName = suggestedDownloadName(path, index)
+            val mime = content.mimeTypes.getOrNull(index) ?: content.mimeType
+                ?: content.effectiveMimeType.takeIf { it != "*/*" }
+            val fileName = if (path.startsWith("data:")) {
+                "download_${index + 1}.${mimeToExtension(mime)}"
+            } else {
+                suggestedDownloadName(path, index)
+            }
             val bytes = retrieveWebBlob(path)
 
             when {
