@@ -561,7 +561,8 @@ private fun AppContent(
                 { url -> runCatching { uriHandler.openUri(url); true }.getOrDefault(false) }
             }
             val callState by callManager.call.collectAsState()
-            val callOverlayActive = callState != null
+            val externalCallHost by callManager.externalHost.collectAsState()
+            val callOverlayActive = callState?.minimized == false && !externalCallHost
             val appLocked = isAppLocked && settings.appLockEnabled
             Box(Modifier.fillMaxSize()) {
                 Scaffold(
@@ -1452,7 +1453,6 @@ private fun AppContent(
                     onCancel = verification::cancel
                 )
             }
-            val externalCallHost by callManager.externalHost.collectAsState()
             if (!externalCallHost) {
                 GlobalCallOverlay(callManager, Modifier.fillMaxSize())
             }
