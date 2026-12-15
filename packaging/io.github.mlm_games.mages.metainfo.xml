@@ -46,6 +46,16 @@
     <content_attribute id="social-audio">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="5.5.7" date="2026-12-15" type="stable">
+      <description>
+        <ul>
+          <li>open and download web attachments via blob URLs</li>
+          <li>don't swallow back for minimized or external call</li>
+          <li>show bubble shortcut on supported android</li>
+          <li>Show reactions on location messages</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.5.6" date="2026-12-14" type="stable">
       <description>
         <ul>

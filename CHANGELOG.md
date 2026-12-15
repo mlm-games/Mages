@@ -1,3 +1,11 @@
+## v5.5.7
+
+- open and download web attachments via blob URLs
+- don't swallow back for minimized or external call
+- show bubble shortcut on supported android
+- Show reactions on location messages
+
+
 ## v5.5.6
 
 - keep bubbled notifications suppressed
