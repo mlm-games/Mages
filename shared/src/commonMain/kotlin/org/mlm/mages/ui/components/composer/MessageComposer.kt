@@ -83,6 +83,7 @@ fun MessageComposer(
     isEncryptedRoom: Boolean = false,
     maxLines: Int = 5,
     maxLinesUnfocused: Int = 5,
+    clearOnSend: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     var fieldValue by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
@@ -255,7 +256,7 @@ fun MessageComposer(
                     replaceText(selection.min, selection.max, "\n")
                 },
                 onClearText = {
-                    replaceText(0, fieldValue.text.length, "")
+                    if (clearOnSend) replaceText(0, fieldValue.text.length, "")
                 },
                 onSend = onSend,
                 onSendLater = onSendLater,

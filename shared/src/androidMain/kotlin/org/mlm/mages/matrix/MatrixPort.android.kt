@@ -1150,7 +1150,7 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
 
     override suspend fun retryByTxn(roomId: String, txnId: String): Boolean =
         withContext(matrixDispatcher) {
-            runWithFfiResult { withClient { it.retryByTxn(roomId, txnId) } }.isSuccess
+            runWithFfiResult { withClient { it.retryByTxn(roomId, txnId) } }.getOrDefault(false)
         }
 
     override suspend fun cancelByTxn(roomId: String, txnId: String): Boolean =
@@ -1207,7 +1207,7 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
             }
         } else null
         return withContext(Dispatchers.IO) {
-            runWithFfiResult { withClient { it.sendAttachmentFromPath(request, cb) } }.isSuccess
+            runWithFfiResult { withClient { it.sendAttachmentFromPath(request, cb) } }.getOrDefault(false)
         }
     }
 

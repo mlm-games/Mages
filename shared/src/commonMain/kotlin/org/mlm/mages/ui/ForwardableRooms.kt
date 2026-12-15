@@ -1,6 +1,7 @@
 package org.mlm.mages.ui
 
 import org.mlm.mages.MatrixService
+import org.mlm.mages.matrix.MatrixPort
 import org.mlm.mages.matrix.RoomListMembership
 
 /**
@@ -13,7 +14,13 @@ suspend fun loadForwardableRooms(
     excludeRoomId: String? = null,
 ): List<ForwardableRoom> {
     val port = service.portOrNull ?: return emptyList()
+    return loadForwardableRooms(port, excludeRoomId)
+}
 
+suspend fun loadForwardableRooms(
+    port: MatrixPort,
+    excludeRoomId: String? = null,
+): List<ForwardableRoom> {
     val cached = runCatching { port.loadRoomListCache() }
         .getOrNull()
         .orEmpty()
