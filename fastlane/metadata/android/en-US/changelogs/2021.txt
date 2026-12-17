@@ -1,0 +1,2 @@
+- few qol toggles, and rm duplicate room info button (#221 #130)
+- explicit bio field in settings screen (#222)

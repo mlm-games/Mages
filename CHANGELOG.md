@@ -1,3 +1,9 @@
+## v5.5.9
+
+- few qol toggles, and rm duplicate room info button (#221 #130)
+- explicit bio field in settings screen (#222)
+
+
 ## v5.5.8
 
 - Fix offline app open regression and add a Back button in Bubbles TopBar (else can't be closed in fullscreen view)
