@@ -702,6 +702,7 @@
     <string name="profile_remove_photo">Foto verwijderen</string>
     <string name="profile_load_failed">Kan uw profiel niet laden</string>
     <string name="profile_fields">Profielvelden</string>
+    <string name="profile_biography">Biografie</string>
     <string name="add_profile_field">Profielveld toevoegen</string>
     <string name="edit_profile_field">Profielveld bewerken</string>
     <string name="profile_field_name">Veldnaam</string>

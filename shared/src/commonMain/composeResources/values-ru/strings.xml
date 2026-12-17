@@ -702,6 +702,7 @@
     <string name="profile_remove_photo">Удалить фото</string>
     <string name="profile_load_failed">Не удалось загрузить профиль</string>
     <string name="profile_fields">Поля профиля</string>
+    <string name="profile_biography">Биография</string>
     <string name="add_profile_field">Добавить поле профиля</string>
     <string name="edit_profile_field">Изменить поле профиля</string>
     <string name="profile_field_name">Название поля</string>

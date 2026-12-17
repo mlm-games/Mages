@@ -702,6 +702,7 @@
     <string name="profile_remove_photo">移除照片</string>
     <string name="profile_load_failed">無法載入您的個人資料</string>
     <string name="profile_fields">個人資料欄位</string>
+    <string name="profile_biography">個人簡介</string>
     <string name="add_profile_field">新增個人資料欄位</string>
     <string name="edit_profile_field">編輯個人資料欄位</string>
     <string name="profile_field_name">欄位名稱</string>

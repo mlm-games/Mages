@@ -59,6 +59,15 @@ import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.mimeType
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.mlm.mages.matrix.DeviceSummary
@@ -103,6 +112,7 @@ private sealed interface SecuritySheet {
 }
 
 private const val TIME_ZONE_FIELD = "m.tz"
+private const val BIOGRAPHY_FIELD = "gay.fomx.biography"
 private const val SETTINGS_TAB_INDEX = 2
 private const val PASSWORD_MIN_LENGTH = 8
 
@@ -723,6 +733,10 @@ private fun ProfileTab(
     var statusEditorOpen by remember(accountId) { mutableStateOf(false) }
     var statusEmoji by remember(accountId, profile?.statusEmoji) { mutableStateOf(profile?.statusEmoji.orEmpty()) }
     var statusText by remember(accountId, profile?.statusText) { mutableStateOf(profile?.statusText.orEmpty()) }
+    val biographyFieldValue = profileFields.firstOrNull { it.name == BIOGRAPHY_FIELD }?.value
+    var biography by remember(accountId, biographyFieldValue) {
+        mutableStateOf(biographyBody(biographyFieldValue))
+    }
 
     if (isLoading && profile == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -939,6 +953,43 @@ private fun ProfileTab(
 
         if (canSetProfileFields) {
             item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
+                    OutlinedTextField(
+                        value = biography,
+                        onValueChange = { biography = it },
+                        enabled = !isSaving && !isSavingField,
+                        minLines = 2,
+                        maxLines = 6,
+                        label = { Text(stringResource(Res.string.profile_biography)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(
+                            onClick = {
+                                if (biography.isBlank()) {
+                                    if (biographyFieldValue != null) onDeleteField(BIOGRAPHY_FIELD)
+                                } else {
+                                    onSaveField(BIOGRAPHY_FIELD, biographyJson(biography.trim()))
+                                }
+                            },
+                            enabled = !isSaving && !isSavingField &&
+                                biography.trim() != biographyBody(biographyFieldValue).trim()
+                        ) {
+                            Text(stringResource(Res.string.save))
+                        }
+                    }
+                }
+            }
+
+            item {
                 val statusLine = listOfNotNull(
                     current.statusEmoji?.takeIf { it.isNotBlank() },
                     current.statusText?.takeIf { it.isNotBlank() }
@@ -1039,14 +1090,21 @@ private fun ProfileTab(
                 ListItem(
                     headlineContent = {
                         Text(
-                            if (field.name == TIME_ZONE_FIELD) stringResource(Res.string.time_zone)
-                            else field.name,
+                            when (field.name) {
+                                TIME_ZONE_FIELD -> stringResource(Res.string.time_zone)
+                                BIOGRAPHY_FIELD -> stringResource(Res.string.profile_biography)
+                                else -> field.name
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     },
                     supportingContent = {
-                        Text(field.value, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            if (field.name == BIOGRAPHY_FIELD) biographyBody(field.value) else field.value,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1764,3 +1822,16 @@ private fun SettingsSearchField(
     )
 }
 
+private fun biographyBody(value: String?): String {
+    if (value.isNullOrBlank()) return ""
+    return runCatching {
+        Json.parseToJsonElement(value).jsonObject["m.text"]
+            ?.jsonArray?.firstOrNull()?.jsonObject?.get("body")?.jsonPrimitive?.contentOrNull
+    }.getOrNull().orEmpty()
+}
+
+private fun biographyJson(text: String): String = buildJsonObject {
+    putJsonArray("m.text") {
+        addJsonObject { put("body", text) }
+    }
+}.toString()

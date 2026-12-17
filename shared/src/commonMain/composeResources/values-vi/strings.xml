@@ -702,6 +702,7 @@
     <string name="profile_remove_photo">Xóa ảnh</string>
     <string name="profile_load_failed">Không tải được hồ sơ của bạn</string>
     <string name="profile_fields">Trường hồ sơ</string>
+    <string name="profile_biography">Tiểu sử</string>
     <string name="add_profile_field">Thêm trường hồ sơ</string>
     <string name="edit_profile_field">Sửa trường hồ sơ</string>
     <string name="profile_field_name">Tên trường</string>

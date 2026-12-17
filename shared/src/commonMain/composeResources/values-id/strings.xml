@@ -702,6 +702,7 @@
     <string name="profile_remove_photo">Hapus foto</string>
     <string name="profile_load_failed">Tidak dapat memuat profil Anda</string>
     <string name="profile_fields">Field profil</string>
+    <string name="profile_biography">Biografi</string>
     <string name="add_profile_field">Tambah field profil</string>
     <string name="edit_profile_field">Ubah field profil</string>
     <string name="profile_field_name">Nama field</string>

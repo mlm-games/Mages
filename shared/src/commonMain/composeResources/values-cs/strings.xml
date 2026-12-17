@@ -702,6 +702,7 @@
     <string name="profile_remove_photo">Odebrat fotografii</string>
     <string name="profile_load_failed">Nepodařilo se načíst váš profil</string>
     <string name="profile_fields">Pole profilu</string>
+    <string name="profile_biography">Biografie</string>
     <string name="add_profile_field">Přidat pole profilu</string>
     <string name="edit_profile_field">Upravit pole profilu</string>
     <string name="profile_field_name">Název pole</string>

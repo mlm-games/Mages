@@ -702,6 +702,7 @@
     <string name="profile_remove_photo">Fénykép eltávolítása</string>
     <string name="profile_load_failed">Nem sikerült betölteni a profilját</string>
     <string name="profile_fields">Profilmezők</string>
+    <string name="profile_biography">Életrajz</string>
     <string name="add_profile_field">Profilmező hozzáadása</string>
     <string name="edit_profile_field">Profilmező szerkesztése</string>
     <string name="profile_field_name">Mező neve</string>

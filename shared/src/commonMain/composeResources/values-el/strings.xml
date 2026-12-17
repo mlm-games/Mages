@@ -702,6 +702,7 @@
     <string name="profile_remove_photo">Αφαίρεση φωτογραφίας</string>
     <string name="profile_load_failed">Δεν ήταν δυνατή η φόρτωση του προφίλ σας</string>
     <string name="profile_fields">Πεδία προφίλ</string>
+    <string name="profile_biography">Βιογραφικό</string>
     <string name="add_profile_field">Προσθήκη πεδίου προφίλ</string>
     <string name="edit_profile_field">Επεξεργασία πεδίου προφίλ</string>
     <string name="profile_field_name">Όνομα πεδίου</string>

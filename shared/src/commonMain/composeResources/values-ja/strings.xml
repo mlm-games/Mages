@@ -702,6 +702,7 @@
     <string name="profile_remove_photo">写真を削除</string>
     <string name="profile_load_failed">プロフィールを読み込めませんでした</string>
     <string name="profile_fields">プロフィールフィールド</string>
+    <string name="profile_biography">自己紹介</string>
     <string name="add_profile_field">プロフィールフィールドを追加</string>
     <string name="edit_profile_field">プロフィールフィールドを編集</string>
     <string name="profile_field_name">フィールド名</string>

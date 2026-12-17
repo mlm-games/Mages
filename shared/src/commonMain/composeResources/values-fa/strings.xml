@@ -702,6 +702,7 @@
     <string name="profile_remove_photo">حذف تصویر</string>
     <string name="profile_load_failed">بارگیری نمایه شما انجام نشد</string>
     <string name="profile_fields">فیلدهای نمایه</string>
+    <string name="profile_biography">زندگینامه</string>
     <string name="add_profile_field">افزودن فیلد نمایه</string>
     <string name="edit_profile_field">ویرایش فیلد نمایه</string>
     <string name="profile_field_name">نام فیلد</string>

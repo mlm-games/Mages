@@ -5996,7 +5996,16 @@ impl CoreClient {
         if name.is_empty() {
             return Err(ffi_err!("profile field name is empty"));
         }
-        let field = ProfileFieldValue::new(&name, serde_json::Value::String(value))
+        // Values are JSON: objects and arrays are sent as structured data, anything
+        // else is a plain string.
+        let trimmed = value.trim_start();
+        let value = if trimmed.starts_with('{') || trimmed.starts_with('[') {
+            serde_json::from_str(&value)
+                .map_err(|e| FfiError::Msg(format!("invalid profile field value: {e}")))?
+        } else {
+            serde_json::Value::String(value)
+        };
+        let field = ProfileFieldValue::new(&name, value)
             .map_err(|e| FfiError::Msg(format!("invalid profile field value: {e}")))?;
         self.sdk.account().set_profile_field(field).await.ffi()
     }

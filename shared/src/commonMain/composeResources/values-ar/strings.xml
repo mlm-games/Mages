@@ -702,6 +702,7 @@
     <string name="profile_remove_photo">إزالة الصورة</string>
     <string name="profile_load_failed">تعذر تحميل ملفك الشخصي</string>
     <string name="profile_fields">حقول الملف الشخصي</string>
+    <string name="profile_biography">نبذة شخصية</string>
     <string name="add_profile_field">إضافة حقل ملف شخصي</string>
     <string name="edit_profile_field">تعديل حقل الملف الشخصي</string>
     <string name="profile_field_name">اسم الحقل</string>

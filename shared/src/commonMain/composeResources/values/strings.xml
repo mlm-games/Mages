@@ -219,6 +219,7 @@
     <string name="you_don_t_have_permission_to_change_the_space_avatar">You don't have permission to change the space avatar</string>
     <string name="profile_load_failed">Could not load your profile</string>
     <string name="profile_fields">Profile fields</string>
+    <string name="profile_biography">Biography</string>
     <string name="add_profile_field">Add profile field</string>
     <string name="edit_profile_field">Edit profile field</string>
     <string name="profile_field_name">Field name</string>

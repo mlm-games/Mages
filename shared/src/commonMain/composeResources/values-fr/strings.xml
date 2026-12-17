@@ -702,6 +702,7 @@
     <string name="profile_remove_photo">Supprimer la photo</string>
     <string name="profile_load_failed">Impossible de charger votre profil</string>
     <string name="profile_fields">Champs du profil</string>
+    <string name="profile_biography">Biographie</string>
     <string name="add_profile_field">Ajouter un champ de profil</string>
     <string name="edit_profile_field">Modifier le champ de profil</string>
     <string name="profile_field_name">Nom du champ</string>

@@ -702,6 +702,7 @@
     <string name="profile_remove_photo">Poista valokuva</string>
     <string name="profile_load_failed">Profiiliasi ei voitu ladata</string>
     <string name="profile_fields">Profiilikentät</string>
+    <string name="profile_biography">Elämäkerta</string>
     <string name="add_profile_field">Lisää profiilikenttä</string>
     <string name="edit_profile_field">Muokkaa profiilikenttää</string>
     <string name="profile_field_name">Kentän nimi</string>

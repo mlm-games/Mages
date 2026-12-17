@@ -818,6 +818,7 @@
     <string name="profile_remove_photo">Eliminar foto</string>
     <string name="profile_load_failed">No se pudo cargar tu perfil</string>
     <string name="profile_fields">Campos del perfil</string>
+    <string name="profile_biography">Biografía</string>
     <string name="add_profile_field">Añadir campo del perfil</string>
     <string name="edit_profile_field">Editar campo del perfil</string>
     <string name="profile_field_name">Nombre del campo</string>
