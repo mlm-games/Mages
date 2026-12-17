@@ -854,6 +854,14 @@ pub(crate) fn request_config(is_probe: bool) -> RequestConfig {
     }
 }
 
+pub(crate) fn sliding_sync_version_builder(use_direct_homeserver_url: bool) -> VersionBuilder {
+    if use_direct_homeserver_url {
+        VersionBuilder::Unstable
+    } else {
+        VersionBuilder::Discover
+    }
+}
+
 async fn build_client(
     builder: matrix_sdk::ClientBuilder,
     is_probe: bool,
@@ -964,7 +972,9 @@ impl Client {
                     SdkClient::builder().server_name_or_homeserver_url(server_name_or_url.clone())
                 }
                 .request_config(request_config(is_probe))
-                .sliding_sync_version_builder(VersionBuilder::Discover)
+                .sliding_sync_version_builder(sliding_sync_version_builder(
+                    use_direct_homeserver_url,
+                ))
                 .with_encryption_settings(EncryptionSettings {
                     auto_enable_cross_signing: true,
                     auto_enable_backups: true,
@@ -995,7 +1005,9 @@ impl Client {
                     SdkClient::builder().server_name_or_homeserver_url(server_name_or_url.clone())
                 }
                 .request_config(request_config(is_probe))
-                .sliding_sync_version_builder(VersionBuilder::Discover)
+                .sliding_sync_version_builder(sliding_sync_version_builder(
+                    use_direct_homeserver_url,
+                ))
                 .with_encryption_settings(EncryptionSettings {
                     auto_enable_cross_signing: true,
                     auto_enable_backups: true,
@@ -1185,11 +1197,6 @@ impl Client {
                         match result {
                             Some(Ok(())) => {
                                 info!("restore_session succeeded");
-                                this.core
-                                    .sdk
-                                    .encryption()
-                                    .wait_for_e2ee_initialization_tasks()
-                                    .await;
 
                                 this.core.ensure_sync_service().await;
 

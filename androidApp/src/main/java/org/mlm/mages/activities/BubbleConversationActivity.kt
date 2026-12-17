@@ -144,7 +144,7 @@ class BubbleConversationActivity : ComponentActivity() {
                     val vm: RoomViewModel = koinViewModel { parametersOf(roomId, "") }
                     RoomScreen(
                         viewModel = vm,
-                        onBack = { finish() },
+                        onBack = { finishAndRemoveTask() },
                         onRoomUnavailable = { finish() },
                         onOpenInfo = { },
                         onNavigateToRoom = { _, _ -> },

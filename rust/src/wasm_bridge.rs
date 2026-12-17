@@ -613,7 +613,6 @@ wasm_delegate! { |r: Result<SpaceSection, crate::FfiError>| to_json(&r.unwrap_or
 wasm_delegate! { webffi_value;
     "supportsDelayedEvents" => supports_delayed_events();
     "listDelayedEvents" => list_delayed_events();
-    "sessionHardExpired" => session_hard_expired();
     "sendMessageDelayed" => send_message_delayed(room_id: String, body: String, formatted_body: Option<String>, delay_ms: u64);
     "sendDelayedPoll" => send_delayed_poll(room_id: String, question: String, answers: Vec<String>, max_selections: u64, delay_ms: u64);
     "uploadAttachmentForDelayed" => upload_attachment_for_delayed(path: String, mime: String, filename: String);
@@ -647,6 +646,19 @@ wasm_delegate! { webffi_value;
 
 #[wasm_bindgen]
 impl WasmClient {
+    #[wasm_bindgen(js_name = sessionHardExpired)]
+    pub async fn session_hard_expired_js(&self) -> JsValue {
+        let Some(state) = self.state() else {
+            return webffi_not_init();
+        };
+        let result = state.core.session_hard_expired().await;
+        if matches!(&result, Ok(true)) {
+            delete_wasm_databases(&state.store_name).await;
+            clear_wasm_session(&state.store_name);
+        }
+        webffi_value(result)
+    }
+
     #[wasm_bindgen(js_name = sendDelayedAttachment)]
     pub async fn send_delayed_attachment_js(
         &self,
@@ -889,7 +901,9 @@ impl WasmClient {
             SdkClient::builder().server_name_or_homeserver_url(server_name_or_url)
         }
         .request_config(crate::request_config(is_probe))
-        .sliding_sync_version_builder(matrix_sdk::sliding_sync::VersionBuilder::Discover)
+        .sliding_sync_version_builder(crate::sliding_sync_version_builder(
+            use_direct_homeserver_url,
+        ))
         .with_threading_support(ThreadingSupport::Enabled {
             with_subscriptions: false,
         });
@@ -977,17 +991,6 @@ impl WasmClient {
                     }
                 }
             }
-        }
-
-        if restore_session
-            && had_session
-            && let Ok(Err(e)) =
-                crate::timeout(client.whoami(), crate::HOMESERVER_DISCOVERY_TIMEOUT).await
-            && crate::is_hard_http_auth_error(&e)
-        {
-            delete_wasm_databases(&store_name).await;
-            clear_wasm_session(&store_name);
-            return Err(JsValue::from_str("session expired: sign in again"));
         }
 
         let auto_download = crate::auto_download::spawn(client.clone());

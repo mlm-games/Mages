@@ -6532,7 +6532,22 @@ impl CoreClient {
     }
 
     pub async fn session_hard_expired(&self) -> Result<bool, FfiError> {
-        Ok(match self.sdk.whoami().await {
+        let request = matrix_sdk::ruma::api::client::account::whoami::v3::Request::new();
+        let send = async {
+            self.sdk
+                .send(request)
+                .with_request_config(
+                    matrix_sdk::config::RequestConfig::new()
+                        .disable_retry()
+                        .timeout(Duration::from_secs(2)),
+                )
+                .await
+        };
+        let result = match timeout_compat(Duration::from_secs(2), send).await {
+            Ok(result) => result,
+            Err(()) => return Ok(false),
+        };
+        Ok(match result {
             Ok(_) => false,
             Err(e) => crate::is_hard_http_auth_error(&e),
         })

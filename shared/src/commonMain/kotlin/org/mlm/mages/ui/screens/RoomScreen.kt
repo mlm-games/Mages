@@ -683,7 +683,8 @@ fun RoomScreen(
                         roomName = state.roomName,
                         avatarUrl = state.roomAvatarUrl,
                         isVerified = state.allUsersVerified,
-                        isSyncing = state.isCatchingUp && state.hasTimelineSnapshot
+                        isSyncing = state.isCatchingUp && state.hasTimelineSnapshot,
+                        onBack = onBack,
                     )
 
                     else -> RoomTopBar(
@@ -1821,9 +1822,18 @@ private fun BubbleTopBar(
     avatarUrl: String?,
     isVerified: Boolean,
     isSyncing: Boolean = false,
+    onBack: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 2.dp) {
         TopAppBar(
+            navigationIcon = {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        painterResource(Res.drawable.ic_arrow_back),
+                        stringResource(Res.string.back)
+                    )
+                }
+            },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
