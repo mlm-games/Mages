@@ -1,0 +1,1 @@
+- Fix offline app open regression and add a Back button in Bubbles TopBar (else can't be closed in fullscreen view)

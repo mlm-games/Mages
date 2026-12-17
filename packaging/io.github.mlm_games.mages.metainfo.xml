@@ -46,6 +46,13 @@
     <content_attribute id="social-audio">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="5.5.8" date="2026-12-17" type="stable">
+      <description>
+        <ul>
+          <li>Fix offline app open regression and add a Back button in Bubbles TopBar (else can't be closed in fullscreen view)</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.5.7" date="2026-12-15" type="stable">
       <description>
         <ul>

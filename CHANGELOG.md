@@ -1,3 +1,8 @@
+## v5.5.8
+
+- Fix offline app open regression and add a Back button in Bubbles TopBar (else can't be closed in fullscreen view)
+
+
 ## v5.5.7
 
 - open and download web attachments via blob URLs
