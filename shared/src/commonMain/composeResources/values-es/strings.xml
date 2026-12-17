@@ -525,9 +525,11 @@
     <string name="setting_bubble_animations">Animaciones de burbujas de mensajes</string>
     <string name="setting_reduce_motion">Reducir movimiento</string>
     <string name="setting_hide_navigation_bar">Ocultar barra de navegación</string>
+    <string name="setting_animate_list_avatars">Animar todos los avatares</string>
     <string name="setting_bubble_animations_description">Animar los mensajes al aparecer</string>
     <string name="setting_reduce_motion_description">Fundir entre pantallas en lugar de deslizar y detener las animaciones decorativas</string>
     <string name="setting_hide_navigation_bar_description">Oculta la barra de gestos en la parte inferior de la pantalla</string>
+    <string name="setting_animate_list_avatars_description">También anima los avatares de listas y cronologías. Requiere reiniciar la aplicación.</string>
     <string name="setting_hide_membership_events">Ocultar eventos de membresía</string>
     <string name="setting_hide_membership_events_description">Eventos de entrada, salida e invitaciones en salas</string>
     <string name="setting_hide_profile_changes">Ocultar cambios de perfil</string>

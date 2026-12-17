@@ -3571,6 +3571,7 @@ impl Client {
         width: u32,
         height: u32,
         crop: bool,
+        animated: bool,
     ) -> Result<String, FfiError> {
         #[cfg(target_family = "wasm")]
         return Err(FfiError::Msg(
@@ -3580,11 +3581,11 @@ impl Client {
         {
             let dir = cache_dir(&self.store_dir);
             platform::ensure_dir(&dir);
-            let key = blake3::hash(format!("{mxc_uri}|{width}x{height}|{crop}").as_bytes())
+            let key = blake3::hash(format!("{mxc_uri}|{width}x{height}|{crop}|{animated}").as_bytes())
                 .to_hex()
                 .to_string();
             let stem = format!("mxc_thumb_{key}");
-            for ext in ["png", "jpg", "gif", "img"] {
+            for ext in ["gif", "webp", "png", "jpg", "img"] {
                 let cached = dir.join(format!("{stem}.{ext}"));
                 if cached.metadata().map(|m| m.is_file() && m.len() > 0).unwrap_or(false) {
                     return Ok(cached.to_string_lossy().to_string());
@@ -3596,11 +3597,14 @@ impl Client {
                 } else {
                     matrix_sdk::ruma::api::client::media::get_content_thumbnail::v3::Method::Scale
                 };
-                let settings = matrix_sdk::media::MediaThumbnailSettings::with_method(
-                    method,
-                    UInt::from(width.max(1)),
-                    UInt::from(height.max(1)),
-                );
+                let settings = matrix_sdk::media::MediaThumbnailSettings {
+                    animated,
+                    ..matrix_sdk::media::MediaThumbnailSettings::with_method(
+                        method,
+                        UInt::from(width.max(1)),
+                        UInt::from(height.max(1)),
+                    )
+                };
                 let req = MediaRequestParameters {
                     source: MediaSource::Plain(mxc_uri.clone().into()),
                     format: MediaFormat::Thumbnail(settings),
@@ -3633,15 +3637,7 @@ impl Client {
                         }
                     }
                 };
-                let ext = if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
-                    "png"
-                } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
-                    "jpg"
-                } else if bytes.starts_with(b"GIF8") {
-                    "gif"
-                } else {
-                    "img"
-                };
+                let ext = sniff_image_extension(&bytes);
                 let out = dir.join(format!("{stem}.{ext}"));
                 write_cache_file(&dir, &out, &bytes)?;
                 Ok(out.to_string_lossy().to_string())

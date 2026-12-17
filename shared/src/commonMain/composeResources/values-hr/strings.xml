@@ -25,6 +25,7 @@
     <string name="setting_bubble_animations">Animacije mjehurića poruka</string>
     <string name="setting_reduce_motion">Smanji kretanje</string>
     <string name="setting_hide_navigation_bar">Sakrij navigacijsku traku</string>
+    <string name="setting_animate_list_avatars">Animiraj sve avatare</string>
     <string name="setting_hide_membership_events">Sakrij događaje članstva</string>
     <string name="setting_hide_profile_changes">Sakrij promjene profila</string>
     <string name="setting_hide_topic_changes">Sakrij promjene teme</string>
@@ -94,6 +95,7 @@
     <string name="setting_bubble_animations_description">Animiraj poruke kako se pojavljuju</string>
     <string name="setting_reduce_motion_description">Zatamni prijelaze između zaslona umjesto klizanja i zaustavi ukrasne animacije</string>
     <string name="setting_hide_navigation_bar_description">Sakriva traku gesta na dnu zaslona</string>
+    <string name="setting_animate_list_avatars_description">Animira i avatare na popisima i vremenskim crtama. Zahtijeva ponovno pokretanje aplikacije.</string>
     <string name="setting_hide_membership_events_description">Pridruži se/napusti/pozovi događaje u sobama</string>
     <string name="setting_hide_profile_changes_description">Prikaži promjene imena/avatara u sobama</string>
     <string name="setting_hide_topic_changes_description">Promjene tema u sobama</string>

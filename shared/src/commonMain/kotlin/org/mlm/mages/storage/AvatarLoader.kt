@@ -65,6 +65,7 @@ class AvatarLoader internal constructor(
         failureTtlMs: Long = AVATAR_FAILURE_TTL_MS,
         notFoundTtlMs: Long = AVATAR_NOT_FOUND_TTL_MS,
         nowMs: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+        animateAllAvatars: suspend () -> Boolean = { false },
     ) : this(
         port = port,
         dispatcher = dispatcher,
@@ -74,12 +75,13 @@ class AvatarLoader internal constructor(
         notFoundTtlMs = notFoundTtlMs,
         nowMs = nowMs,
         fetch = { url, px, crop ->
-            val original = if (px >= AVATAR_ORIGINAL_MIN_PX) {
+            val whole = px >= AVATAR_ORIGINAL_MIN_PX || animateAllAvatars()
+            val original = if (whole) {
                 runCatching { port.mxcOriginalToCache(url) }.getOrNull()
             } else {
                 null
             }
-            original ?: port.mxcThumbnailToCache(url, px, px, crop)
+            original ?: port.mxcThumbnailToCache(url, px, px, crop, animated = whole)
         },
     )
 

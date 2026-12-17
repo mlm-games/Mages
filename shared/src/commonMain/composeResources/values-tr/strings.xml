@@ -25,6 +25,7 @@
     <string name="setting_bubble_animations">Mesaj balonu animasyonları</string>
     <string name="setting_reduce_motion">Hareketi azalt</string>
     <string name="setting_hide_navigation_bar">Gezinme çubuğunu gizle</string>
+    <string name="setting_animate_list_avatars">Tüm avatarları canlandır</string>
     <string name="setting_hide_membership_events">Üyelik olaylarını gizle</string>
     <string name="setting_hide_profile_changes">Profil değişikliklerini gizle</string>
     <string name="setting_hide_topic_changes">Konu değişikliklerini gizle</string>
@@ -94,6 +95,7 @@
     <string name="setting_bubble_animations_description">_Mesajları göründükleri gibi canlandırın_</string>
     <string name="setting_reduce_motion_description">Ekranlar arasında kaydırma yerine kararma kullan ve dekoratif animasyonları durdur</string>
     <string name="setting_hide_navigation_bar_description">Ekranın altındaki hareket çubuğunu gizler</string>
+    <string name="setting_animate_list_avatars_description">Listelerdeki ve akışlardaki avatarları da canlandırır. Uygulamanın yeniden başlatılması gerekir.</string>
     <string name="setting_hide_membership_events_description">_Odalardaki etkinliklere katılma/ayrılma/davet etme_</string>
     <string name="setting_hide_profile_changes_description">_Odalarda görünen ad/avatar değişiklikleri_</string>
     <string name="setting_hide_topic_changes_description">_Odalarda konu değişiklikleri_</string>

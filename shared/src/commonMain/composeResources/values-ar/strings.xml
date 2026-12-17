@@ -25,6 +25,7 @@
     <string name="setting_bubble_animations">رسوم متحركة فقاعية للرسائل</string>
     <string name="setting_reduce_motion">تقليل الحركة</string>
     <string name="setting_hide_navigation_bar">إخفاء شريط التنقل</string>
+    <string name="setting_animate_list_avatars">تحريك كل الصور الرمزية</string>
     <string name="setting_hide_membership_events">إخفاء أحداث العضوية</string>
     <string name="setting_hide_profile_changes">إخفاء تغييرات الملف الشخصي</string>
     <string name="setting_hide_topic_changes">إخفاء تغييرات الموضوع</string>
@@ -94,6 +95,7 @@
     <string name="setting_bubble_animations_description">تحريك الرسائل عند ظهورها</string>
     <string name="setting_reduce_motion_description">استخدم التلاشي عند التنقل بدلًا من الانزلاق، وأوقف الحركات الزخرفية</string>
     <string name="setting_hide_navigation_bar_description">إخفاء شريط الإيماءات أسفل الشاشة</string>
+    <string name="setting_animate_list_avatars_description">يحرّك أيضًا صور القوائم والجداول الزمنية. يتطلب إعادة تشغيل التطبيق.</string>
     <string name="setting_hide_membership_events_description">الانضمام/المغادرة/دعوة الفعاليات في الغرف</string>
     <string name="setting_hide_profile_changes_description">عرض تغييرات الاسم/الصورة الرمزية في الغرف</string>
     <string name="setting_hide_topic_changes_description">تغييرات الموضوع في الغرف</string>

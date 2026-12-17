@@ -2828,16 +2828,20 @@ impl WasmClient {
         width: u32,
         height: u32,
         crop: bool,
+        animated: bool,
     ) -> JsValue {
         let Some(state) = self.state() else {
             return webffi_err("not initialized");
         };
         let uri = matrix_sdk::ruma::OwnedMxcUri::from(mxc_uri);
-        let settings = MediaThumbnailSettings::with_method(
-            thumbnail_method(crop),
-            width.into(),
-            height.into(),
-        );
+        let settings = MediaThumbnailSettings {
+            animated,
+            ..MediaThumbnailSettings::with_method(
+                thumbnail_method(crop),
+                width.into(),
+                height.into(),
+            )
+        };
         let req = MediaRequestParameters {
             source: MediaSource::Plain(uri.clone()),
             format: MediaFormat::Thumbnail(settings),

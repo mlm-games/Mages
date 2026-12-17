@@ -30,7 +30,7 @@ val coreModule = module {
 val accountModule = module {
     single { AccountStore(get(), get()) }
     single { MatrixClients(get(), get()) }
-    single { MatrixService(get(), get()) }
+    single { MatrixService(get(), get(), get()) }
     single { VerificationCoordinator(get()) }
     single { RecentEmojiStore { get<MatrixClients>().portOrNull ?: error("no active account") } }
     single { BookmarksStore(get(), { get<MatrixClients>().portOrNull }) }

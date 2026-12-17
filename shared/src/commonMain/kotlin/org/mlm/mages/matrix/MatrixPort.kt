@@ -1813,7 +1813,13 @@ interface MatrixPort {
 
     suspend fun seenByForEvent(roomId: String, eventId: String, limit: Int): List<SeenByEntry>
 
-    suspend fun mxcThumbnailToCache(mxcUri: String, width: Int, height: Int, crop: Boolean): String
+    suspend fun mxcThumbnailToCache(
+        mxcUri: String,
+        width: Int,
+        height: Int,
+        crop: Boolean,
+        animated: Boolean = false,
+    ): String
 
     /**
      * Original media for an mxc image, so animated avatars survive; `null` when it

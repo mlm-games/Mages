@@ -329,6 +329,14 @@ data class AppSettings(
     val hideNavigationBar: Boolean = false,
 
     @Setting(
+        titleKey = MagesSettingsKeys.ANIMATE_LIST_AVATARS,
+        descriptionKey = MagesSettingsKeys.ANIMATE_LIST_AVATARS_DESCRIPTION,
+        category = Appearance::class,
+        type = Toggle::class,
+    )
+    val animateListAvatars: Boolean = false,
+
+    @Setting(
         titleKey = MagesSettingsKeys.NAV_ANIMATION,
         descriptionKey = MagesSettingsKeys.NAV_ANIMATION_DESCRIPTION,
         category = Appearance::class,

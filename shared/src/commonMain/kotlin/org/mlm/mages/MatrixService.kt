@@ -1,6 +1,7 @@
 package org.mlm.mages
 
 import co.touchlab.kermit.Logger
+import io.github.mlmgames.settings.core.SettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -22,6 +24,7 @@ import org.mlm.mages.accounts.AccountStore
 import org.mlm.mages.accounts.MatrixAccount
 import org.mlm.mages.accounts.MatrixClients
 import org.mlm.mages.matrix.*
+import org.mlm.mages.settings.AppSettings
 import org.mlm.mages.storage.AvatarLoader
 import org.mlm.mages.storage.LinkPreviewLoader
 import org.mlm.mages.storage.ProfileCache
@@ -34,7 +37,8 @@ import mages.shared.generated.resources.Res
 @OptIn(ExperimentalAtomicApi::class)
 class MatrixService(
     val accountStore: AccountStore,
-    private val clients: MatrixClients
+    private val clients: MatrixClients,
+    private val settingsRepository: SettingsRepository<AppSettings>,
 ) {
     val port: MatrixPort
         get() = clients.port
@@ -63,7 +67,12 @@ class MatrixService(
             while (true) {
                 val loader = avatarsRef.load()
                 if (loader != null && loader.port === currentPort) return loader
-                val created = AvatarLoader(currentPort)
+                val created = AvatarLoader(
+                    currentPort,
+                    animateAllAvatars = {
+                        settingsRepository.flow.first().animateListAvatars
+                    },
+                )
                 if (avatarsRef.compareAndSet(loader, created)) {
                     loader?.shutdown()
                     return created

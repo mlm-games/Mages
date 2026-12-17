@@ -2155,9 +2155,9 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
             "seenByForEvent",
         ) ?: emptyList()
 
-    override suspend fun mxcThumbnailToCache(mxcUri: String, width: Int, height: Int, crop: Boolean): String =
+    override suspend fun mxcThumbnailToCache(mxcUri: String, width: Int, height: Int, crop: Boolean, animated: Boolean): String =
         mxcDataUriOrThrow(
-            requireClient().mxcThumbnailToCache(mxcUri, width.toDouble(), height.toDouble(), crop).await<JsAny?>()
+            requireClient().mxcThumbnailToCache(mxcUri, width.toDouble(), height.toDouble(), crop, animated).await<JsAny?>()
         )
 
     override suspend fun mxcOriginalToCache(mxcUri: String): String? = runCatching {

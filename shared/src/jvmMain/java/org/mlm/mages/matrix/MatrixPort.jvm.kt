@@ -2696,7 +2696,8 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         mxcUri: String,
         width: Int,
         height: Int,
-        crop: Boolean
+        crop: Boolean,
+        animated: Boolean
     ): String {
         // Capture the client now, not when the queued media lane reaches
         // this call: after an account switch the field points at the next
@@ -2705,7 +2706,7 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
             ?: error("Matrix client not initialized. Wait for init call.")
         return try {
             withContext(mediaDispatcher) {
-                c.mxcThumbnailToCache(mxcUri, width.toUInt(), height.toUInt(), crop)
+                c.mxcThumbnailToCache(mxcUri, width.toUInt(), height.toUInt(), crop, animated)
             }
         } catch (e: FfiException.NotFound) {
             throw MxcNotFoundException()

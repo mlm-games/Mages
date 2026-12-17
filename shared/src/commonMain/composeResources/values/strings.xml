@@ -724,8 +724,10 @@
     <string name="setting_bubble_animations_description">Animate messages as they appear</string>
     <string name="setting_reduce_motion">Reduce motion</string>
     <string name="setting_hide_navigation_bar">Hide navigation bar</string>
+    <string name="setting_animate_list_avatars">Animate all avatars</string>
     <string name="setting_reduce_motion_description">Fade between screens instead of sliding, and stop decorative animations</string>
     <string name="setting_hide_navigation_bar_description">Hide the gesture bar at the bottom of the screen</string>
+    <string name="setting_animate_list_avatars_description">Also animates list and timeline avatars. Requires app restart.</string>
     <string name="setting_hide_membership_events">Hide membership events</string>
     <string name="setting_hide_membership_events_description">Join/leave/invite events in rooms</string>
     <string name="setting_hide_profile_changes">Hide profile changes</string>

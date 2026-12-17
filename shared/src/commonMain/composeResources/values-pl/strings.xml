@@ -25,6 +25,7 @@
     <string name="setting_bubble_animations">Animacje bąbelków wiadomości</string>
     <string name="setting_reduce_motion">Ogranicz ruch</string>
     <string name="setting_hide_navigation_bar">Ukryj pasek nawigacji</string>
+    <string name="setting_animate_list_avatars">Animuj wszystkie awatary</string>
     <string name="setting_hide_membership_events">Ukryj zdarzenia członkostwa</string>
     <string name="setting_hide_profile_changes">Ukryj zmiany profilu</string>
     <string name="setting_hide_topic_changes">Ukryj zmiany tematu</string>
@@ -94,6 +95,7 @@
     <string name="setting_bubble_animations_description">Animuj wiadomości po ich pojawieniu się</string>
     <string name="setting_reduce_motion_description">Przenikanie między ekranami zamiast przesuwania i zatrzymanie animacji dekoracyjnych</string>
     <string name="setting_hide_navigation_bar_description">Ukrywa pasek gestów na dole ekranu</string>
+    <string name="setting_animate_list_avatars_description">Animuje też awatary na listach i osiach czasu. Wymaga ponownego uruchomienia aplikacji.</string>
     <string name="setting_hide_membership_events_description">Zdarzenia dołączenia, opuszczenia i zaproszenia w pokojach</string>
     <string name="setting_hide_profile_changes_description">Zmiany nazwy wyświetlanej lub awataru w pokojach</string>
     <string name="setting_hide_topic_changes_description">Zmiany tematu w pokojach</string>

@@ -25,6 +25,7 @@
     <string name="setting_bubble_animations">메시지 버블 애니메이션</string>
     <string name="setting_reduce_motion">동작 줄이기</string>
     <string name="setting_hide_navigation_bar">탐색 표시줄 숨기기</string>
+    <string name="setting_animate_list_avatars">모든 아바타 애니메이션</string>
     <string name="setting_hide_membership_events">멤버십 이벤트 숨기기</string>
     <string name="setting_hide_profile_changes">프로필 변경 숨기기</string>
     <string name="setting_hide_topic_changes">주제 변경 숨기기</string>
@@ -94,6 +95,7 @@
     <string name="setting_bubble_animations_description">메시지에 애니메이션을 적용 나타남</string>
     <string name="setting_reduce_motion_description">화면 전환을 슬라이드 대신 페이드로 하고 장식 애니메이션을 중지합니다</string>
     <string name="setting_hide_navigation_bar_description">화면 하단의 제스처 표시줄을 숨깁니다</string>
+    <string name="setting_animate_list_avatars_description">목록과 타임라인의 아바타도 애니메이션화합니다. 앱 재시작이 필요합니다.</string>
     <string name="setting_hide_membership_events_description">방의 이벤트 참여/나가기/초대</string>
     <string name="setting_hide_profile_changes_description">방의 표시 이름/아바타 변경</string>
     <string name="setting_hide_topic_changes_description">방의 주제 변경</string>
