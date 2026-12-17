@@ -40,6 +40,9 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.github.panpf.sketch.AsyncImage as SketchAsyncImage
+import io.github.mlmgames.settings.core.annotations.SettingPlatform
+import io.github.mlmgames.settings.core.platform.currentPlatform
 import mages.shared.generated.resources.Res
 import mages.shared.generated.resources.profile_change_photo
 import mages.shared.generated.resources.profile_view_photo
@@ -47,8 +50,10 @@ import mages.shared.generated.resources.ic_photo_camera
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.mlm.mages.MatrixService
+import org.mlm.mages.ui.animation.LocalReduceMotion
 import org.mlm.mages.ui.theme.Sizes
 import org.mlm.mages.ui.theme.avatarColorsFor
+import org.mlm.mages.ui.util.isAnimatedImagePath
 
 private const val AVATAR_RETRY_MS = 5_000L
 
@@ -87,6 +92,7 @@ fun Avatar(
         ?: palette?.content
         ?: MaterialTheme.colorScheme.onPrimaryContainer
     val ctx = LocalPlatformContext.current
+    val reduceMotion = LocalReduceMotion.current
     var failedPath by remember(avatarPath) { mutableStateOf<String?>(null) }
     val path = avatarPath?.takeUnless { it.startsWith("mxc://") }
 
@@ -113,18 +119,29 @@ fun Avatar(
             contentAlignment = Alignment.Center
         ) {
             if (!path.isNullOrBlank() && failedPath != path) {
-                AsyncImage(
-                    model = ImageRequest.Builder(ctx)
-                        .data(path)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = modifier.fillMaxSize(),
-                    onError = { error ->
-                        if (error.result.request.data == path) failedPath = path
-                    },
-                )
+                if (!reduceMotion && isAnimatedImagePath(path) &&
+                    currentPlatform != SettingPlatform.ANDROID
+                ) {
+                    SketchAsyncImage(
+                        uri = path,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = modifier.fillMaxSize(),
+                    )
+                } else {
+                    AsyncImage(
+                        model = ImageRequest.Builder(ctx)
+                            .data(path)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = modifier.fillMaxSize(),
+                        onError = { error ->
+                            if (error.result.request.data == path) failedPath = path
+                        },
+                    )
+                }
             } else {
                 val style: TextStyle = when {
                     size >= Sizes.avatarLarge -> MaterialTheme.typography.titleLarge

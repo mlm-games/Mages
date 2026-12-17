@@ -686,6 +686,24 @@ fn cache_dir(dir: &PathBuf) -> PathBuf {
     dir.join("media_cache")
 }
 
+/// Animated avatars have to be fetched whole, so this caps what is kept.
+pub(crate) const MAX_AVATAR_MEDIA_BYTES: usize = 4 * 1024 * 1024;
+
+#[cfg(not(target_family = "wasm"))]
+pub(crate) fn sniff_image_extension(data: &[u8]) -> &'static str {
+    if data.starts_with(&[0x89, b'P', b'N', b'G']) {
+        "png"
+    } else if data.starts_with(b"GIF87a") || data.starts_with(b"GIF89a") {
+        "gif"
+    } else if data.len() >= 12 && data.starts_with(b"RIFF") && &data[8..12] == b"WEBP" {
+        "webp"
+    } else if data.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        "jpg"
+    } else {
+        "img"
+    }
+}
+
 fn media_policy_from(
     max_cache_size_bytes: Option<u64>,
     max_file_size_bytes: Option<u64>,
@@ -3625,6 +3643,47 @@ impl Client {
                     "img"
                 };
                 let out = dir.join(format!("{stem}.{ext}"));
+                write_cache_file(&dir, &out, &bytes)?;
+                Ok(out.to_string_lossy().to_string())
+            })
+        }
+    }
+
+    /// Original image media for an avatar, not a server-side thumbnail:
+    /// thumbnails rasterize animated GIF/WebP avatars into a still frame.
+    pub fn mxc_original_to_cache(&self, mxc_uri: String) -> Result<String, FfiError> {
+        #[cfg(target_family = "wasm")]
+        return Err(FfiError::Msg(
+            "mxc_original_to_cache: not supported on wasm".into(),
+        ));
+        #[cfg(not(target_family = "wasm"))]
+        {
+            let dir = cache_dir(&self.store_dir);
+            platform::ensure_dir(&dir);
+            let key = blake3::hash(mxc_uri.as_bytes()).to_hex().to_string();
+            let stem = format!("mxc_full_{key}");
+            for ext in ["gif", "webp", "png", "jpg", "img"] {
+                let cached = dir.join(format!("{stem}.{ext}"));
+                if cached.metadata().map(|m| m.is_file() && m.len() > 0).unwrap_or(false) {
+                    return Ok(cached.to_string_lossy().to_string());
+                }
+            }
+            RT.block_on(async {
+                let req = MediaRequestParameters {
+                    source: MediaSource::Plain(mxc_uri.clone().into()),
+                    format: MediaFormat::File,
+                };
+                let bytes = self
+                    .core
+                    .sdk
+                    .media()
+                    .get_media_content(&req, false)
+                    .await
+                    .map_err(|e| FfiError::Msg(format!("mxc original fetch: {e}")))?;
+                if bytes.len() > MAX_AVATAR_MEDIA_BYTES {
+                    return Err(FfiError::Msg("avatar media is too large".into()));
+                }
+                let out = dir.join(format!("{stem}.{}", sniff_image_extension(&bytes)));
                 write_cache_file(&dir, &out, &bytes)?;
                 Ok(out.to_string_lossy().to_string())
             })

@@ -2156,6 +2156,10 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
             requireClient().mxcThumbnailToCache(mxcUri, width.toDouble(), height.toDouble(), crop).await<JsAny?>()
         )
 
+    override suspend fun mxcOriginalToCache(mxcUri: String): String? = runCatching {
+        mxcDataUriOrThrow(requireClient().mxcOriginalToCache(mxcUri).await<JsAny?>())
+    }.getOrNull()
+
     override suspend fun getLinkPreview(url: String): LinkPreview? =
         requireClient().getLinkPreview(url).awaitValue("getLinkPreview")
 

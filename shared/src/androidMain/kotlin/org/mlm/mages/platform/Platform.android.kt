@@ -89,6 +89,22 @@ actual fun SystemBarsEffect(hide: Boolean) {
     }
 }
 
+@Composable
+actual fun NavigationBarEffect(hide: Boolean) {
+    if (!hide) return
+    val context = LocalContext.current
+    val view = LocalView.current
+
+    DisposableEffect(Unit) {
+        val activity = context.findActivity() ?: return@DisposableEffect onDispose {}
+        val controller = WindowInsetsControllerCompat(activity.window, view)
+        controller.hide(WindowInsetsCompat.Type.navigationBars())
+        onDispose {
+            controller.show(WindowInsetsCompat.Type.navigationBars())
+        }
+    }
+}
+
 actual class CameraPickerLauncher(
     private val fileKitLauncher: PhotoResultLauncher
 ) {

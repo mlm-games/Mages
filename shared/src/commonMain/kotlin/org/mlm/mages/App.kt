@@ -86,6 +86,7 @@ import org.mlm.mages.platform.BindScreenSecurity
 import org.mlm.mages.platform.MagesPaths
 import org.mlm.mages.platform.extractImagePackZip
 import org.mlm.mages.platform.LocalAppLocale
+import org.mlm.mages.platform.NavigationBarEffect
 import org.mlm.mages.platform.createAppLockController
 import org.jetbrains.compose.resources.stringResource
 import mages.shared.generated.resources.Res
@@ -219,6 +220,8 @@ private fun AppContent(
     } //NOTE: web notifs , causes duplicate notifs on desktop if used there too (due to it being called on DesktopAppContent already).
 
     BindAutoDownload(service = service, settingsRepository = settingsRepository)
+
+    NavigationBarEffect(hide = settings.hideNavigationBar)
 
     var initDone by remember { mutableStateOf(false) }
     var restoreFailed by remember { mutableStateOf(false) }

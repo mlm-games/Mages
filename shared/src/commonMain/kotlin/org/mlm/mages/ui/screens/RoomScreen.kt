@@ -1696,6 +1696,7 @@ private fun RoomTopBar(
                             .clip(RoundedCornerShape(Spacing.sm))
                             .clickable(
                                 role = Role.Button,
+                                onClickLabel = stringResource(Res.string.room_info_short),
                                 onClick = onOpenInfo,
                             )
                             .padding(vertical = Spacing.xs)
@@ -1802,9 +1803,6 @@ private fun RoomTopBar(
 //                        }
                     }
 
-                    IconButton(onClick = onOpenInfo) {
-                        Icon(painterResource(Res.drawable.ic_info), stringResource(Res.string.room_info_short))
-                    }
                     IconButton(onClick = onOpenSearch) {
                         Icon(painterResource(Res.drawable.ic_search), stringResource(Res.string.search_room))
                     }

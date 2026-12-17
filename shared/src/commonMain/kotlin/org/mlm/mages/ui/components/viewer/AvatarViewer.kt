@@ -40,7 +40,9 @@ import mages.shared.generated.resources.Res
 import mages.shared.generated.resources.back
 import mages.shared.generated.resources.ic_arrow_back
 import org.jetbrains.compose.resources.stringResource
+import org.mlm.mages.ui.animation.LocalReduceMotion
 import org.mlm.mages.ui.theme.Spacing
+import org.mlm.mages.ui.util.isAnimatedImagePath
 
 data class AvatarViewerEntry(
     val path: String,
@@ -118,6 +120,7 @@ private fun AvatarViewerDialog(
                 onTap = { chromeVisible = !chromeVisible },
                 onDraggingChange = { dragging -> chromeVisible = !dragging },
                 onDismiss = onDismiss,
+                isAnimated = isAnimatedImagePath(path) && !LocalReduceMotion.current,
             )
 
             AnimatedVisibility(

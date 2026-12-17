@@ -1815,6 +1815,12 @@ interface MatrixPort {
 
     suspend fun mxcThumbnailToCache(mxcUri: String, width: Int, height: Int, crop: Boolean): String
 
+    /**
+     * Original media for an mxc image, so animated avatars survive; `null` when it
+     * cannot be fetched, in which case callers fall back to [mxcThumbnailToCache].
+     */
+    suspend fun mxcOriginalToCache(mxcUri: String): String? = null
+
     /** `null` when the homeserver has no preview worth showing for the URL. */
     suspend fun getLinkPreview(url: String): LinkPreview?
 

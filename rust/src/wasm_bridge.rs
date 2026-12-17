@@ -2857,6 +2857,30 @@ impl WasmClient {
         }
     }
 
+    #[wasm_bindgen(js_name = mxcOriginalToCache)]
+    pub async fn mxc_original_to_cache(&self, mxc_uri: String) -> JsValue {
+        let Some(state) = self.state() else {
+            return webffi_err("not initialized");
+        };
+        let req = MediaRequestParameters {
+            source: MediaSource::Plain(matrix_sdk::ruma::OwnedMxcUri::from(mxc_uri)),
+            format: MediaFormat::File,
+        };
+        match state.client().media().get_media_content(&req, false).await {
+            Ok(bytes) if bytes.len() > crate::MAX_AVATAR_MEDIA_BYTES => {
+                webffi_err("avatar media is too large")
+            }
+            Ok(bytes) => match base64_encode(&bytes) {
+                Ok(encoded) => JsValue::from_str(&format!(
+                    "data:{};base64,{encoded}",
+                    sniff_image_mime(&bytes)
+                )),
+                Err(e) => e,
+            },
+            Err(e) => webffi_err(&format!("mxc original fetch: {e}")),
+        }
+    }
+
     #[wasm_bindgen(js_name = mediaCacheOverview)]
     pub async fn media_cache_overview(&self) -> JsValue {
         let Some(state) = self.state() else {

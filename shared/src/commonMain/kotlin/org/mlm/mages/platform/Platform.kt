@@ -31,6 +31,10 @@ expect fun platformNeedsControlledAudioDevices(): Boolean
 @Composable
 expect fun SystemBarsEffect(hide: Boolean)
 
+/** Hides only the bottom navigation (gesture) bar while [hide] is true. */
+@Composable
+expect fun NavigationBarEffect(hide: Boolean)
+
 expect class CameraPickerLauncher {
     fun launch()
 }

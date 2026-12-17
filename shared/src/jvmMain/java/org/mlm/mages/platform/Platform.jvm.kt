@@ -36,6 +36,11 @@ actual fun SystemBarsEffect(hide: Boolean) {
     // No-op on desktop
 }
 
+@Composable
+actual fun NavigationBarEffect(hide: Boolean) {
+    // No-op on desktop
+}
+
 actual class CameraPickerLauncher {
     actual fun launch() {
         // No-op

@@ -106,6 +106,11 @@ actual fun SystemBarsEffect(hide: Boolean) {
     // No-op on web
 }
 
+@Composable
+actual fun NavigationBarEffect(hide: Boolean) {
+    // No-op on web
+}
+
 actual class CameraPickerLauncher {
     private var onResult: ((PlatformFile?) -> Unit)? = null
 

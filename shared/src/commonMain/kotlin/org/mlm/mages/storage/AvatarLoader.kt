@@ -38,6 +38,13 @@ internal const val AVATAR_MAX_FAILURES = 256
 /** Delays between fetch attempts; the number of attempts is this size plus one. */
 internal val AVATAR_RETRY_BACKOFF_MS = listOf(500L, 1_500L, 4_000L)
 
+/**
+ * From this requested size on, avatars are fetched whole instead of as a
+ * server thumbnail, because thumbnails flatten animated GIF/WebP pictures.
+ * Small list and timeline avatars stay on cheap thumbnails.
+ */
+internal const val AVATAR_ORIGINAL_MIN_PX = 128
+
 class AvatarLoader internal constructor(
     val port: MatrixPort?,
     dispatcher: CoroutineDispatcher,
@@ -66,7 +73,14 @@ class AvatarLoader internal constructor(
         failureTtlMs = failureTtlMs,
         notFoundTtlMs = notFoundTtlMs,
         nowMs = nowMs,
-        fetch = { url, px, crop -> port.mxcThumbnailToCache(url, px, px, crop) },
+        fetch = { url, px, crop ->
+            val original = if (px >= AVATAR_ORIGINAL_MIN_PX) {
+                runCatching { port.mxcOriginalToCache(url) }.getOrNull()
+            } else {
+                null
+            }
+            original ?: port.mxcThumbnailToCache(url, px, px, crop)
+        },
     )
 
     internal constructor(

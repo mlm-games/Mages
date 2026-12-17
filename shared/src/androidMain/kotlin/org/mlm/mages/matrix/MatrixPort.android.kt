@@ -2743,6 +2743,13 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
         }
     }
 
+    override suspend fun mxcOriginalToCache(mxcUri: String): String? {
+        val c = synchronized(clientLock) { client } ?: return null
+        return withContext(mediaDispatcher) {
+            runCatching { c.mxcOriginalToCache(mxcUri) }.getOrNull()
+        }
+    }
+
     override suspend fun getLinkPreview(url: String): LinkPreview? {
         val c = synchronized(clientLock) { client } ?: return null
         return withContext(mediaDispatcher) {

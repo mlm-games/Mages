@@ -320,6 +320,15 @@ data class AppSettings(
     val reduceMotion: Boolean = false,
 
     @Setting(
+        titleKey = MagesSettingsKeys.HIDE_NAVIGATION_BAR,
+        descriptionKey = MagesSettingsKeys.HIDE_NAVIGATION_BAR_DESCRIPTION,
+        category = Appearance::class,
+        type = Toggle::class,
+        platforms = [SettingPlatform.ANDROID],
+    )
+    val hideNavigationBar: Boolean = false,
+
+    @Setting(
         titleKey = MagesSettingsKeys.NAV_ANIMATION,
         descriptionKey = MagesSettingsKeys.NAV_ANIMATION_DESCRIPTION,
         category = Appearance::class,

@@ -14,6 +14,22 @@ internal fun isAnimatedImageMime(mime: String?): Boolean {
     return normalized in ANIMATED_IMAGE_MIMES
 }
 
+/**
+ * Animated sources arrive either as a file path with an animated extension or,
+ * on web, as a data URI carrying the mime the Rust bridge sniffed.
+ */
+internal fun isAnimatedImagePath(path: String?): Boolean {
+    val normalized = path
+        ?.trim()
+        ?.lowercase()
+        ?.substringBefore(';')
+        ?.substringBefore('?')
+        ?.takeIf { it.isNotBlank() }
+        ?: return false
+    return ANIMATED_IMAGE_MIMES.any { normalized.startsWith("data:$it") } ||
+        listOf(".gif", ".webp", ".apng").any { normalized.endsWith(it) }
+}
+
 fun AttachmentInfo.isAnimatedImage(): Boolean = isAnimatedImageMime(mime)
 
 suspend fun MatrixService.previewThumbnail(attachment: AttachmentInfo): Result<String> {
