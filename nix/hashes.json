@@ -471,5 +471,16 @@
       "file": "mages-5.5.8-x86_64.AppImage",
       "hash": "sha256-/9AthTfPbOJJhUMelmHbPagbnt+N7S4HiSbpgez8aU8="
     }
+  },
+  "5.5.9": {
+    "tag": "5.5.9",
+    "aarch64-linux": {
+      "file": "mages-5.5.9-aarch64.AppImage",
+      "hash": "sha256-XGQLwR8DHQcW/LTaxOsCGHnLRdKwZdktmljrlY9cTWc="
+    },
+    "x86_64-linux": {
+      "file": "mages-5.5.9-x86_64.AppImage",
+      "hash": "sha256-wunnsfMEAs6HwBXU2TZm7jjdVhfHQJFbR6qkz5DVBos="
+    }
   }
 }
