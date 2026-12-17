@@ -60,6 +60,7 @@ import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.mimeType
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -953,43 +954,6 @@ private fun ProfileTab(
 
         if (canSetProfileFields) {
             item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-                ) {
-                    OutlinedTextField(
-                        value = biography,
-                        onValueChange = { biography = it },
-                        enabled = !isSaving && !isSavingField,
-                        minLines = 2,
-                        maxLines = 6,
-                        label = { Text(stringResource(Res.string.profile_biography)) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(
-                            onClick = {
-                                if (biography.isBlank()) {
-                                    if (biographyFieldValue != null) onDeleteField(BIOGRAPHY_FIELD)
-                                } else {
-                                    onSaveField(BIOGRAPHY_FIELD, biographyJson(biography.trim()))
-                                }
-                            },
-                            enabled = !isSaving && !isSavingField &&
-                                biography.trim() != biographyBody(biographyFieldValue).trim()
-                        ) {
-                            Text(stringResource(Res.string.save))
-                        }
-                    }
-                }
-            }
-
-            item {
                 val statusLine = listOfNotNull(
                     current.statusEmoji?.takeIf { it.isNotBlank() },
                     current.statusText?.takeIf { it.isNotBlank() }
@@ -1054,6 +1018,39 @@ private fun ProfileTab(
                     }
                 )
             }
+
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    OutlinedTextField(
+                        value = biography,
+                        onValueChange = { biography = it },
+                        enabled = !isSaving && !isSavingField,
+                        minLines = 2,
+                        maxLines = 6,
+                        label = { Text(stringResource(Res.string.profile_biography)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            if (biography.isBlank()) {
+                                if (biographyFieldValue != null) onDeleteField(BIOGRAPHY_FIELD)
+                            } else {
+                                onSaveField(BIOGRAPHY_FIELD, biographyJson(biography.trim()))
+                            }
+                        },
+                        enabled = !isSaving && !isSavingField &&
+                            biography.trim() != biographyBody(biographyFieldValue).trim(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(Res.string.save))
+                    }
+                }
+            }
         }
 
         if (canSetProfileFields) {
@@ -1086,7 +1083,7 @@ private fun ProfileTab(
                 }
             }
 
-            items(profileFields, key = { it.name }) { field ->
+            items(profileFields.filter { it.name != BIOGRAPHY_FIELD }, key = { it.name }) { field ->
                 ListItem(
                     headlineContent = {
                         Text(
@@ -1825,8 +1822,10 @@ private fun SettingsSearchField(
 private fun biographyBody(value: String?): String {
     if (value.isNullOrBlank()) return ""
     return runCatching {
-        Json.parseToJsonElement(value).jsonObject["m.text"]
-            ?.jsonArray?.firstOrNull()?.jsonObject?.get("body")?.jsonPrimitive?.contentOrNull
+        val element = Json.parseToJsonElement(value)
+        (element as? JsonPrimitive)?.contentOrNull
+            ?: element.jsonObject["m.text"]
+                ?.jsonArray?.firstOrNull()?.jsonObject?.get("body")?.jsonPrimitive?.contentOrNull
     }.getOrNull().orEmpty()
 }
 
