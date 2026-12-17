@@ -204,6 +204,10 @@ private external fun base64ToUint8Array(base64: String): JsAny
 @JsFun("(ms) => ms == null ? undefined : BigInt(Math.trunc(ms))")
 private external fun optionalMillisToJs(ms: Double?): JsAny?
 
+/** wasm-bindgen converts `u64` parameters with `BigInt.asUintN`, which rejects plain numbers. */
+@JsFun("(value) => BigInt(Math.trunc(value))")
+private external fun u64ToJs(value: Double): JsAny
+
 @OptIn(ExperimentalEncodingApi::class)
 fun ByteArray.toJsUint8Array(): JsAny {
     val b64 = Base64.encode(this)
@@ -1952,7 +1956,7 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
         delayMs: Long,
     ): Result<String> =
         requireClient()
-            .sendMessageDelayed(roomId, body, formattedBody, delayMs.toDouble().toJsNumber())
+            .sendMessageDelayed(roomId, body, formattedBody, u64ToJs(delayMs.toDouble()))
             .awaitStringResult()
 
     override suspend fun sendDelayedAttachment(
@@ -1968,7 +1972,7 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
                 wasmJson.encodeToString(attachment),
                 body,
                 formattedBody,
-                delayMs.toDouble().toJsNumber(),
+                u64ToJs(delayMs.toDouble()),
             )
             .awaitStringResult()
 
@@ -1984,8 +1988,8 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
                 roomId,
                 question,
                 answers.toJsArray(),
-                maxSelections.toDouble().toJsNumber(),
-                delayMs.toDouble().toJsNumber(),
+                u64ToJs(maxSelections.toDouble()),
+                u64ToJs(delayMs.toDouble()),
             )
             .awaitStringResult()
 
@@ -2023,7 +2027,7 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
         delayMs: Long,
     ): Result<String> =
         requireClient()
-            .sendDelayedRawJson(roomId, eventType, contentJson, delayMs.toDouble().toJsNumber())
+            .sendDelayedRawJson(roomId, eventType, contentJson, u64ToJs(delayMs.toDouble()))
             .awaitStringResult()
 
     override suspend fun updateDelayedEvent(delayId: String, action: String): Result<Unit> =
