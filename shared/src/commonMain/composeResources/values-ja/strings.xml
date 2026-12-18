@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">画面遷移をスライドではなくフェードにし、装飾的なアニメーションを停止します</string>
     <string name="setting_hide_navigation_bar_description">画面下部のジェスチャーバーを非表示にします</string>
     <string name="setting_animate_list_avatars_description">一覧やタイムラインのアバターもアニメーション化します。アプリの再起動が必要です。</string>
+    <string name="setting_app_icon">アプリのアイコン</string>
+    <string name="setting_app_icon_description">ホーム画面のアイコンを変更します</string>
+    <string-array name="setting_app_icon_options">
+        <item>デフォルト</item>
+        <item>青</item>
+        <item>緑</item>
+        <item>琥珀色</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">ルームでのイベントへの参加/退出/招待_</string>
     <string name="setting_hide_profile_changes_description">_ルームでの表示名/アバターの変更</string>
     <string name="setting_hide_topic_changes_description">_ルームでのトピックの変更_</string>

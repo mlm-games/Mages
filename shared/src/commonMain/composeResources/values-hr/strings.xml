@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Zatamni prijelaze između zaslona umjesto klizanja i zaustavi ukrasne animacije</string>
     <string name="setting_hide_navigation_bar_description">Sakriva traku gesta na dnu zaslona</string>
     <string name="setting_animate_list_avatars_description">Animira i avatare na popisima i vremenskim crtama. Zahtijeva ponovno pokretanje aplikacije.</string>
+    <string name="setting_app_icon">Ikona aplikacije</string>
+    <string name="setting_app_icon_description">Mijenja ikonu na početnom zaslonu</string>
+    <string-array name="setting_app_icon_options">
+        <item>Zadano</item>
+        <item>Plava</item>
+        <item>Zelena</item>
+        <item>Jantarna</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Pridruži se/napusti/pozovi događaje u sobama</string>
     <string name="setting_hide_profile_changes_description">Prikaži promjene imena/avatara u sobama</string>
     <string name="setting_hide_topic_changes_description">Promjene tema u sobama</string>

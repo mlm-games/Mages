@@ -4,7 +4,7 @@ actual object RoomPlatformShortcuts {
     actual fun support(): RoomPlatformShortcutSupport =
         RoomPlatformShortcutSupport()
 
-    actual fun addHomeScreenShortcut(
+    actual suspend fun addHomeScreenShortcut(
         roomId: String,
         roomName: String?,
     ): Result<Unit> = Result.failure(

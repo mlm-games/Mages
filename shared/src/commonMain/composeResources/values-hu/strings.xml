@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Áttűnés a képernyők között csúsztatás helyett, és a díszítő animációk leállítása</string>
     <string name="setting_hide_navigation_bar_description">Elrejti a képernyő alján lévő gesztussávot</string>
     <string name="setting_animate_list_avatars_description">A listák és idővonalak avatárjait is animálja. Az alkalmazás újraindítását igényli.</string>
+    <string name="setting_app_icon">Alkalmazás ikonja</string>
+    <string name="setting_app_icon_description">Megváltoztatja az ikont a kezdőképernyőn</string>
+    <string-array name="setting_app_icon_options">
+        <item>Alapértelmezett</item>
+        <item>Kék</item>
+        <item>Zöld</item>
+        <item>Borostyán</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Csatlakozás/kilépés/meghívás események a szobákban</string>
     <string name="setting_hide_profile_changes_description">Megjelenítési név/avatar változás a szobákban</string>
     <string name="setting_hide_topic_changes_description">Témaváltozások a szobákban</string>

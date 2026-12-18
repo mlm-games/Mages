@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Fundir entre telas em vez de deslizar e parar animações decorativas</string>
     <string name="setting_hide_navigation_bar_description">Oculta a barra de gestos na parte inferior da tela</string>
     <string name="setting_animate_list_avatars_description">Também anima os avatares de listas e linhas do tempo. Requer reinício do aplicativo.</string>
+    <string name="setting_app_icon">Ícone do aplicativo</string>
+    <string name="setting_app_icon_description">Muda o ícone na tela inicial</string>
+    <string-array name="setting_app_icon_options">
+        <item>Padrão</item>
+        <item>Azul</item>
+        <item>Verde</item>
+        <item>Âmbar</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Participar/sair/convidar eventos nas salas</string>
     <string name="setting_hide_profile_changes_description">Exibir alterações de nome/avatar nas salas</string>
     <string name="setting_hide_topic_changes_description">Mudanças de tópico nas salas</string>

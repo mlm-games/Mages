@@ -8,7 +8,7 @@ data class RoomPlatformShortcutSupport(
 expect object RoomPlatformShortcuts {
     fun support(): RoomPlatformShortcutSupport
 
-    fun addHomeScreenShortcut(
+    suspend fun addHomeScreenShortcut(
         roomId: String,
         roomName: String?,
     ): Result<Unit>

@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Fondre entre les écrans au lieu de glisser et arrêter les animations décoratives</string>
     <string name="setting_hide_navigation_bar_description">Masque la barre de gestes en bas de l'écran</string>
     <string name="setting_animate_list_avatars_description">Anime aussi les avatars des listes et des fils. Nécessite un redémarrage de l'application.</string>
+    <string name="setting_app_icon">Icône de l'application</string>
+    <string name="setting_app_icon_description">Change l'icône sur l'écran d'accueil</string>
+    <string-array name="setting_app_icon_options">
+        <item>Par défaut</item>
+        <item>Bleu</item>
+        <item>Vert</item>
+        <item>Ambre</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Rejoindre/quitter/inviter des événements dans les salles</string>
     <string name="setting_hide_profile_changes_description">Afficher les changements de nom/avatar dans les salons</string>
     <string name="setting_hide_topic_changes_description">Changements de sujet dans les salles</string>

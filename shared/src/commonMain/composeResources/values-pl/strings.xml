@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Przenikanie między ekranami zamiast przesuwania i zatrzymanie animacji dekoracyjnych</string>
     <string name="setting_hide_navigation_bar_description">Ukrywa pasek gestów na dole ekranu</string>
     <string name="setting_animate_list_avatars_description">Animuje też awatary na listach i osiach czasu. Wymaga ponownego uruchomienia aplikacji.</string>
+    <string name="setting_app_icon">Ikona aplikacji</string>
+    <string name="setting_app_icon_description">Zmienia ikonę na ekranie głównym</string>
+    <string-array name="setting_app_icon_options">
+        <item>Domyślny</item>
+        <item>Niebieski</item>
+        <item>Zielony</item>
+        <item>Bursztynowy</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Zdarzenia dołączenia, opuszczenia i zaproszenia w pokojach</string>
     <string name="setting_hide_profile_changes_description">Zmiany nazwy wyświetlanej lub awataru w pokojach</string>
     <string name="setting_hide_topic_changes_description">Zmiany tematu w pokojach</string>

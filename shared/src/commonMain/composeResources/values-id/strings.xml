@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Pudarkan antar layar alih-alih menggeser dan hentikan animasi dekoratif</string>
     <string name="setting_hide_navigation_bar_description">Menyembunyikan bilah gestur di bagian bawah layar</string>
     <string name="setting_animate_list_avatars_description">Ikut menganimasikan avatar di daftar dan linimasa. Memerlukan restart aplikasi.</string>
+    <string name="setting_app_icon">Ikon aplikasi</string>
+    <string name="setting_app_icon_description">Mengubah ikon di layar utama</string>
+    <string-array name="setting_app_icon_options">
+        <item>Bawaan</item>
+        <item>Biru</item>
+        <item>Hijau</item>
+        <item>Kuning tua</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Bergabung/keluar/mengundang acara di ruangan</string>
     <string name="setting_hide_profile_changes_description">Menampilkan perubahan nama/avatar di ruangan</string>
     <string name="setting_hide_topic_changes_description">Perubahan topik di ruangan</string>

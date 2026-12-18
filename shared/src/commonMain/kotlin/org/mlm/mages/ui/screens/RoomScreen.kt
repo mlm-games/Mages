@@ -1777,7 +1777,46 @@ private fun RoomTopBar(
                             )
                         }
                     } else {
-                        if (isDm && memberCount > 1 && voiceCallAction.presentation != ActionPresentationUi.Hidden) {
+                        val canVoice = isDm && memberCount > 1 &&
+                            voiceCallAction.presentation != ActionPresentationUi.Hidden
+                        val canVideo = !isDm || memberCount > 1
+                        if (canVoice && canVideo) {
+                            var callMenuOpen by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton(onClick = { callMenuOpen = true }) {
+                                    Icon(
+                                        painterResource(Res.drawable.ic_call),
+                                        contentDescription = stringResource(Res.string.call)
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = callMenuOpen,
+                                    onDismissRequest = { callMenuOpen = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(Res.string.voice_call)) },
+                                        leadingIcon = {
+                                            Icon(painterResource(Res.drawable.ic_call), null)
+                                        },
+                                        enabled = voiceCallAction.isEnabled,
+                                        onClick = {
+                                            callMenuOpen = false
+                                            onStartVoiceCall()
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(Res.string.video_call)) },
+                                        leadingIcon = {
+                                            Icon(painterResource(Res.drawable.ic_videocam), null)
+                                        },
+                                        onClick = {
+                                            callMenuOpen = false
+                                            onStartCall()
+                                        }
+                                    )
+                                }
+                            }
+                        } else if (canVoice) {
                             IconButton(
                                 onClick = onStartVoiceCall,
                                 enabled = voiceCallAction.isEnabled,
@@ -1787,20 +1826,14 @@ private fun RoomTopBar(
                                     contentDescription = stringResource(Res.string.voice_call)
                                 )
                             }
-                        }
-//                        if (videoCallAction.presentation != ActionPresentationUi.Hidden) { // TODO: Broken, Allow for rooms with high enough perms, when mod perm for it are added.?
-                        if (!isDm || memberCount > 1) {
-                            IconButton(
-                                onClick = onStartCall,
-//                                enabled = videoCallAction.isEnabled,
-                            ) {
+                        } else if (canVideo) {
+                            IconButton(onClick = onStartCall) {
                                 Icon(
                                     painterResource(Res.drawable.ic_videocam),
                                     contentDescription = stringResource(Res.string.video_call)
                                 )
                             }
                         }
-//                        }
                     }
 
                     IconButton(onClick = onOpenSearch) {

@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Dissolvenza tra schermate invece di scorrimento e stop alle animazioni decorative</string>
     <string name="setting_hide_navigation_bar_description">Nasconde la barra dei gesti in fondo allo schermo</string>
     <string name="setting_animate_list_avatars_description">Anima anche gli avatar di elenchi e timeline. Richiede il riavvio dell'app.</string>
+    <string name="setting_app_icon">Icona dell'app</string>
+    <string name="setting_app_icon_description">Cambia l'icona nella schermata Home</string>
+    <string-array name="setting_app_icon_options">
+        <item>Predefinito</item>
+        <item>Blu</item>
+        <item>Verde</item>
+        <item>Ambra</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Eventi di join, leave e invito nelle stanze</string>
     <string name="setting_hide_profile_changes_description">Modifiche al nome visualizzato o all’avatar nelle stanze</string>
     <string name="setting_hide_topic_changes_description">Modifiche all’argomento nelle stanze</string>

@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Prolínat obrazovky místo posouvání a zastavit dekorativní animace</string>
     <string name="setting_hide_navigation_bar_description">Skryje gestovou lištu ve spodní části obrazovky</string>
     <string name="setting_animate_list_avatars_description">Animuje také avatary v seznamech a časových osách. Vyžaduje restart aplikace.</string>
+    <string name="setting_app_icon">Ikona aplikace</string>
+    <string name="setting_app_icon_description">Změní ikonu na domovské obrazovce</string>
+    <string-array name="setting_app_icon_options">
+        <item>Výchozí</item>
+        <item>Modrá</item>
+        <item>Zelená</item>
+        <item>Jantarová</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Připojit/opustit/pozvat události v místnostech</string>
     <string name="setting_hide_profile_changes_description">Změny zobrazovaného jména/avatara v místnostech</string>
     <string name="setting_hide_topic_changes_description">Změny tématu v pokojích</string>

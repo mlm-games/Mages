@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">به‌جای لغزش بین صفحه‌ها محو کنید و انیمیشن‌های تزئینی را متوقف کنید</string>
     <string name="setting_hide_navigation_bar_description">نوار حرکات پایین صفحه را پنهان می‌کند</string>
     <string name="setting_animate_list_avatars_description">نمایه‌های فهرست‌ها و خطوط زمانی را نیز متحرک می‌کند. نیازمند راه‌اندازی مجدد برنامه.</string>
+    <string name="setting_app_icon">نماد برنامه</string>
+    <string name="setting_app_icon_description">نماد روی صفحه اصلی را تغییر می‌دهد</string>
+    <string-array name="setting_app_icon_options">
+        <item>پیش‌فرض</item>
+        <item>آبی</item>
+        <item>سبز</item>
+        <item>کهربایی</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">رویدادهای پیوستن، خروج و دعوت در اتاق‌ها</string>
     <string name="setting_hide_profile_changes_description">تغییرات نام نمایشی یا آواتار در اتاق‌ها</string>
     <string name="setting_hide_topic_changes_description">تغییرات موضوع در اتاق‌ها</string>

@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Làm mờ giữa các màn hình thay vì trượt và dừng hoạt ảnh trang trí</string>
     <string name="setting_hide_navigation_bar_description">Ẩn thanh cử chỉ ở cuối màn hình</string>
     <string name="setting_animate_list_avatars_description">Cũng tạo hiệu ứng cho ảnh đại diện trong danh sách và dòng thời gian. Cần khởi động lại ứng dụng.</string>
+    <string name="setting_app_icon">Biểu tượng ứng dụng</string>
+    <string name="setting_app_icon_description">Thay đổi biểu tượng trên màn hình chính</string>
+    <string-array name="setting_app_icon_options">
+        <item>Mặc định</item>
+        <item>Xanh dương</item>
+        <item>Xanh lá</item>
+        <item>Hổ phách</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Sự kiện vào, rời và mời trong phòng</string>
     <string name="setting_hide_profile_changes_description">Thay đổi tên hiển thị hoặc ảnh đại diện trong phòng</string>
     <string name="setting_hide_topic_changes_description">Thay đổi chủ đề trong phòng</string>

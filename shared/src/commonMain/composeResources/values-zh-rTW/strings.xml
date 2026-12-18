@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">使用淡入淡出取代滑動轉場，並停止裝飾性動畫</string>
     <string name="setting_hide_navigation_bar_description">隱藏畫面底部的導覽列</string>
     <string name="setting_animate_list_avatars_description">同時讓列表與時間軸中的大頭貼動起來。需要重新啟動應用程式。</string>
+    <string name="setting_app_icon">應用程式圖示</string>
+    <string name="setting_app_icon_description">變更主畫面上的圖示</string>
+    <string-array name="setting_app_icon_options">
+        <item>預設</item>
+        <item>藍色</item>
+        <item>綠色</item>
+        <item>琥珀色</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">聊天室中的加入、離開和邀請事件</string>
     <string name="setting_hide_profile_changes_description">聊天室中的顯示名稱或大頭貼變更</string>
     <string name="setting_hide_topic_changes_description">聊天室中的主題變更</string>

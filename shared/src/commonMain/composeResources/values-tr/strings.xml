@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Ekranlar arasında kaydırma yerine kararma kullan ve dekoratif animasyonları durdur</string>
     <string name="setting_hide_navigation_bar_description">Ekranın altındaki hareket çubuğunu gizler</string>
     <string name="setting_animate_list_avatars_description">Listelerdeki ve akışlardaki avatarları da canlandırır. Uygulamanın yeniden başlatılması gerekir.</string>
+    <string name="setting_app_icon">Uygulama simgesi</string>
+    <string name="setting_app_icon_description">Ana ekrandaki simgeyi değiştirir</string>
+    <string-array name="setting_app_icon_options">
+        <item>Varsayılan</item>
+        <item>Mavi</item>
+        <item>Yeşil</item>
+        <item>Kehribar</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">_Odalardaki etkinliklere katılma/ayrılma/davet etme_</string>
     <string name="setting_hide_profile_changes_description">_Odalarda görünen ad/avatar değişiklikleri_</string>
     <string name="setting_hide_topic_changes_description">_Odalarda konu değişiklikleri_</string>

@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">화면 전환을 슬라이드 대신 페이드로 하고 장식 애니메이션을 중지합니다</string>
     <string name="setting_hide_navigation_bar_description">화면 하단의 제스처 표시줄을 숨깁니다</string>
     <string name="setting_animate_list_avatars_description">목록과 타임라인의 아바타도 애니메이션화합니다. 앱 재시작이 필요합니다.</string>
+    <string name="setting_app_icon">앱 아이콘</string>
+    <string name="setting_app_icon_description">홈 화면의 아이콘을 변경합니다</string>
+    <string-array name="setting_app_icon_options">
+        <item>기본</item>
+        <item>파란색</item>
+        <item>초록색</item>
+        <item>호박색</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">방의 이벤트 참여/나가기/초대</string>
     <string name="setting_hide_profile_changes_description">방의 표시 이름/아바타 변경</string>
     <string name="setting_hide_topic_changes_description">방의 주제 변경</string>

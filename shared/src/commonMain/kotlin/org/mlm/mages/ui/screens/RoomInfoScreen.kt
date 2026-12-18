@@ -89,17 +89,21 @@ fun RoomInfoRoute(
     val shortcutAddedText = stringResource(Res.string.shortcut_added)
     val shortcutFailedText = stringResource(Res.string.unable_to_add_shortcut)
 
+    val shortcutScope = rememberCoroutineScope()
+
     fun addHomeShortcut() {
         val roomId = state.profile?.roomId ?: return
         val roomName = state.profile?.name ?: state.editedName.takeIf { it.isNotBlank() }
 
-        RoomPlatformShortcuts.addHomeScreenShortcut(roomId, roomName)
-            .onSuccess {
-                snackbarManager.show(shortcutAddedText)
-            }
-            .onFailure {
-                postError(it.message ?: shortcutFailedText)
-            }
+        shortcutScope.launch {
+            RoomPlatformShortcuts.addHomeScreenShortcut(roomId, roomName)
+                .onSuccess {
+                    snackbarManager.show(shortcutAddedText)
+                }
+                .onFailure {
+                    postError(it.message ?: shortcutFailedText)
+                }
+        }
     }
 
     val bubbleFailedText = stringResource(Res.string.bubble_unavailable)

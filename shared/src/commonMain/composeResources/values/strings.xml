@@ -728,6 +728,14 @@
     <string name="setting_reduce_motion_description">Fade between screens instead of sliding, and stop decorative animations</string>
     <string name="setting_hide_navigation_bar_description">Hide the gesture bar at the bottom of the screen</string>
     <string name="setting_animate_list_avatars_description">Also animates list and timeline avatars. Requires app restart.</string>
+    <string name="setting_app_icon">App icon</string>
+    <string name="setting_app_icon_description">Changes the icon on your home screen</string>
+    <string-array name="setting_app_icon_options">
+        <item>Default</item>
+        <item>Blue</item>
+        <item>Green</item>
+        <item>Amber</item>
+    </string-array>
     <string name="setting_hide_membership_events">Hide membership events</string>
     <string name="setting_hide_membership_events_description">Join/leave/invite events in rooms</string>
     <string name="setting_hide_profile_changes">Hide profile changes</string>

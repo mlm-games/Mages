@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">דהייה בין מסכים במקום החלקה ועצירת אנימציות דקורטיביות</string>
     <string name="setting_hide_navigation_bar_description">מסתיר את שורת המחוות בתחתית המסך</string>
     <string name="setting_animate_list_avatars_description">מניע גם תמונות ברשימות ובצירי זמן. דורש הפעלה מחדש של האפליקציה.</string>
+    <string name="setting_app_icon">סמל האפליקציה</string>
+    <string name="setting_app_icon_description">משנה את הסמל במסך הבית</string>
+    <string-array name="setting_app_icon_options">
+        <item>ברירת מחדל</item>
+        <item>כחול</item>
+        <item>ירוק</item>
+        <item>ענבר</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">אירועי הצטרפות, עזיבה והזמנה בחדרים</string>
     <string name="setting_hide_profile_changes_description">שינויי שם תצוגה או תמונה בחדרים</string>
     <string name="setting_hide_topic_changes_description">שינויי נושא בחדרים</string>

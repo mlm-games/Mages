@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Bildschirme überblenden statt schieben und dekorative Animationen stoppen</string>
     <string name="setting_hide_navigation_bar_description">Blendet die Gestenleiste am unteren Bildschirmrand aus</string>
     <string name="setting_animate_list_avatars_description">Animiert auch Avatare in Listen und Timelines. Erfordert Neustart der App.</string>
+    <string name="setting_app_icon">App-Symbol</string>
+    <string name="setting_app_icon_description">Ändert das Symbol auf dem Startbildschirm</string>
+    <string-array name="setting_app_icon_options">
+        <item>Standard</item>
+        <item>Blau</item>
+        <item>Grün</item>
+        <item>Bernstein</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Beitritts-, Verlassens- und Einladungsereignisse in Räumen</string>
     <string name="setting_hide_profile_changes_description">Änderungen an Anzeigename oder Avatar in Räumen</string>
     <string name="setting_hide_topic_changes_description">Themenänderungen in Räumen</string>

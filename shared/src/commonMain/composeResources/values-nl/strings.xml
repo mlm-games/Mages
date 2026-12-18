@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Schermen vervagen in plaats van schuiven en decoratieve animaties stoppen</string>
     <string name="setting_hide_navigation_bar_description">Verbergt de gebarenbalk onderaan het scherm</string>
     <string name="setting_animate_list_avatars_description">Animeert ook avatars in lijsten en tijdlijnen. Vereist herstart van de app.</string>
+    <string name="setting_app_icon">App-pictogram</string>
+    <string name="setting_app_icon_description">Wijzigt het pictogram op je startscherm</string>
+    <string-array name="setting_app_icon_options">
+        <item>Standaard</item>
+        <item>Blauw</item>
+        <item>Groen</item>
+        <item>Amber</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Deelnemen aan/verlaten/uitnodigen van evenementen in kamers</string>
     <string name="setting_hide_profile_changes_description">Naam-/avatarwijzigingen in kamers weergeven</string>
     <string name="setting_hide_topic_changes_description">Onderwerpwijzigingen in kamers</string>

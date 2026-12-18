@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Εξασθένιση μεταξύ οθονών αντί για ολίσθηση και διακοπή διακοσμητικών κινήσεων</string>
     <string name="setting_hide_navigation_bar_description">Αποκρύπτει τη γραμμή χειρονομιών στο κάτω μέρος της οθόνης</string>
     <string name="setting_animate_list_avatars_description">Κινεί και τα άβαταρ σε λίστες και χρονολόγια. Απαιτείται επανεκκίνηση της εφαρμογής.</string>
+    <string name="setting_app_icon">Εικονίδιο εφαρμογής</string>
+    <string name="setting_app_icon_description">Αλλάζει το εικονίδιο στην αρχική οθόνη</string>
+    <string-array name="setting_app_icon_options">
+        <item>Προεπιλογή</item>
+        <item>Μπλε</item>
+        <item>Πράσινο</item>
+        <item>Κεχριμπάρι</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Συμμετοχή/αποχώρηση/πρόσκληση εκδηλώσεων στα δωμάτια</string>
     <string name="setting_hide_profile_changes_description">Εμφάνιση ονόματος/αλλαγών avatar στα δωμάτια</string>
     <string name="setting_hide_topic_changes_description">Αλλαγές θέματος στα δωμάτια</string>

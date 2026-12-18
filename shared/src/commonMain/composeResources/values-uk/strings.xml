@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Затемнення між екранами замість зсуву та зупинка декоративних анімацій</string>
     <string name="setting_hide_navigation_bar_description">Ховає панель жестів унизу екрана</string>
     <string name="setting_animate_list_avatars_description">Анімує також аватари у списках і стрічках. Потрібен перезапуск застосунку.</string>
+    <string name="setting_app_icon">Значок застосунку</string>
+    <string name="setting_app_icon_description">Змінює значок на головному екрані</string>
+    <string-array name="setting_app_icon_options">
+        <item>Типовий</item>
+        <item>Синій</item>
+        <item>Зелений</item>
+        <item>Бурштиновий</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Події входу, виходу та запрошень у кімнатах</string>
     <string name="setting_hide_profile_changes_description">Зміни відображеного імені або аватара в кімнатах</string>
     <string name="setting_hide_topic_changes_description">Зміни теми в кімнатах</string>

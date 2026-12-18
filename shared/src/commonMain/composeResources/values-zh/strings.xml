@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">使用淡入淡出代替滑动转场，并停止装饰性动画</string>
     <string name="setting_hide_navigation_bar_description">隐藏屏幕底部的导航条</string>
     <string name="setting_animate_list_avatars_description">同时让列表和时间线中的头像动起来。需要重启应用。</string>
+    <string name="setting_app_icon">应用图标</string>
+    <string name="setting_app_icon_description">更改主屏幕上的图标</string>
+    <string-array name="setting_app_icon_options">
+        <item>默认</item>
+        <item>蓝色</item>
+        <item>绿色</item>
+        <item>琥珀色</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">房间中的加入、离开和邀请事件</string>
     <string name="setting_hide_profile_changes_description">房间中的显示名称或头像变化</string>
     <string name="setting_hide_topic_changes_description">房间中的主题变化</string>

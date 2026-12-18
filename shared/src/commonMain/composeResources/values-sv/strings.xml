@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Tona mellan skärmar i stället för att glida och stoppa dekorativa animationer</string>
     <string name="setting_hide_navigation_bar_description">Döljer gestfältet längst ner på skärmen</string>
     <string name="setting_animate_list_avatars_description">Animerar även avatarbilder i listor och tidslinjer. Kräver omstart av appen.</string>
+    <string name="setting_app_icon">Appikon</string>
+    <string name="setting_app_icon_description">Ändrar ikonen på startskärmen</string>
+    <string-array name="setting_app_icon_options">
+        <item>Standard</item>
+        <item>Blå</item>
+        <item>Grön</item>
+        <item>Bärnsten</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Gå med/lämna/bjud in evenemang i rum</string>
     <string name="setting_hide_profile_changes_description">Visningsnamn/avatarändringar i rum</string>
     <string name="setting_hide_topic_changes_description">Ämnesändringar i rum</string>

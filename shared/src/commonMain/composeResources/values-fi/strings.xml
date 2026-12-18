@@ -96,6 +96,14 @@
     <string name="setting_reduce_motion_description">Häivytä näyttöjen välillä liu'uttamisen sijaan ja pysäytä koristeanimaatiot</string>
     <string name="setting_hide_navigation_bar_description">Piilottaa elepalkin näytön alareunasta</string>
     <string name="setting_animate_list_avatars_description">Animoi myös luetteloiden ja aikajanojen avatarit. Vaatii sovelluksen uudelleenkäynnistyksen.</string>
+    <string name="setting_app_icon">Sovelluksen kuvake</string>
+    <string name="setting_app_icon_description">Vaihtaa kotinäytön kuvaketta</string>
+    <string-array name="setting_app_icon_options">
+        <item>Oletus</item>
+        <item>Sininen</item>
+        <item>Vihreä</item>
+        <item>Meripihka</item>
+    </string-array>
     <string name="setting_hide_membership_events_description">Liity/poistu/kutsu tapahtumiin huoneissa</string>
     <string name="setting_hide_profile_changes_description">Näytä nimen/avatarin muutokset huoneissa</string>
     <string name="setting_hide_topic_changes_description">Aihemuutokset huoneissa</string>

@@ -39,6 +39,7 @@ import org.mlm.mages.nav.parseMatrixLink
 import org.mlm.mages.platform.SettingsProvider
 import org.mlm.mages.platform.AndroidBrowserAuthCoordinator
 import org.mlm.mages.platform.CurrentActivityHolder
+import org.mlm.mages.platform.applyAppIcon
 import org.mlm.mages.platform.applyAppLocale
 import org.mlm.mages.push.AndroidNotificationHelper
 import org.mlm.mages.push.PREF_INSTANCE
@@ -209,6 +210,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             settingsRepository.flow.collect { settings ->
                 applyAppLocale(settings.appLanguageTagOrNull())
+                applyAppIcon(this@MainActivity, settings.appIcon)
             }
         }
 
