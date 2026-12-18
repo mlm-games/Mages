@@ -2343,7 +2343,7 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
         width: Int,
         height: Int
     ): Result<String> = requireClient()
-        .mxcThumbnailToCache(mxcUrl, width.toDouble(), height.toDouble(), false)
+        .mxcThumbnailToCache(mxcUrl, width.toDouble(), height.toDouble(), false, false)
         .awaitDataUri()
         ?.let { Result.success(it) }
         ?: Result.failure(IllegalStateException("pack image fetch failed"))
