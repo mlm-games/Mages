@@ -15,15 +15,23 @@ import mages.shared.generated.resources.Res
 fun DayDivider(text: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.sm)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.xxl, vertical = Spacing.lg)
     ) {
         HorizontalDivider(Modifier.weight(1f))
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = Spacing.sm),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = MaterialTheme.shapes.small
+        ) {
+            Text(
+                text = text,
+                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         HorizontalDivider(Modifier.weight(1f))
     }
 }
