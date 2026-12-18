@@ -52,7 +52,10 @@ mod android_tls;
 mod audio;
 mod auto_download;
 mod core;
-#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+#[cfg(all(
+    feature = "desktop-location",
+    any(target_os = "linux", target_os = "macos", target_os = "windows")
+))]
 mod desktop_location;
 mod errors;
 mod image_packs;
