@@ -25,7 +25,6 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.github.panpf.sketch.AsyncImage as SketchAsyncImage
 import kotlinx.coroutines.delay
 import org.mlm.mages.platform.isTgsSticker
 import org.mlm.mages.ui.components.sticker.TgsSticker
@@ -93,8 +92,8 @@ fun PackImageTile(
 
     val animatedPath = fullPath.takeIf { play && animated }
     if (animatedPath != null) {
-        SketchAsyncImage(
-            uri = animatedPath,
+        AnimatedImage(
+            path = animatedPath,
             contentDescription = contentDescription,
             contentScale = contentScale,
             modifier = base,
