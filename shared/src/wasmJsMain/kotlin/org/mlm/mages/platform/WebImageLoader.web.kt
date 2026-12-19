@@ -9,6 +9,10 @@ import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
+import com.github.panpf.sketch.SingletonSketch
+import com.github.panpf.sketch.Sketch
+import com.github.panpf.sketch.decode.SkiaAnimatedWebpDecoder
+import com.github.panpf.sketch.decode.SkiaGifDecoder
 import okio.Buffer
 
 private class WebBlobFetcher(
@@ -37,6 +41,16 @@ fun installWebImageLoader() {
     SingletonImageLoader.setSafe { context ->
         ImageLoader.Builder(context)
             .components { add(WebBlobFetcherFactory()) }
+            .build()
+    }
+    // Sketch's animated decoders register through an @JsExport-ed init hook that
+    // the JS bundler tree-shakes away, so web builds register them explicitly.
+    SingletonSketch.setSafe { context ->
+        Sketch.Builder(context)
+            .components {
+                add(SkiaGifDecoder.Factory())
+                add(SkiaAnimatedWebpDecoder.Factory())
+            }
             .build()
     }
 }
