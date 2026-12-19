@@ -10,7 +10,9 @@ use crate::wasm_subscribe;
 use crate::wasm_unobserve;
 use crate::webffi_bool;
 use crate::{latest_room_event_for, mages_client_metadata, safe_call, strip_matrix_path};
-use crate::{webffi_err, webffi_not_init, webffi_option, webffi_unit, webffi_value};
+use crate::{
+    webffi_err, webffi_not_init, webffi_option, webffi_plain, webffi_unit, webffi_value,
+};
 
 use futures_util::StreamExt;
 use futures_util::future::{AbortHandle, Abortable};
@@ -608,6 +610,10 @@ wasm_delegate! { |r: Result<SpaceSection, crate::FfiError>| to_json(&r.unwrap_or
     "createSection"     => create_section(name: String, space_id: String)           or Ok(SpaceSection {
         tag: String::new(), name: String::new(), space_id: None,
     });
+}
+
+wasm_delegate! { webffi_plain;
+    "threadUnreadCounts" => thread_unread_counts(room_id: String);
 }
 
 wasm_delegate! { webffi_value;

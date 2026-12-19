@@ -272,6 +272,11 @@ pub fn webffi_value<T: serde::Serialize, E: std::fmt::Display>(r: Result<T, E>) 
 }
 
 #[cfg(target_family = "wasm")]
+pub fn webffi_plain<T: serde::Serialize>(v: T) -> JsValue {
+    to_json(&serde_json::json!({"ok":true,"value":v}))
+}
+
+#[cfg(target_family = "wasm")]
 pub fn webffi_bool<E: std::fmt::Display>(r: Result<bool, E>) -> JsValue {
     match r {
         Ok(true) => to_json(&serde_json::json!({"ok":true})),
