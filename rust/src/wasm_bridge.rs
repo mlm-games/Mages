@@ -628,7 +628,6 @@ wasm_delegate! { webffi_value;
     "moveSection"      => move_section(tag: String, index: u32);
     "setRoomSection"   => set_room_section(room_id: String, tag: Option<String>);
     "threadSummary"      => thread_summary(room_id: String, root_event_id: String, per_page: u32, max_pages: u32);
-    "threadUnreadCounts" => thread_unread_counts(room_id: String);
     "listMembers"      => list_members(room_id: String);
     "listBannedMembers" => list_banned_members(room_id: String);
     "listInvited"      => list_invited();
@@ -738,6 +737,10 @@ wasm_delegate! { webffi_option;
     "roomTags"           => room_tags(room_id: String);
     "roomNotificationMode" => room_notification_mode(room_id: String);
     "userDefinedRoomNotificationMode" => user_defined_room_notification_mode(room_id: String);
+}
+
+wasm_delegate! { |counts| webffi_value(Ok::<_, crate::FfiError>(counts));
+    "threadUnreadCounts" => thread_unread_counts(room_id: String);
 }
 
 wasm_delegate! { |r| to_json(&r);
