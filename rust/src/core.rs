@@ -6098,21 +6098,20 @@ impl CoreClient {
         })
     }
 
-    pub async fn thread_unread_counts(
-        &self,
-        room_id: String,
-    ) -> Result<Vec<ThreadUnreadCount>, FfiError> {
-        let room = self.require_room(&room_id)?;
+    pub async fn thread_unread_counts(&self, room_id: String) -> Vec<ThreadUnreadCount> {
+        let Some(room) = self.room(&room_id) else {
+            return Vec::new();
+        };
 
         let counts = match room.thread_unread_counts().await {
             Ok(counts) => counts,
             Err(err) => {
                 warn!("failed to read thread unread counts for {room_id}: {err:?}");
-                Vec::new()
+                return Vec::new();
             }
         };
 
-        Ok(counts
+        counts
             .into_iter()
             .map(|counts| ThreadUnreadCount {
                 thread_id: counts.thread_id.to_string(),
@@ -6120,7 +6119,7 @@ impl CoreClient {
                 unread_notifications: counts.unread_notifications,
                 unread_mentions: counts.unread_mentions,
             })
-            .collect())
+            .collect()
     }
 
     pub async fn send_queue_set_enabled(&self, enabled: bool) -> Result<(), FfiError> {
