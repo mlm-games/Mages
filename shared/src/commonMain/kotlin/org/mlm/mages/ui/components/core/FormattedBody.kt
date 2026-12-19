@@ -1036,13 +1036,10 @@ private fun EmoteImage(emote: EmoteRef) {
     }
 
     val height = with(LocalDensity.current) { EMOTE_HEIGHT.toDp() }
-    AsyncImage(
-        model = ImageRequest.Builder(LocalPlatformContext.current)
-            .data(path)
-            .crossfade(true)
-            .build(),
+    AnimatedImage(
+        path = path,
         contentDescription = emote.label,
-        modifier = Modifier.size(height)
+        modifier = Modifier.size(height),
     )
 }
 

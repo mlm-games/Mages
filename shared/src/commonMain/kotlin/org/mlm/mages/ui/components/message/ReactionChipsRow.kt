@@ -16,12 +16,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import org.mlm.mages.LocalMessageFontSize
 import org.mlm.mages.matrix.ReactionSummary
+import org.mlm.mages.ui.components.core.AnimatedImage
 import org.mlm.mages.ui.components.core.Avatar
 import org.mlm.mages.ui.util.secondaryClick
 
@@ -104,14 +101,11 @@ internal fun ReactionKeyLabel(
     }
 
     if (imagePath != null) {
-        AsyncImage(
-            model = ImageRequest.Builder(LocalPlatformContext.current)
-                .data(imagePath)
-                .crossfade(true)
-                .build(),
+        AnimatedImage(
+            path = imagePath,
             contentDescription = shortcode,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(labelSize)
+            modifier = Modifier.size(labelSize),
         )
         return
     }

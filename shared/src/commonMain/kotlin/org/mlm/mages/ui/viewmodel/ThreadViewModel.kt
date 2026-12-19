@@ -64,6 +64,8 @@ import org.mlm.mages.ui.components.message.mxcReactionKeys
 import org.mlm.mages.ui.components.message.reactionShortcodeFor
 import org.mlm.mages.ui.components.message.reactionShortcodesFrom
 import org.mlm.mages.ui.util.previewThumbnail
+import org.mlm.mages.ui.util.emoteToCache
+import org.mlm.mages.ui.util.isAnimatedImageMime
 import org.mlm.mages.ui.util.downloadNameHint
 import org.mlm.mages.matrix.ReactionSummary
 import org.mlm.mages.platform.Notifier
@@ -276,7 +278,7 @@ class ThreadViewModel(
         mime: String? = null,
         full: Boolean = false,
     ): String? {
-        val original = full || isTgsSticker(mime, mxcUrl)
+        val original = full || isTgsSticker(mime, mxcUrl) || isAnimatedImageMime(mime)
         val source = if (original) mxcUrl else thumbnailMxcUri ?: mxcUrl
         val key = if (original) "full:$source" else source
         currentState.emotePathByMxc[key]?.let { return it }
@@ -627,7 +629,7 @@ class ThreadViewModel(
             try {
                 val resolved = missing
                     .mapNotNull { mxc ->
-                        runSafe { service.avatars.resolve(mxc, px = 64, crop = false) }
+                        runSafe { service.emoteToCache(mxc, px = 64) }
                             ?.let { mxc to it }
                     }
                     .toMap()
@@ -1446,7 +1448,7 @@ class ThreadViewModel(
         launch {
             try {
                 val resolved = missing.mapNotNull { mxc ->
-                    runSafe { service.avatars.resolve(mxc, px = EMOTE_PX, crop = false) }
+                    runSafe { service.emoteToCache(mxc, px = EMOTE_PX) }
                         ?.takeIf { it.isNotBlank() }
                         ?.let { mxc to it }
                 }.toMap()

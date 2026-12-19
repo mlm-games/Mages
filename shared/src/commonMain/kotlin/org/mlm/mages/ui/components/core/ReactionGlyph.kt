@@ -18,10 +18,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import org.mlm.mages.settings.isImageReaction
 
 @Composable
@@ -53,11 +49,8 @@ fun ReactionGlyph(
         return
     }
 
-    AsyncImage(
-        model = ImageRequest.Builder(LocalPlatformContext.current)
-            .data(resolved)
-            .crossfade(true)
-            .build(),
+    AnimatedImage(
+        path = resolved,
         contentDescription = contentDescription,
         contentScale = ContentScale.Fit,
         modifier = modifier.size(size),

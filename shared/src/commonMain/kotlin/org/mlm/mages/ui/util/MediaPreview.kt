@@ -32,6 +32,15 @@ internal fun isAnimatedImagePath(path: String?): Boolean {
 
 fun AttachmentInfo.isAnimatedImage(): Boolean = isAnimatedImageMime(mime)
 
+/**
+ * Keeps animated pack images whole so GIF/WebP emotes keep moving; anything
+ * else goes through the cheaper avatar thumbnail.
+ */
+suspend fun MatrixService.emoteToCache(mxc: String, px: Int): String? {
+    val original = runCatching { port.mxcOriginalToCache(mxc) }.getOrNull()
+    return original ?: runCatching { avatars.resolve(mxc, px = px, crop = false) }.getOrNull()
+}
+
 suspend fun MatrixService.previewThumbnail(attachment: AttachmentInfo): Result<String> {
     if (attachment.isAnimatedImage()) return port.downloadAttachmentToCache(attachment)
     val thumbnail = thumbnailToCache(attachment, PREVIEW_THUMBNAIL_PX, PREVIEW_THUMBNAIL_PX, crop = false)

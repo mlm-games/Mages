@@ -79,6 +79,8 @@ import org.mlm.mages.ui.components.message.reactionShortcodesFrom
 import org.mlm.mages.matrix.ReactionSummary
 import org.mlm.mages.matrix.ImagePackSummary
 import org.mlm.mages.ui.util.previewThumbnail
+import org.mlm.mages.ui.util.emoteToCache
+import org.mlm.mages.ui.util.isAnimatedImageMime
 import org.mlm.mages.ui.util.mimeToExtension
 import org.mlm.mages.ui.util.nowMs
 import org.mlm.mages.ui.viewmodel.RoomViewModel.Event.*
@@ -700,7 +702,7 @@ class RoomViewModel(
         mime: String?,
         full: Boolean = false,
     ): String? {
-        val original = full || isTgsSticker(mime, mxcUrl)
+        val original = full || isTgsSticker(mime, mxcUrl) || isAnimatedImageMime(mime)
         val source = if (original) mxcUrl else thumbnailMxcUri ?: mxcUrl
         val key = if (original) "full:$source" else source
         val request = previewLock.withLock {
@@ -1567,8 +1569,8 @@ class RoomViewModel(
             try {
                 val resolved = missing
                     .mapNotNull { mxc ->
-                        runCatching { service.avatars.resolve(mxc, px = 64, crop = false) }
-                            .getOrNull()
+                        service.emoteToCache(mxc, px = 64)
+                            ?.takeIf { it.isNotBlank() }
                             ?.let { mxc to it }
                     }
                     .toMap()
@@ -4076,8 +4078,7 @@ class RoomViewModel(
         launch {
             try {
                 val resolved = missing.mapNotNull { mxc ->
-                    runCatching { service.avatars.resolve(mxc, px = EMOTE_PX, crop = false) }
-                        .getOrNull()
+                    service.emoteToCache(mxc, px = EMOTE_PX)
                         ?.takeIf { it.isNotBlank() }
                         ?.let { mxc to it }
                 }.toMap()
