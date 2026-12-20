@@ -745,10 +745,6 @@ wasm_delegate! { webffi_option;
     "userDefinedRoomNotificationMode" => user_defined_room_notification_mode(room_id: String);
 }
 
-wasm_delegate! { |counts| webffi_value(Ok::<_, crate::FfiError>(counts));
-    "threadUnreadCounts" => thread_unread_counts(room_id: String);
-}
-
 wasm_delegate! { |r| to_json(&r);
     "spaceUnreadCounts"  => space_unread_counts();
 }
