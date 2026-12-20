@@ -165,49 +165,55 @@ fun MemberActionsSheet(
                 .fillMaxWidth()
                 .padding(bottom = Spacing.xxl)
         ) {
-            if (shownBanner != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(96.dp)
-                ) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalPlatformContext.current)
-                            .data(shownBanner)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = stringResource(Res.string.profile_banner),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color.Transparent, MaterialTheme.colorScheme.surfaceContainerLow)
-                                )
-                            )
-                    )
-                    // A scrim keeps the grabber readable over any picture.
+            AnimatedVisibility(
+                visible = detailsReady && shownBanner != null,
+                enter = detailEnter,
+                exit = detailExit,
+            ) {
+                if (shownBanner != null) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent)
+                            .height(96.dp)
+                    ) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalPlatformContext.current)
+                                .data(shownBanner)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = stringResource(Res.string.profile_banner),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.Transparent, MaterialTheme.colorScheme.surfaceContainerLow)
+                                    )
                                 )
-                            )
-                    )
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(top = 10.dp)
-                            .width(36.dp)
-                            .height(4.dp)
-                            .background(Color.White.copy(alpha = 0.9f), CircleShape)
-                    )
+                        )
+                        // A scrim keeps the grabber readable over any picture.
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent)
+                                    )
+                                )
+                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 10.dp)
+                                .width(36.dp)
+                                .height(4.dp)
+                                .background(Color.White.copy(alpha = 0.9f), CircleShape)
+                        )
+                    }
                 }
             }
 
@@ -399,44 +405,52 @@ fun MemberActionsSheet(
             )
 
             if (canModerate) {
-                HorizontalDivider(Modifier.padding(vertical = Spacing.sm))
+                AnimatedVisibility(
+                    visible = detailsReady,
+                    enter = detailEnter,
+                    exit = detailExit,
+                ) {
+                    Column {
+                        HorizontalDivider(Modifier.padding(vertical = Spacing.sm))
 
-                Text(
-                    stringResource(Res.string.moderation),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)
-                )
-
-                if (isBanned) {
-                    ActionItem(
-                        icon = painterResource(Res.drawable.ic_cancel),
-                        title = stringResource(Res.string.unban_user),
-                        subtitle = unbanAction.takeIf { it.presentation == ActionPresentationUi.Disabled }?.reason ?: stringResource(Res.string.allow_them_to_rejoin),
-                        enabled = unbanAction.isEnabled,
-                        onClick = { onUnban(null); onDismiss() }
-                    )
-                } else {
-                    if (kickAction.presentation != ActionPresentationUi.Hidden) {
-                        ActionItem(
-                            icon = painterResource(Res.drawable.ic_exit_to_app),
-                            title = stringResource(Res.string.remove_from_room),
-                            subtitle = kickAction.takeIf { it.presentation == ActionPresentationUi.Disabled }?.reason ?: stringResource(Res.string.kick_user_from_this_room),
-                            enabled = kickAction.isEnabled,
-                            tint = MaterialTheme.colorScheme.error,
-                            onClick = { showKickDialog = true }
+                        Text(
+                            stringResource(Res.string.moderation),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)
                         )
-                    }
 
-                    if (banAction.presentation != ActionPresentationUi.Hidden) {
-                        ActionItem(
-                            icon = painterResource(Res.drawable.ic_block),
-                            title = stringResource(Res.string.ban_from_room),
-                            subtitle = banAction.takeIf { it.presentation == ActionPresentationUi.Disabled }?.reason ?: stringResource(Res.string.permanently_remove_and_prevent_rejoining),
-                            enabled = banAction.isEnabled,
-                            tint = MaterialTheme.colorScheme.error,
-                            onClick = { showBanDialog = true }
-                        )
+                        if (isBanned) {
+                            ActionItem(
+                                icon = painterResource(Res.drawable.ic_cancel),
+                                title = stringResource(Res.string.unban_user),
+                                subtitle = unbanAction.takeIf { it.presentation == ActionPresentationUi.Disabled }?.reason ?: stringResource(Res.string.allow_them_to_rejoin),
+                                enabled = unbanAction.isEnabled,
+                                onClick = { onUnban(null); onDismiss() }
+                            )
+                        } else {
+                            if (kickAction.presentation != ActionPresentationUi.Hidden) {
+                                ActionItem(
+                                    icon = painterResource(Res.drawable.ic_exit_to_app),
+                                    title = stringResource(Res.string.remove_from_room),
+                                    subtitle = kickAction.takeIf { it.presentation == ActionPresentationUi.Disabled }?.reason ?: stringResource(Res.string.kick_user_from_this_room),
+                                    enabled = kickAction.isEnabled,
+                                    tint = MaterialTheme.colorScheme.error,
+                                    onClick = { showKickDialog = true }
+                                )
+                            }
+
+                            if (banAction.presentation != ActionPresentationUi.Hidden) {
+                                ActionItem(
+                                    icon = painterResource(Res.drawable.ic_block),
+                                    title = stringResource(Res.string.ban_from_room),
+                                    subtitle = banAction.takeIf { it.presentation == ActionPresentationUi.Disabled }?.reason ?: stringResource(Res.string.permanently_remove_and_prevent_rejoining),
+                                    enabled = banAction.isEnabled,
+                                    tint = MaterialTheme.colorScheme.error,
+                                    onClick = { showBanDialog = true }
+                                )
+                            }
+                        }
                     }
                 }
             }
