@@ -393,10 +393,14 @@ fun MediaGrid(
         }
     }
 
-    LaunchedEffect(shouldPaginate, autoPagination) {
-        if (autoPagination && shouldPaginate) {
-            onLoadMore()
-        }
+    // Chains across sessions while the list stays near its end: the session
+    // state alone only gives one false->true edge, which a short list never leaves.
+    var lastAutoLoadCount by remember { mutableStateOf(-1) }
+    LaunchedEffect(shouldPaginate, autoPagination, isPaginating) {
+        if (!autoPagination || !shouldPaginate || isPaginating) return@LaunchedEffect
+        if (galleryItems.size == lastAutoLoadCount) return@LaunchedEffect
+        lastAutoLoadCount = galleryItems.size
+        onLoadMore()
     }
 
     // One auto load when the tab starts empty; the footer takes over after it.
@@ -678,10 +682,14 @@ private fun FilesList(
         }
     }
 
-    LaunchedEffect(shouldPaginate, autoPagination) {
-        if (autoPagination && shouldPaginate) {
-            onLoadMore()
-        }
+    // Chains across sessions while the list stays near its end: the session
+    // state alone only gives one false->true edge, which a short list never leaves.
+    var lastAutoLoadCount by remember { mutableStateOf(-1) }
+    LaunchedEffect(shouldPaginate, autoPagination, isPaginating) {
+        if (!autoPagination || !shouldPaginate || isPaginating) return@LaunchedEffect
+        if (items.size == lastAutoLoadCount) return@LaunchedEffect
+        lastAutoLoadCount = items.size
+        onLoadMore()
     }
 
     // One auto load when the tab starts empty; the footer takes over after it.
@@ -864,10 +872,14 @@ private fun LinksList(
         }
     }
 
-    LaunchedEffect(shouldPaginate, autoPagination) {
-        if (autoPagination && shouldPaginate) {
-            onLoadMore()
-        }
+    // Chains across sessions while the list stays near its end: the session
+    // state alone only gives one false->true edge, which a short list never leaves.
+    var lastAutoLoadCount by remember { mutableStateOf(-1) }
+    LaunchedEffect(shouldPaginate, autoPagination, isPaginating) {
+        if (!autoPagination || !shouldPaginate || isPaginating) return@LaunchedEffect
+        if (links.size == lastAutoLoadCount) return@LaunchedEffect
+        lastAutoLoadCount = links.size
+        onLoadMore()
     }
 
     // One auto load when the tab starts empty; the footer takes over after it.
