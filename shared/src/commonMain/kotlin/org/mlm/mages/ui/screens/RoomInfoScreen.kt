@@ -1222,10 +1222,6 @@ private fun SettingsDangerRow(
                 color = if (enabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.error.copy(alpha = 0.38f),
                 modifier = Modifier.weight(1f)
             )
-            Icon(
-                painterResource(Res.drawable.ic_keyboard_arrow_right), null,
-                tint = if (enabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.error.copy(alpha = 0.38f)
-            )
         }
     }
 }
