@@ -715,6 +715,9 @@
     <string name="profile_load_failed">Tidak dapat memuat profil Anda</string>
     <string name="profile_fields">Field profil</string>
     <string name="profile_biography">Biografi</string>
+    <string name="profile_banner">Spanduk profil</string>
+    <string name="profile_banner_set">Atur spanduk</string>
+    <string name="profile_banner_remove">Hapus spanduk</string>
     <string name="add_profile_field">Tambah field profil</string>
     <string name="edit_profile_field">Ubah field profil</string>
     <string name="profile_field_name">Nama field</string>

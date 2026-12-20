@@ -28,6 +28,13 @@ import org.koin.compose.koinInject
 import org.mlm.mages.MatrixService
 import org.mlm.mages.matrix.DeviceSummary
 import org.mlm.mages.matrix.MemberSummary
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.background
+import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import org.mlm.mages.matrix.ProfileCard
 import org.mlm.mages.ui.ActionAvailabilityUi
 import org.mlm.mages.ui.ActionPresentationUi
@@ -138,6 +145,42 @@ fun MemberActionsSheet(
                 .fillMaxWidth()
                 .padding(bottom = Spacing.xxl)
         ) {
+            // Banner: the picture fades into the sheet so the header stays readable.
+            val bannerMxc = profileCard?.bannerUrl?.takeIf { it.startsWith("mxc://") }
+            var bannerPath by remember(bannerMxc) { mutableStateOf<String?>(null) }
+            LaunchedEffect(bannerMxc) {
+                bannerPath = bannerMxc?.let {
+                    runCatching { service.avatars.resolve(it, px = 512, crop = false) }.getOrNull()
+                }
+            }
+            val shownBanner = bannerPath
+            if (shownBanner != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(96.dp)
+                ) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalPlatformContext.current)
+                            .data(shownBanner)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = stringResource(Res.string.profile_banner),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, MaterialTheme.colorScheme.surfaceContainerLow)
+                                )
+                            )
+                    )
+                }
+            }
+
             // Member header
             Row(
                 modifier = Modifier

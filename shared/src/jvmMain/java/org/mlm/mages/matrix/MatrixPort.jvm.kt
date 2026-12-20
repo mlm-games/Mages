@@ -2260,6 +2260,11 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
             runWithFfiResult { withClient { it.setAvatarFromPath(path, mime) } }
         }
 
+    override suspend fun setProfileBannerFromPath(path: String, mime: String): Result<String> =
+        withContext(mediaDispatcher) {
+            runWithFfiResult { withClient { it.setProfileBannerFromPath(path, mime) } }
+        }
+
     override suspend fun setAvatarFromMxc(mxc: String): Result<Unit> =
         withContext(matrixDispatcher) {
             runWithFfiResult { withClient { it.setAvatarFromMxc(mxc) } }.map { }

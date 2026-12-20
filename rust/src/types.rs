@@ -851,6 +851,7 @@ pub struct ProfileCard {
     pub bio: Option<String>,
     pub status_emoji: Option<String>,
     pub status_text: Option<String>,
+    pub banner_url: Option<String>,
 }
 
 /// MSC2666: rooms the local user and another user are both joined to.

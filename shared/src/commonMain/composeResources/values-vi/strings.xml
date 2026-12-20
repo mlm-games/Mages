@@ -715,6 +715,9 @@
     <string name="profile_load_failed">Không tải được hồ sơ của bạn</string>
     <string name="profile_fields">Trường hồ sơ</string>
     <string name="profile_biography">Tiểu sử</string>
+    <string name="profile_banner">Ảnh bìa hồ sơ</string>
+    <string name="profile_banner_set">Đặt ảnh bìa</string>
+    <string name="profile_banner_remove">Xóa ảnh bìa</string>
     <string name="add_profile_field">Thêm trường hồ sơ</string>
     <string name="edit_profile_field">Sửa trường hồ sơ</string>
     <string name="profile_field_name">Tên trường</string>

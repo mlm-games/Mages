@@ -715,6 +715,9 @@
     <string name="profile_load_failed">Δεν ήταν δυνατή η φόρτωση του προφίλ σας</string>
     <string name="profile_fields">Πεδία προφίλ</string>
     <string name="profile_biography">Βιογραφικό</string>
+    <string name="profile_banner">Πανό προφίλ</string>
+    <string name="profile_banner_set">Ορισμός πανό</string>
+    <string name="profile_banner_remove">Αφαίρεση πανό</string>
     <string name="add_profile_field">Προσθήκη πεδίου προφίλ</string>
     <string name="edit_profile_field">Επεξεργασία πεδίου προφίλ</string>
     <string name="profile_field_name">Όνομα πεδίου</string>

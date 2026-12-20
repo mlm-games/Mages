@@ -97,6 +97,9 @@ const MSC4027_SHORTCODE_MAX_BYTES: usize = 100;
 /// root of the event content rather than inside `m.relates_to`.
 const MSC4027_SHORTCODE_FIELD: &str = "com.beeper.reaction.shortcode";
 
+/// Client convention (Commet) for an MSC4133 profile banner image.
+pub(crate) const PROFILE_BANNER_FIELD: &str = "chat.commet.profile_banner";
+
 const SEARCH_HIT_LOAD_CONCURRENCY: usize = 8;
 
 const PROFILE_PRONOUN_SUMMARY_MAX_CHARS: usize = 16;
@@ -4450,6 +4453,8 @@ impl CoreClient {
             bio: Self::profile_bio(&profile),
             status_emoji,
             status_text,
+            banner_url: Self::profile_field_value(&profile, PROFILE_BANNER_FIELD)
+                .and_then(|value| Self::json_text(&value)),
         })
     }
 
@@ -5844,6 +5849,27 @@ impl CoreClient {
             .set_display_name(name.as_deref())
             .await
             .ffi()
+    }
+
+    /// Uploads a banner image and stores its mxc in the profile banner field.
+    pub async fn set_profile_banner(&self, bytes: Vec<u8>, mime: String) -> Result<String, FfiError> {
+        use matrix_sdk::ruma::profile::ProfileFieldValue;
+
+        let mime = crate::image_packs::parse_image_mime(&mime)?;
+        let mxc = self
+            .sdk
+            .media()
+            .upload(&mime, bytes, None)
+            .await
+            .map_err(FfiError::from)?
+            .content_uri;
+        let field = ProfileFieldValue::new(
+            PROFILE_BANNER_FIELD,
+            serde_json::Value::String(mxc.to_string()),
+        )
+        .map_err(|e| FfiError::Msg(format!("invalid profile field value: {e}")))?;
+        self.sdk.account().set_profile_field(field).await.ffi()?;
+        Ok(mxc.to_string())
     }
 
     pub async fn set_avatar(&self, bytes: Vec<u8>, mime: String) -> Result<String, FfiError> {

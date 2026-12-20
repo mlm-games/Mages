@@ -715,6 +715,9 @@
     <string name="profile_load_failed">Profil konnte nicht geladen werden</string>
     <string name="profile_fields">Profilfelder</string>
     <string name="profile_biography">Biografie</string>
+    <string name="profile_banner">Profilbanner</string>
+    <string name="profile_banner_set">Banner festlegen</string>
+    <string name="profile_banner_remove">Banner entfernen</string>
     <string name="add_profile_field">Profilfeld hinzufügen</string>
     <string name="edit_profile_field">Profilfeld bearbeiten</string>
     <string name="profile_field_name">Feldname</string>

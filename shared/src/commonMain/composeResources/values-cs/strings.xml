@@ -715,6 +715,9 @@
     <string name="profile_load_failed">Nepodařilo se načíst váš profil</string>
     <string name="profile_fields">Pole profilu</string>
     <string name="profile_biography">Biografie</string>
+    <string name="profile_banner">Banner profilu</string>
+    <string name="profile_banner_set">Nastavit banner</string>
+    <string name="profile_banner_remove">Odebrat banner</string>
     <string name="add_profile_field">Přidat pole profilu</string>
     <string name="edit_profile_field">Upravit pole profilu</string>
     <string name="profile_field_name">Název pole</string>

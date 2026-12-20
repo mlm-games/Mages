@@ -114,6 +114,7 @@ private sealed interface SecuritySheet {
 
 private const val TIME_ZONE_FIELD = "m.tz"
 private const val BIOGRAPHY_FIELD = "gay.fomx.biography"
+private const val BANNER_FIELD = "chat.commet.profile_banner"
 private const val SETTINGS_TAB_INDEX = 2
 private const val PASSWORD_MIN_LENGTH = 8
 
@@ -355,6 +356,11 @@ fun SecurityScreen(
                     isSavingField = state.isSavingProfileField,
                     onSaveField = viewModel::saveProfileField,
                     onDeleteField = viewModel::deleteProfileField,
+                    onPickBanner = { onPicked ->
+                        pendingAvatarPick = onPicked
+                        avatarPicker.launch()
+                    },
+                    onSaveBanner = viewModel::saveProfileBanner,
                     onSaveStatus = viewModel::saveStatus,
                     onClearStatus = viewModel::clearStatus,
                     onChangePassword = { showChangePassword = true }
@@ -716,6 +722,8 @@ private fun ProfileTab(
     profileFields: List<ProfileField>,
     isSavingField: Boolean,
     onSaveField: (String, String) -> Unit,
+    onPickBanner: ((String, String) -> Unit) -> Unit,
+    onSaveBanner: (String, String) -> Unit,
     onDeleteField: (String) -> Unit,
     onSaveStatus: (emoji: String, text: String) -> Unit,
     onClearStatus: () -> Unit,
@@ -1055,6 +1063,45 @@ private fun ProfileTab(
 
         if (canSetProfileFields) {
             item {
+                val hasBanner = profileFields.any { it.name == BANNER_FIELD }
+                ListItem(
+                    headlineContent = { Text(stringResource(Res.string.profile_banner)) },
+                    leadingContent = {
+                        Icon(
+                            painterResource(Res.drawable.ic_image),
+                            null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    trailingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(
+                                onClick = {
+                                    onPickBanner { path, mime -> onSaveBanner(path, mime) }
+                                },
+                                enabled = !isSaving && !isSavingField
+                            ) {
+                                Text(stringResource(Res.string.profile_banner_set))
+                            }
+                            if (hasBanner) {
+                                IconButton(
+                                    onClick = { onDeleteField(BANNER_FIELD) },
+                                    enabled = !isSaving && !isSavingField
+                                ) {
+                                    Icon(
+                                        painterResource(Res.drawable.ic_delete),
+                                        stringResource(Res.string.profile_banner_remove)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                )
+            }
+        }
+
+        if (canSetProfileFields) {
+            item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1083,7 +1130,7 @@ private fun ProfileTab(
                 }
             }
 
-            items(profileFields.filter { it.name != BIOGRAPHY_FIELD }, key = { it.name }) { field ->
+            items(profileFields.filter { it.name != BIOGRAPHY_FIELD && it.name != BANNER_FIELD }, key = { it.name }) { field ->
                 ListItem(
                     headlineContent = {
                         Text(

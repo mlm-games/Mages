@@ -715,6 +715,9 @@
     <string name="profile_load_failed">טעינת הפרופיל נכשלה</string>
     <string name="profile_fields">שדות פרופיל</string>
     <string name="profile_biography">ביוגרפיה</string>
+    <string name="profile_banner">באנר הפרופיל</string>
+    <string name="profile_banner_set">קביעת באנר</string>
+    <string name="profile_banner_remove">הסרת הבאנר</string>
     <string name="add_profile_field">הוספת שדה פרופיל</string>
     <string name="edit_profile_field">עריכת שדה פרופיל</string>
     <string name="profile_field_name">שם השדה</string>

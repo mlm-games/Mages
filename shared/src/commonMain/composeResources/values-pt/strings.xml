@@ -715,6 +715,9 @@
     <string name="profile_load_failed">Não foi possível carregar seu perfil</string>
     <string name="profile_fields">Campos do perfil</string>
     <string name="profile_biography">Biografia</string>
+    <string name="profile_banner">Capa do perfil</string>
+    <string name="profile_banner_set">Definir capa</string>
+    <string name="profile_banner_remove">Remover capa</string>
     <string name="add_profile_field">Adicionar campo do perfil</string>
     <string name="edit_profile_field">Editar campo do perfil</string>
     <string name="profile_field_name">Nome do campo</string>

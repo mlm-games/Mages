@@ -1345,6 +1345,21 @@ impl Client {
     }
 
     #[cfg_attr(target_family = "wasm", allow(unused_variables))]
+    pub fn set_profile_banner_from_path(&self, path: String, mime: String) -> Result<String, FfiError> {
+        crate::check_not_on_runtime(stringify!(set_profile_banner_from_path))?;
+        #[cfg(target_family = "wasm")]
+        return Err(FfiError::Msg(
+            "set_profile_banner_from_path: not supported on web".into(),
+        ));
+        #[cfg(not(target_family = "wasm"))]
+        {
+            let bytes = std::fs::read(&path)
+                .map_err(|e| FfiError::Msg(format!("cannot read {path}: {e}")))?;
+            RT.block_on(self.core.set_profile_banner(bytes, mime))
+        }
+    }
+
+    #[cfg_attr(target_family = "wasm", allow(unused_variables))]
     pub fn set_room_avatar_from_path(
         &self,
         room_id: String,

@@ -715,6 +715,9 @@
     <string name="profile_load_failed">无法加载您的个人资料</string>
     <string name="profile_fields">个人资料字段</string>
     <string name="profile_biography">个人简介</string>
+    <string name="profile_banner">个人资料横幅</string>
+    <string name="profile_banner_set">设置横幅</string>
+    <string name="profile_banner_remove">移除横幅</string>
     <string name="add_profile_field">添加个人资料字段</string>
     <string name="edit_profile_field">编辑个人资料字段</string>
     <string name="profile_field_name">字段名称</string>

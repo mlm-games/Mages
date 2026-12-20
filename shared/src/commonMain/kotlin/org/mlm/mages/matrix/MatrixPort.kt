@@ -920,6 +920,7 @@ data class ProfileCard(
     val bio: String? = null,
     val statusEmoji: String? = null,
     val statusText: String? = null,
+    val bannerUrl: String? = null,
 )
 
 /** MSC2666: rooms the local user and another user are both joined to. */
@@ -1719,6 +1720,9 @@ interface MatrixPort {
     suspend fun setDisplayName(name: String?): Result<Unit>
 
     suspend fun setAvatarFromPath(path: String, mime: String): Result<String>
+
+    suspend fun setProfileBannerFromPath(path: String, mime: String): Result<String> =
+        Result.failure(UnsupportedOperationException("Profile banners are not supported by this MatrixPort implementation"))
 
     suspend fun setAvatarFromMxc(mxc: String): Result<Unit>
 

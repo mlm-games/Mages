@@ -220,6 +220,9 @@
     <string name="profile_load_failed">Could not load your profile</string>
     <string name="profile_fields">Profile fields</string>
     <string name="profile_biography">Biography</string>
+    <string name="profile_banner">Profile banner</string>
+    <string name="profile_banner_set">Set banner</string>
+    <string name="profile_banner_remove">Remove banner</string>
     <string name="add_profile_field">Add profile field</string>
     <string name="edit_profile_field">Edit profile field</string>
     <string name="profile_field_name">Field name</string>

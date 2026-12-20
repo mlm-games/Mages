@@ -715,6 +715,9 @@
     <string name="profile_load_failed">بارگیری نمایه شما انجام نشد</string>
     <string name="profile_fields">فیلدهای نمایه</string>
     <string name="profile_biography">زندگینامه</string>
+    <string name="profile_banner">بنر نمایه</string>
+    <string name="profile_banner_set">تنظیم بنر</string>
+    <string name="profile_banner_remove">حذف بنر</string>
     <string name="add_profile_field">افزودن فیلد نمایه</string>
     <string name="edit_profile_field">ویرایش فیلد نمایه</string>
     <string name="profile_field_name">نام فیلد</string>

@@ -715,6 +715,9 @@
     <string name="profile_load_failed">Не вдалося завантажити профіль</string>
     <string name="profile_fields">Поля профілю</string>
     <string name="profile_biography">Біографія</string>
+    <string name="profile_banner">Банер профілю</string>
+    <string name="profile_banner_set">Встановити банер</string>
+    <string name="profile_banner_remove">Видалити банер</string>
     <string name="add_profile_field">Додати поле профілю</string>
     <string name="edit_profile_field">Змінити поле профілю</string>
     <string name="profile_field_name">Назва поля</string>

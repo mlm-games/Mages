@@ -547,6 +547,21 @@ class SecurityViewModel(
         }
     }
 
+    fun saveProfileBanner(path: String, mime: String) {
+        val version = accountDataVersion
+        launch {
+            val port = service.portOrNull ?: return@launch
+            updateStateIfCurrent(version) { copy(isSavingProfileField = true) }
+            val saved = port.setProfileBannerFromPath(path, mime)
+            updateStateIfCurrent(version) { copy(isSavingProfileField = false) }
+            if (saved.isFailure) {
+                _events.send(Event.ShowError(getString(Res.string.profile_field_was_rejected)))
+            } else {
+                fetchProfileFields(version)
+            }
+        }
+    }
+
     fun saveStatus(emoji: String, text: String) {
         val version = accountDataVersion
         launch {

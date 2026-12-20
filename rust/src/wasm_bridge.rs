@@ -730,6 +730,7 @@ wasm_delegate! { webffi_value;
     "suggestImageShortcodes" => suggest_image_shortcodes(bases: Vec<String>, taken: Vec<String>);
     "uploadPackImageBytes" => upload_pack_image(bytes: Vec<u8>, mime: String);
     "setAvatarBytes"     => set_avatar(bytes: Vec<u8>, mime: String);
+    "setProfileBannerBytes" => set_profile_banner(bytes: Vec<u8>, mime: String);
     "setRoomAvatarBytes" => set_room_avatar(room_id: String, bytes: Vec<u8>, mime: String);
     "uploadBytes"        => upload_bytes(bytes: Vec<u8>, mime: String);
     "recentEmoji"        => recent_emoji();

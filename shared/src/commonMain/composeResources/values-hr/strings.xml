@@ -715,6 +715,9 @@
     <string name="profile_load_failed">Nije moguće učitati vaš profil</string>
     <string name="profile_fields">Polja profila</string>
     <string name="profile_biography">Biografija</string>
+    <string name="profile_banner">Zastavica profila</string>
+    <string name="profile_banner_set">Postavi zastavicu</string>
+    <string name="profile_banner_remove">Ukloni zastavicu</string>
     <string name="add_profile_field">Dodaj polje profila</string>
     <string name="edit_profile_field">Uredi polje profila</string>
     <string name="profile_field_name">Naziv polja</string>

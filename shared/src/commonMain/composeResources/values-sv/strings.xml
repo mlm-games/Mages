@@ -715,6 +715,9 @@
     <string name="profile_load_failed">Det gick inte att läsa in din profil</string>
     <string name="profile_fields">Profilfält</string>
     <string name="profile_biography">Biografi</string>
+    <string name="profile_banner">Profilbanner</string>
+    <string name="profile_banner_set">Ange banner</string>
+    <string name="profile_banner_remove">Ta bort banner</string>
     <string name="add_profile_field">Lägg till profilfält</string>
     <string name="edit_profile_field">Redigera profilfält</string>
     <string name="profile_field_name">Fältnamn</string>

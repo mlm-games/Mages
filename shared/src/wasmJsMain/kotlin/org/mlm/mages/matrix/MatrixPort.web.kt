@@ -1774,6 +1774,14 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
             .awaitStringResult()
     }
 
+    override suspend fun setProfileBannerFromPath(path: String, mime: String): Result<String> {
+        val bytes = retrieveWebBlob(path)
+            ?: return Result.failure(IllegalStateException("image no longer available"))
+        return requireClient()
+            .setProfileBannerBytes(bytes.toJsUint8Array(), mime)
+            .awaitStringResult()
+    }
+
     override suspend fun setAvatarFromMxc(mxc: String): Result<Unit> =
         requireClient().setAvatarFromMxc(mxc).awaitUnitResult()
 
