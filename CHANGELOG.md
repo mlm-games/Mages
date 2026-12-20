@@ -1,3 +1,18 @@
+## v5.6.0
+
+- change amoled (icon) colors to be more amoled screen friendly / prevent burnin
+- profile banner (#227)
+- media screen pagination chains loads
+- media screen pagination (#226)
+- Wrap plain wasm results
+- Return thread unread counts without a result
+- animated emoji reactions now animate in timeline ui
+- Keep desktop location on by default
+- Pass the animated flag for pack image thumbnails
+- Make desktop location optional
+- Style the day divider as a chip
+
+
 ## v5.5.9
 
 - few qol toggles, and rm duplicate room info button (#221 #130)
