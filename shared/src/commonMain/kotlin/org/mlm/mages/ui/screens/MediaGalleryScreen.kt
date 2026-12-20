@@ -40,6 +40,7 @@ import org.mlm.mages.platform.ShareOutcome
 import org.mlm.mages.platform.rememberFileOpener
 import org.mlm.mages.platform.rememberShareHandler
 import org.mlm.mages.ui.components.blurHashBackground
+import org.mlm.mages.ui.components.core.LoadMoreButton
 import org.mlm.mages.ui.components.rememberBlurHashImage
 import org.mlm.mages.ui.components.viewer.ImageViewerOverlay
 import org.mlm.mages.ui.components.viewer.imageViewerItems
@@ -204,6 +205,7 @@ fun MediaGalleryScreen(
                             isSelectionMode = state.isSelectionMode,
                             isPaginating = state.showFooterLoader,
                             hitStart = state.hitStart,
+                            autoPagination = state.autoPagination,
                             onLoadMore = viewModel::loadMore,
                             onItemClick = { event ->
                                 if (state.isSelectionMode) {
@@ -223,6 +225,7 @@ fun MediaGalleryScreen(
                             isSelectionMode = state.isSelectionMode,
                             isPaginating = state.showFooterLoader,
                             hitStart = state.hitStart,
+                            autoPagination = state.autoPagination,
                             onLoadMore = viewModel::loadMore,
                             onItemClick = { event ->
                                 if (state.isSelectionMode) {
@@ -241,6 +244,7 @@ fun MediaGalleryScreen(
                             isSelectionMode = state.isSelectionMode,
                             isPaginating = state.showFooterLoader,
                             hitStart = state.hitStart,
+                            autoPagination = state.autoPagination,
                             onLoadMore = viewModel::loadMore,
                             onItemClick = { event ->
                                 if (state.isSelectionMode) {
@@ -257,6 +261,7 @@ fun MediaGalleryScreen(
                             links = state.links,
                             isPaginating = state.showFooterLoader,
                             hitStart = state.hitStart,
+                            autoPagination = state.autoPagination,
                             onLoadMore = viewModel::loadMore,
                             onLinkClick = { url ->
                                 runCatching { uriHandler.openUri(url) }
@@ -367,6 +372,7 @@ fun MediaGrid(
     isSelectionMode: Boolean,
     isPaginating: Boolean,
     hitStart: Boolean,
+    autoPagination: Boolean,
     onLoadMore: () -> Unit,
     onItemClick: (MessageEvent) -> Unit,
     onItemLongClick: (MessageEvent) -> Unit
@@ -378,7 +384,7 @@ fun MediaGrid(
         buildGalleryItems(items.sortedByDescending { it.timestampMs })
     }
 
-    val shouldPaginate by remember {
+    val shouldPaginate by remember(hitStart, isPaginating) {
         derivedStateOf {
             val layoutInfo = gridState.layoutInfo
             val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
@@ -387,28 +393,37 @@ fun MediaGrid(
         }
     }
 
-    LaunchedEffect(shouldPaginate) {
-        if (shouldPaginate) {
+    LaunchedEffect(shouldPaginate, autoPagination) {
+        if (autoPagination && shouldPaginate) {
             onLoadMore()
         }
     }
 
-    // Auto-paginate when empty and not hit start yet
+    // One auto load when the tab starts empty; the footer takes over after it.
+    var autoLoadedEmpty by remember { mutableStateOf(false) }
     LaunchedEffect(galleryItems.isEmpty(), hitStart, isPaginating) {
-        if (galleryItems.isEmpty() && !hitStart && !isPaginating) {
+        if (autoPagination && !autoLoadedEmpty && galleryItems.isEmpty() && !hitStart && !isPaginating) {
+            autoLoadedEmpty = true
             onLoadMore()
         }
     }
 
     if (galleryItems.isEmpty()) {
-        if (hitStart) {
-            EmptyTabContent(icon = painterResource(Res.drawable.ic_image), text = stringResource(Res.string.no_media_found))
-        } else {
+        if (!hitStart && isPaginating) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 LoadingIndicator()
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) {
+                    EmptyTabContent(icon = painterResource(Res.drawable.ic_image), text = stringResource(Res.string.no_media_found))
+                }
+                if (!hitStart) {
+                    LoadMoreButton(isLoading = false, onClick = onLoadMore)
+                }
             }
         }
         return
@@ -463,6 +478,13 @@ fun MediaGrid(
                         modifier = Modifier.size(24.dp)
                     )
                 }
+            }
+        } else if (!hitStart) {
+            item(
+                key = "load_more",
+                span = { GridItemSpan(maxLineSpan) }
+            ) {
+                LoadMoreButton(isLoading = false, onClick = onLoadMore)
             }
         }
     }
@@ -640,13 +662,14 @@ private fun FilesList(
     isSelectionMode: Boolean,
     isPaginating: Boolean,
     hitStart: Boolean,
+    autoPagination: Boolean,
     onLoadMore: () -> Unit,
     onItemClick: (MessageEvent) -> Unit,
     onItemLongClick: (MessageEvent) -> Unit
 ) {
     val listState = rememberLazyListState()
 
-    val shouldPaginate by remember {
+    val shouldPaginate by remember(hitStart, isPaginating) {
         derivedStateOf {
             val layoutInfo = listState.layoutInfo
             val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
@@ -655,27 +678,37 @@ private fun FilesList(
         }
     }
 
-    LaunchedEffect(shouldPaginate) {
-        if (shouldPaginate) {
+    LaunchedEffect(shouldPaginate, autoPagination) {
+        if (autoPagination && shouldPaginate) {
             onLoadMore()
         }
     }
 
+    // One auto load when the tab starts empty; the footer takes over after it.
+    var autoLoadedEmpty by remember { mutableStateOf(false) }
     LaunchedEffect(items.isEmpty(), hitStart, isPaginating) {
-        if (items.isEmpty() && !hitStart && !isPaginating) {
+        if (autoPagination && !autoLoadedEmpty && items.isEmpty() && !hitStart && !isPaginating) {
+            autoLoadedEmpty = true
             onLoadMore()
         }
     }
 
     if (items.isEmpty()) {
-        if (hitStart) {
-            EmptyTabContent(icon = painterResource(Res.drawable.ic_folder), text = stringResource(Res.string.no_files_found))
-        } else {
+        if (!hitStart && isPaginating) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 CircularWavyProgressIndicator()
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) {
+                    EmptyTabContent(icon = painterResource(Res.drawable.ic_folder), text = stringResource(Res.string.no_files_found))
+                }
+                if (!hitStart) {
+                    LoadMoreButton(isLoading = false, onClick = onLoadMore)
+                }
             }
         }
         return
@@ -708,6 +741,10 @@ private fun FilesList(
                 ) {
                     CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
                 }
+            }
+        } else if (!hitStart) {
+            item(key = "load_more") {
+                LoadMoreButton(isLoading = false, onClick = onLoadMore)
             }
         }
     }
@@ -812,12 +849,13 @@ private fun LinksList(
     links: List<ExtractedLink>,
     isPaginating: Boolean,
     hitStart: Boolean,
+    autoPagination: Boolean,
     onLoadMore: () -> Unit,
     onLinkClick: (String) -> Unit
 ) {
     val listState = rememberLazyListState()
 
-    val shouldPaginate by remember {
+    val shouldPaginate by remember(hitStart, isPaginating) {
         derivedStateOf {
             val layoutInfo = listState.layoutInfo
             val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
@@ -826,28 +864,37 @@ private fun LinksList(
         }
     }
 
-    LaunchedEffect(shouldPaginate) {
-        if (shouldPaginate) {
+    LaunchedEffect(shouldPaginate, autoPagination) {
+        if (autoPagination && shouldPaginate) {
             onLoadMore()
         }
     }
 
-    // Auto-paginate when empty and not hit start yet
+    // One auto load when the tab starts empty; the footer takes over after it.
+    var autoLoadedEmpty by remember { mutableStateOf(false) }
     LaunchedEffect(links.isEmpty(), hitStart, isPaginating) {
-        if (links.isEmpty() && !hitStart && !isPaginating) {
+        if (autoPagination && !autoLoadedEmpty && links.isEmpty() && !hitStart && !isPaginating) {
+            autoLoadedEmpty = true
             onLoadMore()
         }
     }
 
     if (links.isEmpty()) {
-        if (hitStart) {
-            EmptyTabContent(icon = painterResource(Res.drawable.ic_link), text = stringResource(Res.string.no_links_found))
-        } else {
+        if (!hitStart && isPaginating) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) {
+                    EmptyTabContent(icon = painterResource(Res.drawable.ic_link), text = stringResource(Res.string.no_links_found))
+                }
+                if (!hitStart) {
+                    LoadMoreButton(isLoading = false, onClick = onLoadMore)
+                }
             }
         }
         return
@@ -872,6 +919,10 @@ private fun LinksList(
                 ) {
                     CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
                 }
+            }
+        } else if (!hitStart) {
+            item(key = "load_more") {
+                LoadMoreButton(isLoading = false, onClick = onLoadMore)
             }
         }
     }

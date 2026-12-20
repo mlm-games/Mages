@@ -36,7 +36,8 @@ data class MediaGalleryUiState(
     val isSelectionMode: Boolean = false,
     val selectedIds: Set<String> = emptySet(),
     val settingBlocksPreviews: Boolean = false,
-    val previewsEnabledForSession: Boolean = false
+    val previewsEnabledForSession: Boolean = false,
+    val autoPagination: Boolean = false
 ) {
     val previewsBlocked: Boolean get() = settingBlocksPreviews && !previewsEnabledForSession
     val isPaginating: Boolean
@@ -144,15 +145,16 @@ class MediaGalleryViewModel(
     init {
         observeTimeline()
         observePaginationStatus()
-        observePreviewPolicy()
+        observeSettings()
     }
 
-    private fun observePreviewPolicy() {
+    private fun observeSettings() {
         launch {
             settings.collect { current ->
                 updateState {
                     copy(
-                        settingBlocksPreviews = !current.mediaPreviews.allowsMediaPreviews(isPrivateRoom = null)
+                        settingBlocksPreviews = !current.mediaPreviews.allowsMediaPreviews(isPrivateRoom = null),
+                        autoPagination = current.autoBackPagination,
                     )
                 }
             }
@@ -258,7 +260,7 @@ class MediaGalleryViewModel(
 
         backPaginationSession.startSession(
             paginateOnce = {
-                runSafe { service.paginateBack(roomId, PAGE_SIZE).getOrDefault(false) } ?: false
+                service.paginateBack(roomId, PAGE_SIZE).getOrThrow()
             },
             shouldStop = {
                 currentState.allEvents.size > countBefore
