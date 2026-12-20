@@ -694,7 +694,9 @@ pub(crate) const MAX_AVATAR_MEDIA_BYTES: usize = 4 * 1024 * 1024;
 
 #[cfg(not(target_family = "wasm"))]
 pub(crate) fn sniff_image_extension(data: &[u8]) -> &'static str {
-    if data.starts_with(&[0x89, b'P', b'N', b'G']) {
+    if data.starts_with(&[0x1F, 0x8B]) {
+        "tgs"
+    } else if data.starts_with(&[0x89, b'P', b'N', b'G']) {
         "png"
     } else if data.starts_with(b"GIF87a") || data.starts_with(b"GIF89a") {
         "gif"
@@ -3603,7 +3605,7 @@ impl Client {
                 .to_hex()
                 .to_string();
             let stem = format!("mxc_thumb_{key}");
-            for ext in ["gif", "webp", "png", "jpg", "img"] {
+            for ext in ["gif", "webp", "tgs", "png", "jpg", "img"] {
                 let cached = dir.join(format!("{stem}.{ext}"));
                 if cached.metadata().map(|m| m.is_file() && m.len() > 0).unwrap_or(false) {
                     return Ok(cached.to_string_lossy().to_string());
@@ -3676,7 +3678,7 @@ impl Client {
             platform::ensure_dir(&dir);
             let key = blake3::hash(mxc_uri.as_bytes()).to_hex().to_string();
             let stem = format!("mxc_full_{key}");
-            for ext in ["gif", "webp", "png", "jpg", "img"] {
+            for ext in ["gif", "webp", "tgs", "png", "jpg", "img"] {
                 let cached = dir.join(format!("{stem}.{ext}"));
                 if cached.metadata().map(|m| m.is_file() && m.len() > 0).unwrap_or(false) {
                     return Ok(cached.to_string_lossy().to_string());

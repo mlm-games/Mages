@@ -8,6 +8,8 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.github.panpf.sketch.AsyncImage as SketchAsyncImage
+import org.mlm.mages.platform.isTgsSticker
+import org.mlm.mages.ui.components.sticker.TgsSticker
 import org.mlm.mages.ui.util.isAnimatedImagePath
 
 /**
@@ -22,7 +24,15 @@ fun AnimatedImage(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,
 ) {
-    if (isAnimatedImagePath(path)) {
+    if (isTgsSticker(null, path)) {
+        TgsSticker(
+            source = path,
+            modifier = modifier,
+            contentDescription = contentDescription,
+            animate = true,
+            contentScale = contentScale,
+        )
+    } else if (isAnimatedImagePath(path)) {
         SketchAsyncImage(
             uri = path,
             contentDescription = contentDescription,

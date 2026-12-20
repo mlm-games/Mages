@@ -133,7 +133,9 @@ pub fn base64_encode(data: &[u8]) -> Result<String, JsValue> {
 }
 
 fn sniff_image_mime(data: &[u8]) -> &'static str {
-    if data.starts_with(&[0x89, b'P', b'N', b'G']) {
+    if data.starts_with(&[0x1F, 0x8B]) {
+        "application/x-tgsticker"
+    } else if data.starts_with(&[0x89, b'P', b'N', b'G']) {
         "image/png"
     } else if data.starts_with(b"GIF87a") || data.starts_with(b"GIF89a") {
         "image/gif"
