@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
@@ -139,21 +140,31 @@ fun MemberActionsSheet(
     val shareFailedLabel = stringResource(Res.string.share_failed)
     val profileLink = remember(member.userId) { matrixToUserLink(member.userId) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    // Banner: the picture fades into the sheet so the header stays readable, and
+    // it takes over the top edge from the drag handle while it is shown.
+    val bannerMxc = profileCard?.bannerUrl?.takeIf { it.startsWith("mxc://") }
+    var bannerPath by remember(bannerMxc) { mutableStateOf<String?>(null) }
+    LaunchedEffect(bannerMxc) {
+        bannerPath = bannerMxc?.let {
+            runCatching { service.avatars.resolve(it, px = 512, crop = false) }.getOrNull()
+        }
+    }
+    val shownBanner = bannerPath
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = if (shownBanner == null) {
+            { BottomSheetDefaults.DragHandle() }
+        } else {
+            null
+        },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = Spacing.xxl)
         ) {
-            // Banner: the picture fades into the sheet so the header stays readable.
-            val bannerMxc = profileCard?.bannerUrl?.takeIf { it.startsWith("mxc://") }
-            var bannerPath by remember(bannerMxc) { mutableStateOf<String?>(null) }
-            LaunchedEffect(bannerMxc) {
-                bannerPath = bannerMxc?.let {
-                    runCatching { service.avatars.resolve(it, px = 512, crop = false) }.getOrNull()
-                }
-            }
-            val shownBanner = bannerPath
             if (shownBanner != null) {
                 Box(
                     modifier = Modifier
@@ -177,6 +188,25 @@ fun MemberActionsSheet(
                                     listOf(Color.Transparent, MaterialTheme.colorScheme.surfaceContainerLow)
                                 )
                             )
+                    )
+                    // A scrim keeps the grabber readable over any picture.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent)
+                                )
+                            )
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 10.dp)
+                            .width(36.dp)
+                            .height(4.dp)
+                            .background(Color.White.copy(alpha = 0.9f), CircleShape)
                     )
                 }
             }
