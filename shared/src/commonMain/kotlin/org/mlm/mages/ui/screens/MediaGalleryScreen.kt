@@ -206,6 +206,7 @@ fun MediaGalleryScreen(
                             isPaginating = state.showFooterLoader,
                             hitStart = state.hitStart,
                             autoPagination = state.autoPagination,
+                            loadedCount = state.allEvents.size,
                             onLoadMore = viewModel::loadMore,
                             onItemClick = { event ->
                                 if (state.isSelectionMode) {
@@ -226,6 +227,7 @@ fun MediaGalleryScreen(
                             isPaginating = state.showFooterLoader,
                             hitStart = state.hitStart,
                             autoPagination = state.autoPagination,
+                            loadedCount = state.allEvents.size,
                             onLoadMore = viewModel::loadMore,
                             onItemClick = { event ->
                                 if (state.isSelectionMode) {
@@ -245,6 +247,7 @@ fun MediaGalleryScreen(
                             isPaginating = state.showFooterLoader,
                             hitStart = state.hitStart,
                             autoPagination = state.autoPagination,
+                            loadedCount = state.allEvents.size,
                             onLoadMore = viewModel::loadMore,
                             onItemClick = { event ->
                                 if (state.isSelectionMode) {
@@ -262,6 +265,7 @@ fun MediaGalleryScreen(
                             isPaginating = state.showFooterLoader,
                             hitStart = state.hitStart,
                             autoPagination = state.autoPagination,
+                            loadedCount = state.allEvents.size,
                             onLoadMore = viewModel::loadMore,
                             onLinkClick = { url ->
                                 runCatching { uriHandler.openUri(url) }
@@ -373,6 +377,7 @@ fun MediaGrid(
     isPaginating: Boolean,
     hitStart: Boolean,
     autoPagination: Boolean,
+    loadedCount: Int,
     onLoadMore: () -> Unit,
     onItemClick: (MessageEvent) -> Unit,
     onItemLongClick: (MessageEvent) -> Unit
@@ -384,32 +389,14 @@ fun MediaGrid(
         buildGalleryItems(items.sortedByDescending { it.timestampMs })
     }
 
-    val shouldPaginate by remember(hitStart, isPaginating) {
-        derivedStateOf {
-            val layoutInfo = gridState.layoutInfo
-            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-            val total = layoutInfo.totalItemsCount
-            !hitStart && !isPaginating && total > 0 && lastVisible >= total - 8
-        }
-    }
-
-    // Chains across sessions while the list stays near its end: the session
-    // state alone only gives one false->true edge, which a short list never leaves.
+    // With auto pagination on, keep pulling pages until the room start or a page
+    // that adds nothing; otherwise only the footer button loads more.
     var lastAutoLoadCount by remember { mutableStateOf(-1) }
-    LaunchedEffect(shouldPaginate, autoPagination, isPaginating) {
-        if (!autoPagination || !shouldPaginate || isPaginating) return@LaunchedEffect
-        if (galleryItems.size == lastAutoLoadCount) return@LaunchedEffect
-        lastAutoLoadCount = galleryItems.size
+    LaunchedEffect(autoPagination, isPaginating, hitStart, loadedCount) {
+        if (!autoPagination || isPaginating || hitStart) return@LaunchedEffect
+        if (loadedCount == lastAutoLoadCount) return@LaunchedEffect
+        lastAutoLoadCount = loadedCount
         onLoadMore()
-    }
-
-    // One auto load when the tab starts empty; the footer takes over after it.
-    var autoLoadedEmpty by remember { mutableStateOf(false) }
-    LaunchedEffect(galleryItems.isEmpty(), hitStart, isPaginating) {
-        if (autoPagination && !autoLoadedEmpty && galleryItems.isEmpty() && !hitStart && !isPaginating) {
-            autoLoadedEmpty = true
-            onLoadMore()
-        }
     }
 
     if (galleryItems.isEmpty()) {
@@ -667,38 +654,21 @@ private fun FilesList(
     isPaginating: Boolean,
     hitStart: Boolean,
     autoPagination: Boolean,
+    loadedCount: Int,
     onLoadMore: () -> Unit,
     onItemClick: (MessageEvent) -> Unit,
     onItemLongClick: (MessageEvent) -> Unit
 ) {
     val listState = rememberLazyListState()
 
-    val shouldPaginate by remember(hitStart, isPaginating) {
-        derivedStateOf {
-            val layoutInfo = listState.layoutInfo
-            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-            val total = layoutInfo.totalItemsCount
-            !hitStart && !isPaginating && total > 0 && lastVisible >= total - 8
-        }
-    }
-
-    // Chains across sessions while the list stays near its end: the session
-    // state alone only gives one false->true edge, which a short list never leaves.
+    // With auto pagination on, keep pulling pages until the room start or a page
+    // that adds nothing; otherwise only the footer button loads more.
     var lastAutoLoadCount by remember { mutableStateOf(-1) }
-    LaunchedEffect(shouldPaginate, autoPagination, isPaginating) {
-        if (!autoPagination || !shouldPaginate || isPaginating) return@LaunchedEffect
-        if (items.size == lastAutoLoadCount) return@LaunchedEffect
-        lastAutoLoadCount = items.size
+    LaunchedEffect(autoPagination, isPaginating, hitStart, loadedCount) {
+        if (!autoPagination || isPaginating || hitStart) return@LaunchedEffect
+        if (loadedCount == lastAutoLoadCount) return@LaunchedEffect
+        lastAutoLoadCount = loadedCount
         onLoadMore()
-    }
-
-    // One auto load when the tab starts empty; the footer takes over after it.
-    var autoLoadedEmpty by remember { mutableStateOf(false) }
-    LaunchedEffect(items.isEmpty(), hitStart, isPaginating) {
-        if (autoPagination && !autoLoadedEmpty && items.isEmpty() && !hitStart && !isPaginating) {
-            autoLoadedEmpty = true
-            onLoadMore()
-        }
     }
 
     if (items.isEmpty()) {
@@ -858,37 +828,20 @@ private fun LinksList(
     isPaginating: Boolean,
     hitStart: Boolean,
     autoPagination: Boolean,
+    loadedCount: Int,
     onLoadMore: () -> Unit,
     onLinkClick: (String) -> Unit
 ) {
     val listState = rememberLazyListState()
 
-    val shouldPaginate by remember(hitStart, isPaginating) {
-        derivedStateOf {
-            val layoutInfo = listState.layoutInfo
-            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-            val total = layoutInfo.totalItemsCount
-            !hitStart && !isPaginating && total > 0 && lastVisible >= total - 8
-        }
-    }
-
-    // Chains across sessions while the list stays near its end: the session
-    // state alone only gives one false->true edge, which a short list never leaves.
+    // With auto pagination on, keep pulling pages until the room start or a page
+    // that adds nothing; otherwise only the footer button loads more.
     var lastAutoLoadCount by remember { mutableStateOf(-1) }
-    LaunchedEffect(shouldPaginate, autoPagination, isPaginating) {
-        if (!autoPagination || !shouldPaginate || isPaginating) return@LaunchedEffect
-        if (links.size == lastAutoLoadCount) return@LaunchedEffect
-        lastAutoLoadCount = links.size
+    LaunchedEffect(autoPagination, isPaginating, hitStart, loadedCount) {
+        if (!autoPagination || isPaginating || hitStart) return@LaunchedEffect
+        if (loadedCount == lastAutoLoadCount) return@LaunchedEffect
+        lastAutoLoadCount = loadedCount
         onLoadMore()
-    }
-
-    // One auto load when the tab starts empty; the footer takes over after it.
-    var autoLoadedEmpty by remember { mutableStateOf(false) }
-    LaunchedEffect(links.isEmpty(), hitStart, isPaginating) {
-        if (autoPagination && !autoLoadedEmpty && links.isEmpty() && !hitStart && !isPaginating) {
-            autoLoadedEmpty = true
-            onLoadMore()
-        }
     }
 
     if (links.isEmpty()) {
