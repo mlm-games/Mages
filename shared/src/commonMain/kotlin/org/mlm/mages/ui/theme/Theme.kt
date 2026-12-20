@@ -53,6 +53,13 @@ private val DarkColorScheme = darkColorScheme(
     onTertiaryContainer = Color(0xFFFFD8E4)
 )
 
+/**
+ * Foregrounds for the true-black theme: pure white on black is the worst case
+ * for AMOLED burn-in, and these still clear AAA contrast against black.
+ */
+private val OledForeground = Color(0xFFA9A9A9)
+private val OledForegroundVariant = Color(0xFFA1A1A1)
+
 private val LightColorScheme = lightColorScheme(
     primary = AppColors.Purple40,
     secondary = AppColors.PurpleGrey40,
@@ -119,6 +126,9 @@ fun MainTheme(
     val colorScheme = if (darkTheme && oledBlack) {
         if (oledGreyRamp) {
             baseScheme.copy(
+                onBackground = OledForeground,
+                onSurface = OledForeground,
+                onSurfaceVariant = OledForegroundVariant,
                 background = Color.Black,
                 surface = Color.Black,
                 surfaceDim = Color.Black,
@@ -135,6 +145,9 @@ fun MainTheme(
             )
         } else {
             baseScheme.copy(
+                onBackground = OledForeground,
+                onSurface = OledForeground,
+                onSurfaceVariant = OledForegroundVariant,
                 background = Color.Black,
                 surface = Color.Black,
                 surfaceDim = Color.Black,
