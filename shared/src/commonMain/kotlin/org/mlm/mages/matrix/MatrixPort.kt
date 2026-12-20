@@ -899,6 +899,9 @@ data class OwnProfile(
     val callJoinedTsMs: Long? = null,
 )
 
+/** Client convention (Commet) for an MSC4133 profile banner image. */
+const val PROFILE_BANNER_FIELD = "chat.commet.profile_banner"
+
 /** One MSC4133 extended profile field, with its value as plain text. */
 @Serializable
 data class ProfileField(val name: String, val value: String)

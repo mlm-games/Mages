@@ -653,6 +653,7 @@ data class SecurityUiState(
     val isLoadingProfile: Boolean = false,
     val isSavingProfile: Boolean = false,
     val ownAvatarPath: String? = null,
+    val ownBannerPath: String? = null,
     val canSetProfileFields: Boolean = false,
     val profileFields: List<ProfileField> = emptyList(),
     val isSavingProfileField: Boolean = false,

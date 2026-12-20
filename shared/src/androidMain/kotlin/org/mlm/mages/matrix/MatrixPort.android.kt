@@ -2368,6 +2368,7 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
                         bio = it.bio,
                         statusEmoji = it.statusEmoji,
                         statusText = it.statusText,
+                        bannerUrl = it.bannerUrl,
                     )
                 }
         }

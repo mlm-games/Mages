@@ -22,6 +22,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import coil3.request.crossfade
+import coil3.request.ImageRequest
+import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -74,6 +81,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.mlm.mages.matrix.DeviceSummary
 import org.mlm.mages.matrix.MatrixPort
 import org.mlm.mages.matrix.OwnProfile
+import org.mlm.mages.matrix.PROFILE_BANNER_FIELD
 import org.mlm.mages.matrix.ProfileField
 import org.mlm.mages.matrix.isMatrixUserId
 import org.mlm.mages.platform.toTransferItem
@@ -114,7 +122,6 @@ private sealed interface SecuritySheet {
 
 private const val TIME_ZONE_FIELD = "m.tz"
 private const val BIOGRAPHY_FIELD = "gay.fomx.biography"
-private const val BANNER_FIELD = "chat.commet.profile_banner"
 private const val SETTINGS_TAB_INDEX = 2
 private const val PASSWORD_MIN_LENGTH = 8
 
@@ -353,6 +360,7 @@ fun SecurityScreen(
                     onOpenAccountManagement = { url -> uriHandler.openUri(url) },
                     canSetProfileFields = state.canSetProfileFields,
                     profileFields = state.profileFields,
+                    bannerPath = state.ownBannerPath,
                     isSavingField = state.isSavingProfileField,
                     onSaveField = viewModel::saveProfileField,
                     onDeleteField = viewModel::deleteProfileField,
@@ -720,6 +728,7 @@ private fun ProfileTab(
     onOpenAccountManagement: (String) -> Unit,
     canSetProfileFields: Boolean,
     profileFields: List<ProfileField>,
+    bannerPath: String?,
     isSavingField: Boolean,
     onSaveField: (String, String) -> Unit,
     onPickBanner: ((String, String) -> Unit) -> Unit,
@@ -742,6 +751,7 @@ private fun ProfileTab(
     var statusEditorOpen by remember(accountId) { mutableStateOf(false) }
     var statusEmoji by remember(accountId, profile?.statusEmoji) { mutableStateOf(profile?.statusEmoji.orEmpty()) }
     var statusText by remember(accountId, profile?.statusText) { mutableStateOf(profile?.statusText.orEmpty()) }
+    var pickedBannerPath by remember(accountId, bannerPath) { mutableStateOf<String?>(null) }
     val biographyFieldValue = profileFields.firstOrNull { it.name == BIOGRAPHY_FIELD }?.value
     var biography by remember(accountId, biographyFieldValue) {
         mutableStateOf(biographyBody(biographyFieldValue))
@@ -1027,6 +1037,66 @@ private fun ProfileTab(
                 )
             }
 
+        if (canSetProfileFields) {
+            val shownBannerPath = pickedBannerPath ?: bannerPath
+            if (shownBannerPath != null) {
+                item {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalPlatformContext.current)
+                            .data(shownBannerPath)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = stringResource(Res.string.profile_banner),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.lg)
+                            .height(96.dp)
+                            .clip(MaterialTheme.shapes.medium),
+                    )
+                }
+            }
+            item {
+                val hasBanner = profileFields.any { it.name == PROFILE_BANNER_FIELD }
+                ListItem(
+                    headlineContent = { Text(stringResource(Res.string.profile_banner)) },
+                    leadingContent = {
+                        Icon(
+                            painterResource(Res.drawable.ic_image),
+                            null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    trailingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(
+                                onClick = {
+                                    onPickBanner { path, mime ->
+                                        pickedBannerPath = path
+                                        onSaveBanner(path, mime)
+                                    }
+                                },
+                                enabled = !isSaving && !isSavingField
+                            ) {
+                                Text(stringResource(Res.string.profile_banner_set))
+                            }
+                            if (hasBanner) {
+                                IconButton(
+                                    onClick = { onDeleteField(PROFILE_BANNER_FIELD) },
+                                    enabled = !isSaving && !isSavingField
+                                ) {
+                                    Icon(
+                                        painterResource(Res.drawable.ic_delete),
+                                        stringResource(Res.string.profile_banner_remove)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                )
+            }
+        }
+
             item {
                 Column(
                     modifier = Modifier
@@ -1063,45 +1133,6 @@ private fun ProfileTab(
 
         if (canSetProfileFields) {
             item {
-                val hasBanner = profileFields.any { it.name == BANNER_FIELD }
-                ListItem(
-                    headlineContent = { Text(stringResource(Res.string.profile_banner)) },
-                    leadingContent = {
-                        Icon(
-                            painterResource(Res.drawable.ic_image),
-                            null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    trailingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(
-                                onClick = {
-                                    onPickBanner { path, mime -> onSaveBanner(path, mime) }
-                                },
-                                enabled = !isSaving && !isSavingField
-                            ) {
-                                Text(stringResource(Res.string.profile_banner_set))
-                            }
-                            if (hasBanner) {
-                                IconButton(
-                                    onClick = { onDeleteField(BANNER_FIELD) },
-                                    enabled = !isSaving && !isSavingField
-                                ) {
-                                    Icon(
-                                        painterResource(Res.drawable.ic_delete),
-                                        stringResource(Res.string.profile_banner_remove)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                )
-            }
-        }
-
-        if (canSetProfileFields) {
-            item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1130,7 +1161,7 @@ private fun ProfileTab(
                 }
             }
 
-            items(profileFields.filter { it.name != BIOGRAPHY_FIELD && it.name != BANNER_FIELD }, key = { it.name }) { field ->
+            items(profileFields.filter { it.name != BIOGRAPHY_FIELD && it.name != PROFILE_BANNER_FIELD }, key = { it.name }) { field ->
                 ListItem(
                     headlineContent = {
                         Text(

@@ -14,6 +14,7 @@ import mages.shared.generated.resources.*
 import org.mlm.mages.MatrixService
 import org.mlm.mages.matrix.ChangePasswordKind
 import org.mlm.mages.matrix.MatrixPort
+import org.mlm.mages.matrix.PROFILE_BANNER_FIELD
 import org.mlm.mages.settings.AppSettings
 import org.mlm.mages.settings.CopyUnifiedPushEndpointAction
 import org.mlm.mages.settings.OpenAboutAction
@@ -529,7 +530,13 @@ class SecurityViewModel(
             return
         }
         val fields = runCatching { port.ownProfileFields() }.getOrDefault(emptyList())
-        updateStateIfCurrent(version) { copy(canSetProfileFields = true, profileFields = fields) }
+        val bannerMxc = fields.firstOrNull { it.name == PROFILE_BANNER_FIELD }?.value
+        val bannerPath = bannerMxc?.let { mxc ->
+            runCatching { service.avatars.resolve(mxc, px = 512, crop = false) }.getOrNull()
+        }
+        updateStateIfCurrent(version) {
+            copy(canSetProfileFields = true, profileFields = fields, ownBannerPath = bannerPath)
+        }
     }
 
     fun saveProfileField(name: String, value: String) {
