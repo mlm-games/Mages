@@ -31,8 +31,8 @@ android {
         applicationId = "org.mlm.mages"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 2031
-        versionName = "5.6.0"
+        versionCode = 2041
+        versionName = "5.6.1"
 
         // have to keep versionName here for fdroid, do not change
 
