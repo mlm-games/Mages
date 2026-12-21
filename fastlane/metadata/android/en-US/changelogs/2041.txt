@@ -1,0 +1,1 @@
+- move the low contrast dimming to another setting (for oled theme)

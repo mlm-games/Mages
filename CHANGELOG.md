@@ -1,3 +1,8 @@
+## v5.6.1
+
+- move the low contrast dimming to another setting (for oled theme)
+
+
 ## v5.6.0
 
 - change amoled (icon) colors to be more amoled screen friendly / prevent burnin

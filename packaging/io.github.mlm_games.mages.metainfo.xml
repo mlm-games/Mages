@@ -46,6 +46,13 @@
     <content_attribute id="social-audio">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="5.6.1" date="2026-12-21" type="stable">
+      <description>
+        <ul>
+          <li>move the low contrast dimming to another setting (for oled theme)</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.6.0" date="2026-12-20" type="stable">
       <description>
         <ul>
