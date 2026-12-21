@@ -1582,6 +1582,8 @@
     <string name="send_later_unsupported">Máy chủ này không hỗ trợ gửi tin nhắn theo lịch.</string>
     <string name="schedule_one_attachment">Chỉ đặt lịch một tệp đính kèm mỗi lần.</string>
     <string name="setting_oled_grey_ramp">Giữ thang xám (ít thuần khiết hơn)</string>
+    <string name="setting_oled_dim_foregrounds">Làm dịu chữ trên nền đen tuyệt đối</string>
+    <string name="setting_oled_dim_foregrounds_description">Chữ và biểu tượng màu xám thay vì trắng, để giảm cháy màn hình AMOLED</string>
     <string name="setting_show_total_unread_badge">Hiển thị huy hiệu tổng chưa đọc</string>
     <string name="change_password">Đổi mật khẩu</string>
     <string name="change_password_description">Đổi mật khẩu dùng để đăng nhập vào tài khoản này</string>

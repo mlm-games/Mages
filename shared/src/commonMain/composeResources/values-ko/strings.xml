@@ -1581,6 +1581,8 @@
     <string name="send_later_unsupported">이 홈 서버는 메시지 예약 전송을 지원하지 않습니다.</string>
     <string name="schedule_one_attachment">첨부 파일은 한 번에 하나씩 예약하세요.</string>
     <string name="setting_oled_grey_ramp">회색 계단 유지 (덜 순수)</string>
+    <string name="setting_oled_dim_foregrounds">순수 검정에서 텍스트 흐리게</string>
+    <string name="setting_oled_dim_foregrounds_description">흰색 대신 회색 텍스트와 아이콘으로 AMOLED 번인을 줄입니다</string>
     <string name="setting_show_total_unread_badge">전체 읽지 않음 배지 표시</string>
     <string name="change_password">비밀번호 변경</string>
     <string name="change_password_description">이 계정으로 로그인할 때 쓰는 비밀번호를 변경합니다</string>

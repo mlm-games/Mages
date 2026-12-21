@@ -111,6 +111,7 @@ fun MainTheme(
     dynamicColors: Boolean = true,
     oledBlack: Boolean = false,
     oledGreyRamp: Boolean = false,
+    dimOledForegrounds: Boolean = false,
     use24HourTime: Boolean = true,
     fontFamily: FontFamily = FontFamily.Default,
     reduceMotion: Boolean = false,
@@ -126,9 +127,9 @@ fun MainTheme(
     val colorScheme = if (darkTheme && oledBlack) {
         if (oledGreyRamp) {
             baseScheme.copy(
-                onBackground = OledForeground,
-                onSurface = OledForeground,
-                onSurfaceVariant = OledForegroundVariant,
+                onBackground = if (dimOledForegrounds) OledForeground else baseScheme.onBackground,
+                onSurface = if (dimOledForegrounds) OledForeground else baseScheme.onSurface,
+                onSurfaceVariant = if (dimOledForegrounds) OledForegroundVariant else baseScheme.onSurfaceVariant,
                 background = Color.Black,
                 surface = Color.Black,
                 surfaceDim = Color.Black,
@@ -145,9 +146,9 @@ fun MainTheme(
             )
         } else {
             baseScheme.copy(
-                onBackground = OledForeground,
-                onSurface = OledForeground,
-                onSurfaceVariant = OledForegroundVariant,
+                onBackground = if (dimOledForegrounds) OledForeground else baseScheme.onBackground,
+                onSurface = if (dimOledForegrounds) OledForeground else baseScheme.onSurface,
+                onSurfaceVariant = if (dimOledForegrounds) OledForegroundVariant else baseScheme.onSurfaceVariant,
                 background = Color.Black,
                 surface = Color.Black,
                 surfaceDim = Color.Black,

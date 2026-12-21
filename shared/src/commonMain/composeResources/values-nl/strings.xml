@@ -1582,6 +1582,8 @@
     <string name="send_later_unsupported">Deze homeserver ondersteunt geen geplande berichten.</string>
     <string name="schedule_one_attachment">Plan één bijlage tegelijk.</string>
     <string name="setting_oled_grey_ramp">Grijstrap behouden (minder zuiver)</string>
+    <string name="setting_oled_dim_foregrounds">Tekst dimmen op puur zwart</string>
+    <string name="setting_oled_dim_foregrounds_description">Grijze tekst en pictogrammen in plaats van wit, om AMOLED-inbranden te beperken</string>
     <string name="setting_show_total_unread_badge">Totaal ongelezen-badge weergeven</string>
     <string name="change_password">Wachtwoord wijzigen</string>
     <string name="change_password_description">Wijzig het wachtwoord waarmee je op dit account inlogt</string>

@@ -1582,6 +1582,8 @@
     <string name="send_later_unsupported">این سرور از زمان‌بندی پیام‌ها پشتیبانی نمی‌کند.</string>
     <string name="schedule_one_attachment">هر بار فقط یک پیوست را زمان بندی کنید.</string>
     <string name="setting_oled_grey_ramp">حفظ طیف خاکستری (کمتر خالص)</string>
+    <string name="setting_oled_dim_foregrounds">کم‌کردن روشنایی متن روی مشکی خالص</string>
+    <string name="setting_oled_dim_foregrounds_description">متن و نمادهای خاکستری به جای سفید، برای کاهش سوختگی نمایشگر AMOLED</string>
     <string name="setting_show_total_unread_badge">نمایش نشانگر کل خوانده نشده</string>
     <string name="change_password">تغییر گذرواژه</string>
     <string name="change_password_description">گذرواژهٔ مورد استفاده برای ورود به این حساب را تغییر دهید</string>

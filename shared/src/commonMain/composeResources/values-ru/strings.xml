@@ -1584,6 +1584,8 @@
     <string name="send_later_unsupported">Этот сервер не поддерживает отложенную отправку сообщений.</string>
     <string name="schedule_one_attachment">Планируйте по одному вложению за раз.</string>
     <string name="setting_oled_grey_ramp">Сохранить серую шкалу (менее чисто)</string>
+    <string name="setting_oled_dim_foregrounds">Приглушить текст на чистом чёрном</string>
+    <string name="setting_oled_dim_foregrounds_description">Серый текст и значки вместо белых, чтобы уменьшить выгорание AMOLED</string>
     <string name="setting_show_total_unread_badge">Показывать общий значок непрочитанных</string>
     <string name="change_password">Изменить пароль</string>
     <string name="change_password_description">Изменить пароль, который используется для входа в эту учётную запись</string>

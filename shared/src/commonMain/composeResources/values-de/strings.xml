@@ -1582,6 +1582,8 @@
     <string name="send_later_unsupported">Dieser Homeserver unterstützt keine geplanten Nachrichten.</string>
     <string name="schedule_one_attachment">Jeweils nur einen Anhang planen.</string>
     <string name="setting_oled_grey_ramp">Graustufen behalten (weniger rein)</string>
+    <string name="setting_oled_dim_foregrounds">Text auf reinem Schwarz dämpfen</string>
+    <string name="setting_oled_dim_foregrounds_description">Grauer Text und Symbole statt weiß, um AMOLED-Einbrennen zu verringern</string>
     <string name="setting_show_total_unread_badge">Gesamt-Ungelesen-Abzeichen anzeigen</string>
     <string name="change_password">Passwort ändern</string>
     <string name="change_password_description">Das Passwort ändern, mit dem du dich bei diesem Konto anmeldest</string>

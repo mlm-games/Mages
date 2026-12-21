@@ -1582,6 +1582,8 @@
     <string name="send_later_unsupported">Tämä kotipalvelin ei tue ajastettuja viestejä.</string>
     <string name="schedule_one_attachment">Ajasta yksi liite kerrallaan.</string>
     <string name="setting_oled_grey_ramp">Säilytä harmaa asteikko (vähemmän puhdas)</string>
+    <string name="setting_oled_dim_foregrounds">Himmenna teksti puhtaalla mustalla</string>
+    <string name="setting_oled_dim_foregrounds_description">Harmaa teksti ja kuvakkeet valkoisen sijaan, AMOLED-kiinnipalamisen vähentämiseksi</string>
     <string name="setting_show_total_unread_badge">Näytä lukemattomien kokonaismerkki</string>
     <string name="change_password">Vaihda salasana</string>
     <string name="change_password_description">Vaihda tähän tiliin kirjautumiseen käytetty salasana</string>

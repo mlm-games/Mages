@@ -1698,6 +1698,8 @@
     <string name="send_later_unsupported">Este servidor no admite los mensajes programados.</string>
     <string name="schedule_one_attachment">Programa un archivo adjunto a la vez.</string>
     <string name="setting_oled_grey_ramp">Mantener escala de grises (menos pura)</string>
+    <string name="setting_oled_dim_foregrounds">Atenuar el texto sobre negro puro</string>
+    <string name="setting_oled_dim_foregrounds_description">Texto e iconos grises en vez de blancos, para reducir el desgaste de la AMOLED</string>
     <string name="setting_show_total_unread_badge">Mostrar distintivo de no leídos totales</string>
     <string name="change_password">Cambiar contraseña</string>
     <string name="change_password_description">Cambia la contraseña que usas para entrar a esta cuenta</string>

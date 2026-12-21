@@ -1581,6 +1581,8 @@
     <string name="send_later_unsupported">此伺服器不支援排程傳送訊息。</string>
     <string name="schedule_one_attachment">每次只排程一個附件。</string>
     <string name="setting_oled_grey_ramp">保留灰階（不那麼純）</string>
+    <string name="setting_oled_dim_foregrounds">在純黑背景上柔化文字</string>
+    <string name="setting_oled_dim_foregrounds_description">用灰色文字和圖示代替白色，以減少 AMOLED 烙印</string>
     <string name="setting_show_total_unread_badge">顯示全部未讀標記</string>
     <string name="change_password">修改密碼</string>
     <string name="change_password_description">修改用於登入此帳號的密碼</string>

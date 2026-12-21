@@ -1581,6 +1581,8 @@
     <string name="send_later_unsupported">このホームサーバーはメッセージの予約送信に対応していません。</string>
     <string name="schedule_one_attachment">添付ファイルは一度に1つずつ予約してください。</string>
     <string name="setting_oled_grey_ramp">グレー階調を維持する（純粋度は低め）</string>
+    <string name="setting_oled_dim_foregrounds">純黒でテキストを抑える</string>
+    <string name="setting_oled_dim_foregrounds_description">白ではなくグレーの文字とアイコンで AMOLED の焼き付きを軽減します</string>
     <string name="setting_show_total_unread_badge">未読総数バッジを表示</string>
     <string name="change_password">パスワードを変更</string>
     <string name="change_password_description">このアカウントへのログインに使うパスワードを変更します</string>

@@ -659,6 +659,8 @@
     <string name="setting_dynamic_colors_description">Use Material You colors (Android 12+)</string>
     <string name="setting_oled_black">Pure black (OLED)</string>
     <string name="setting_oled_grey_ramp">Keep grey ramp (less pure)</string>
+    <string name="setting_oled_dim_foregrounds">Dim text on pure black</string>
+    <string name="setting_oled_dim_foregrounds_description">Grey text and icons instead of white, to reduce AMOLED burn-in</string>
     <string name="setting_show_total_unread_badge">Show total unread badge</string>
     <string name="change_password">Change password</string>
     <string name="change_password_description">Change the password used to sign in to this account</string>

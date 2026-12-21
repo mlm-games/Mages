@@ -1584,6 +1584,8 @@
     <string name="send_later_unsupported">שרת זה אינו תומך בהודעות מתוזמנות.</string>
     <string name="schedule_one_attachment">תזמן קובץ מצורף אחד בכל פעם.</string>
     <string name="setting_oled_grey_ramp">שמור מדרגות אפור (פחות טהור)</string>
+    <string name="setting_oled_dim_foregrounds">עמעום טקסט על שחור מוחלט</string>
+    <string name="setting_oled_dim_foregrounds_description">טקסט וסמלים באפור במקום לבן, כדי לצמצם את צריבת ה-AMOLED</string>
     <string name="setting_show_total_unread_badge">הצג תג סך הלא-נקרא</string>
     <string name="change_password">שינוי סיסמה</string>
     <string name="change_password_description">שינוי הסיסמה המשמשת לכניסה לחשבון הזה</string>

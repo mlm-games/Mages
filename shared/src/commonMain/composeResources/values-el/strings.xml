@@ -1582,6 +1582,8 @@
     <string name="send_later_unsupported">Αυτός ο διακομιστής δεν υποστηρίζει προγραμματισμένα μηνύματα.</string>
     <string name="schedule_one_attachment">Προγραμματίστε ένα συνημμένο κάθε φορά.</string>
     <string name="setting_oled_grey_ramp">Διατήρηση γκρί κλίμακας (λιγότερο καθαρή)</string>
+    <string name="setting_oled_dim_foregrounds">Απαλότερο κείμενο στο απόλυτο μαύρο</string>
+    <string name="setting_oled_dim_foregrounds_description">Γκρι κείμενο και εικονίδια αντί για λευκά, για λιγότερο «κάψιμο» της AMOLED</string>
     <string name="setting_show_total_unread_badge">Εμφάνιση συνολικής σήμανσης μη αναγνωσμένων</string>
     <string name="change_password">Αλλαγή κωδικού πρόσβασης</string>
     <string name="change_password_description">Αλλαγή του κωδικού πρόσβασης που χρησιμοποιείς για αυτόν τον λογαριασμό</string>

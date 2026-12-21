@@ -157,9 +157,20 @@ data class AppSettings(
         titleKey = MagesSettingsKeys.OLED_GREY_RAMP,
         category = Appearance::class,
         type = Toggle::class,
-        key = "oled_grey_ramp"
+        key = "oled_grey_ramp",
+        dependsOn = "oledBlack",
     )
     val oledGreyRamp: Boolean = false,
+
+    @Setting(
+        titleKey = MagesSettingsKeys.OLED_DIM_FOREGROUNDS,
+        descriptionKey = MagesSettingsKeys.OLED_DIM_FOREGROUNDS_DESCRIPTION,
+        category = Appearance::class,
+        type = Toggle::class,
+        key = "oled_dim_foregrounds",
+        dependsOn = "oledBlack",
+    )
+    val oledDimForegrounds: Boolean = false,
 
     @Setting(
         titleKey = MagesSettingsKeys.USE_24_HOUR_TIME,

@@ -1582,6 +1582,8 @@
     <string name="send_later_unsupported">Bu sunucu zamanlanmış mesajları desteklemiyor.</string>
     <string name="schedule_one_attachment">Her seferinde bir ek zamanlayın.</string>
     <string name="setting_oled_grey_ramp">Gri skalayı kor (daha az saf)</string>
+    <string name="setting_oled_dim_foregrounds">Saf siyahta metni yumuşat</string>
+    <string name="setting_oled_dim_foregrounds_description">AMOLED yanmasını azaltmak için beyaz yerine gri metin ve simgeler</string>
     <string name="setting_show_total_unread_badge">Toplam okunmamış rozetini göster</string>
     <string name="change_password">Şifreyi değiştir</string>
     <string name="change_password_description">Bu hesapta oturum açmak için kullanılan şifreyi değiştir</string>

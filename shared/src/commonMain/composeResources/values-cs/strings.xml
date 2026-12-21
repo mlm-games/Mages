@@ -1584,6 +1584,8 @@
     <string name="send_later_unsupported">Tento domovský server nepodporuje plánované zprávy.</string>
     <string name="schedule_one_attachment">Naplánujte vždy jen jednu přílohu.</string>
     <string name="setting_oled_grey_ramp">Ponechat šedý přechod (méně čistá)</string>
+    <string name="setting_oled_dim_foregrounds">Ztlumit text na čisté černé</string>
+    <string name="setting_oled_dim_foregrounds_description">Šedý text a ikony místo bílých, aby se omezilo vypálení AMOLED</string>
     <string name="setting_show_total_unread_badge">Zobrazit celkový odznak nepřečtených</string>
     <string name="change_password">Změnit heslo</string>
     <string name="change_password_description">Změnit heslo používané k přihlášení k tomuto účtu</string>

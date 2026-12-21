@@ -1582,6 +1582,8 @@
     <string name="send_later_unsupported">Server ini tidak mendukung pesan terjadwal.</string>
     <string name="schedule_one_attachment">Jadwalkan satu lampiran setiap kali.</string>
     <string name="setting_oled_grey_ramp">Pertahankan gradasi abu-abu (kurang murni)</string>
+    <string name="setting_oled_dim_foregrounds">Redupkan teks di hitam pekat</string>
+    <string name="setting_oled_dim_foregrounds_description">Teks dan ikon abu-abu alih-alih putih, untuk mengurangi burn-in AMOLED</string>
     <string name="setting_show_total_unread_badge">Tampilkan lencana total belum dibaca</string>
     <string name="change_password">Ubah kata sandi</string>
     <string name="change_password_description">Ubah kata sandi yang dipakai untuk masuk ke akun ini</string>

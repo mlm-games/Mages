@@ -1584,6 +1584,8 @@
     <string name="send_later_unsupported">Ten serwer nie obsługuje zaplanowanych wiadomości.</string>
     <string name="schedule_one_attachment">Planuj po jednym załączniku.</string>
     <string name="setting_oled_grey_ramp">Zachowaj szarą skalę (mniej czysta)</string>
+    <string name="setting_oled_dim_foregrounds">Przygaszenie tekstu na czystej czerni</string>
+    <string name="setting_oled_dim_foregrounds_description">Szary tekst i ikony zamiast białych, aby ograniczyć wypalanie ekranu AMOLED</string>
     <string name="setting_show_total_unread_badge">Pokaż łączną plakietkę nieprzeczytanych</string>
     <string name="change_password">Zmień hasło</string>
     <string name="change_password_description">Zmień hasło używane do logowania na to konto</string>

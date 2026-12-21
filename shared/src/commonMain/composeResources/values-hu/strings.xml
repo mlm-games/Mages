@@ -1582,6 +1582,8 @@
     <string name="send_later_unsupported">Ez a kiszolgáló nem támogatja az ütemezett üzeneteket.</string>
     <string name="schedule_one_attachment">Egyszerre csak egy mellékletet ütemezzen.</string>
     <string name="setting_oled_grey_ramp">Szürke skála megtartása (kevésbé tiszta)</string>
+    <string name="setting_oled_dim_foregrounds">Szöveg halványítása tiszta feketén</string>
+    <string name="setting_oled_dim_foregrounds_description">Szürke szöveg és ikonok fehér helyett, az AMOLED beégés csökkentésére</string>
     <string name="setting_show_total_unread_badge">Összes olvasatlan jelvény megjelenítése</string>
     <string name="change_password">Jelszó megváltoztatása</string>
     <string name="change_password_description">Változtasd meg a fiókhoz használt jelszót</string>

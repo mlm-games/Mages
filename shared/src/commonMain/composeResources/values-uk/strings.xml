@@ -1584,6 +1584,8 @@
     <string name="send_later_unsupported">Цей сервер не підтримує заплановані повідомлення.</string>
     <string name="schedule_one_attachment">Плануйте по одному вкладенню за раз.</string>
     <string name="setting_oled_grey_ramp">Зберегти сіру шкалу (менш чисто)</string>
+    <string name="setting_oled_dim_foregrounds">Приглушити текст на чистому чорному</string>
+    <string name="setting_oled_dim_foregrounds_description">Сірий текст і значки замість білих, щоб зменшити вигорання AMOLED</string>
     <string name="setting_show_total_unread_badge">Показувати загальний значок непрочитаних</string>
     <string name="change_password">Змінити пароль</string>
     <string name="change_password_description">Змінити пароль, який використовується для входу в цей обліковий запис</string>
