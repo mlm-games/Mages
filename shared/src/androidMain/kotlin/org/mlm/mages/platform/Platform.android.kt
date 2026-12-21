@@ -2,17 +2,14 @@ package org.mlm.mages.platform
 
 import android.app.Activity
 import android.app.PictureInPictureParams
-import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -33,7 +30,6 @@ import okio.buffer
 import okio.sink
 import org.koin.mp.KoinPlatform
 import org.mlm.mages.content.TransferItem
-import org.mlm.mages.settings.AppIcon
 import java.io.File
 
 actual fun getDeviceDisplayName(): String = genericDeviceDisplayName("Mages (Android")
@@ -108,54 +104,6 @@ actual fun NavigationBarEffect(hide: Boolean) {
         }
     }
 }
-
-/**
- * Enables the launcher alias for [icon] and disables the other icon aliases.
- * Safe to call repeatedly; a no-op when the right alias is already active.
- */
-fun applyAppIcon(context: Context, icon: AppIcon) {
-    val manager = context.packageManager
-    val pkg = context.packageName
-    val target = ComponentName(pkg, "$pkg.${APP_ICON_ALIASES.getValue(icon)}")
-    val components = AppIcon.entries.map {
-        ComponentName(pkg, "$pkg.${APP_ICON_ALIASES.getValue(it)}")
-    }
-
-    // Enable the chosen entry before disabling the others, so the launcher
-    // never loses the app while the switch is in progress.
-    if (!manager.isEnabled(target)) {
-        manager.setComponentEnabledSetting(
-            target,
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            PackageManager.DONT_KILL_APP,
-        )
-    }
-    components
-        .filter { it != target && manager.isEnabled(it) }
-        .forEach { component ->
-            manager.setComponentEnabledSetting(
-                component,
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP,
-            )
-        }
-}
-
-private val APP_ICON_ALIASES = mapOf(
-    AppIcon.Default to "IconDefault",
-    AppIcon.Blue to "IconBlue",
-    AppIcon.Green to "IconGreen",
-    AppIcon.Amber to "IconAmber",
-)
-
-private fun PackageManager.isEnabled(component: ComponentName): Boolean =
-    when (getComponentEnabledSetting(component)) {
-        PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-        PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER,
-        PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED -> false
-        else -> component.className.endsWith(".${APP_ICON_ALIASES.getValue(AppIcon.Default)}")
-    }
 
 actual class CameraPickerLauncher(
     private val fileKitLauncher: PhotoResultLauncher
