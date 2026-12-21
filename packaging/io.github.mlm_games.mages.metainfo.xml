@@ -46,6 +46,13 @@
     <content_attribute id="social-audio">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="5.6.2" date="2026-12-21" type="stable">
+      <description>
+        <ul>
+          <li>revert icon change logic, is very buggy and causes launcher edited labels to reset (fdroid manifest repro failure too)</li>
+        </ul>
+      </description>
+    </release>
     <release version="5.6.1" date="2026-12-21" type="stable">
       <description>
         <ul>

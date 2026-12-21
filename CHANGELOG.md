@@ -1,3 +1,8 @@
+## v5.6.2
+
+- revert icon change logic, is very buggy and causes launcher edited labels to reset (fdroid manifest repro failure too)
+
+
 ## v5.6.1
 
 - move the low contrast dimming to another setting (for oled theme)

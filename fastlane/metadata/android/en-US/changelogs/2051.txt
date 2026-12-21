@@ -1,0 +1,1 @@
+- revert icon change logic, is very buggy and causes launcher edited labels to reset (fdroid manifest repro failure too)
