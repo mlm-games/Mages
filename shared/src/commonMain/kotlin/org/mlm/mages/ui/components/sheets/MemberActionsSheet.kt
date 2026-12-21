@@ -404,13 +404,12 @@ fun MemberActionsSheet(
                 onClick = { onIgnore(); onDismiss() }
             )
 
-            if (canModerate) {
-                AnimatedVisibility(
-                    visible = detailsReady,
-                    enter = detailEnter,
-                    exit = detailExit,
-                ) {
-                    Column {
+            AnimatedVisibility(
+                visible = detailsReady && canModerate,
+                enter = detailEnter,
+                exit = detailExit,
+            ) {
+                Column {
                         HorizontalDivider(Modifier.padding(vertical = Spacing.sm))
 
                         Text(
@@ -451,7 +450,6 @@ fun MemberActionsSheet(
                                 )
                             }
                         }
-                    }
                 }
             }
 
