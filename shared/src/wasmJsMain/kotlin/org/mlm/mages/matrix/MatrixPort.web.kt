@@ -1426,8 +1426,12 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
         return unitResult(result.ok, "set room name", result.error)
     }
 
-    override suspend fun setRoomTopic(roomId: String, topic: String): Result<Unit> {
-        val result = requireClient().setRoomTopic(roomId, topic).awaitResult()
+    override suspend fun setRoomTopic(
+        roomId: String,
+        topic: String,
+        formattedTopic: String?
+    ): Result<Unit> {
+        val result = requireClient().setRoomTopic(roomId, topic, formattedTopic).awaitResult()
         return unitResult(result.ok, "set room topic", result.error)
     }
 

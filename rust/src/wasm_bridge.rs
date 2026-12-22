@@ -539,7 +539,7 @@ wasm_delegate! { webffi_unit;
     "setRoomFavourite"     => set_room_favourite(room_id: String, fav: bool);
     "setRoomLowPriority"   => set_room_low_priority(room_id: String, low: bool);
     "setRoomName"          => set_room_name(room_id: String, name: String);
-    "setRoomTopic"         => set_room_topic(room_id: String, topic: String);
+    "setRoomTopic"         => set_room_topic(room_id: String, topic: String, formatted_topic: Option<String>);
     "setRoomDisplayName"   => set_room_display_name(room_id: String, name: String);
     "banUser"              => ban_user(room_id: String, user_id: String, reason: Option<String>);
     "unbanUser"            => unban_user(room_id: String, user_id: String, reason: Option<String>);

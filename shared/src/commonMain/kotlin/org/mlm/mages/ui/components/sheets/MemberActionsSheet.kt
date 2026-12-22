@@ -52,6 +52,7 @@ import org.mlm.mages.platform.ShareContent
 import org.mlm.mages.platform.ShareOutcome
 import org.mlm.mages.platform.rememberShareHandler
 import org.mlm.mages.ui.components.snackbar.SnackbarManager
+import org.mlm.mages.ui.components.core.FormattedBodyText
 
 @Composable
 fun MemberActionsSheet(
@@ -323,6 +324,7 @@ fun MemberActionsSheet(
             }
 
             val bio = profileCard?.bio?.takeIf { it.isNotBlank() }
+            val bioHtml = profileCard?.bioHtml?.takeIf { it.isNotBlank() }
             AnimatedVisibility(
                 visible = detailsReady && bio != null,
                 enter = detailEnter,
@@ -336,12 +338,14 @@ fun MemberActionsSheet(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                         shape = MaterialTheme.shapes.medium,
                     ) {
-                        Text(
-                            bio,
+                        FormattedBodyText(
+                            formattedBody = bioHtml,
+                            fallbackBody = bio,
                             modifier = Modifier.padding(Spacing.md),
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 6,
                             overflow = TextOverflow.Ellipsis,
+                            useMessageFontSize = false,
                         )
                     }
                 }

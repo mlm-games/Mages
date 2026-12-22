@@ -76,6 +76,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.JsonObject
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.mlm.mages.matrix.DeviceSummary
@@ -111,6 +112,7 @@ import org.mlm.mages.ui.theme.Spacing
 import org.mlm.mages.ui.util.popBack
 import org.mlm.mages.ui.viewmodel.QuickReactionsViewModel
 import org.mlm.mages.ui.viewmodel.SecurityViewModel
+import org.mlm.mages.ui.util.richTextFromMarkdown
 import org.jetbrains.compose.resources.stringResource
 import mages.shared.generated.resources.*
 import kotlin.reflect.KClass
@@ -1902,13 +1904,27 @@ private fun biographyBody(value: String?): String {
     return runCatching {
         val element = Json.parseToJsonElement(value)
         (element as? JsonPrimitive)?.contentOrNull
-            ?: element.jsonObject["m.text"]
-                ?.jsonArray?.firstOrNull()?.jsonObject?.get("body")?.jsonPrimitive?.contentOrNull
+            ?: element.jsonObject["m.text"]?.jsonArray?.let { texts ->
+                val plain = texts.mapNotNull { it as? JsonObject }.filter {
+                    val mime = it["mimetype"]?.jsonPrimitive?.contentOrNull
+                    mime == null || mime == "text/plain"
+                }
+                plain.firstOrNull()?.get("body")?.jsonPrimitive?.contentOrNull
+            }
     }.getOrNull().orEmpty()
 }
 
-private fun biographyJson(text: String): String = buildJsonObject {
-    putJsonArray("m.text") {
-        addJsonObject { put("body", text) }
-    }
-}.toString()
+private fun biographyJson(text: String): String {
+    val rich = richTextFromMarkdown(text)
+    return buildJsonObject {
+        putJsonArray("m.text") {
+            rich.html?.let { html ->
+                addJsonObject {
+                    put("body", html)
+                    put("mimetype", "text/html")
+                }
+            }
+            addJsonObject { put("body", rich.plain) }
+        }
+    }.toString()
+}

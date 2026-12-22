@@ -84,6 +84,7 @@ import org.mlm.mages.ui.util.isAnimatedImageMime
 import org.mlm.mages.ui.util.mimeToExtension
 import org.mlm.mages.ui.util.nowMs
 import org.mlm.mages.ui.viewmodel.RoomViewModel.Event.*
+import org.mlm.mages.ui.util.richTextFromMarkdown
 import kotlin.collections.map
 import org.jetbrains.compose.resources.getString
 import mages.shared.generated.resources.Res
@@ -1290,7 +1291,10 @@ class RoomViewModel(
         is SlashCommand.Ignore -> service.port.ignoreUser(command.userId)
         is SlashCommand.Unignore -> service.port.unignoreUser(command.userId)
         is SlashCommand.SetRoomName -> service.port.setRoomName(currentState.roomId, command.name)
-        is SlashCommand.SetRoomTopic -> service.port.setRoomTopic(currentState.roomId, command.topic)
+        is SlashCommand.SetRoomTopic -> {
+            val topic = richTextFromMarkdown(command.topic)
+            service.port.setRoomTopic(currentState.roomId, topic.plain, topic.html)
+        }
         is SlashCommand.SetDisplayName -> service.port.setDisplayName(command.name)
         is SlashCommand.SetRoomDisplayName -> service.port.setRoomDisplayName(currentState.roomId, command.name)
         is SlashCommand.ShowUser -> {

@@ -1775,9 +1775,14 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
             runWithFfiResult { withClient { it.setRoomName(roomId, name) } }.map { }
         }
 
-    override suspend fun setRoomTopic(roomId: String, topic: String): Result<Unit> =
+    override suspend fun setRoomTopic(
+        roomId: String,
+        topic: String,
+        formattedTopic: String?
+    ): Result<Unit> =
         withContext(matrixDispatcher) {
-            runWithFfiResult { withClient { it.setRoomTopic(roomId, topic) } }.map { }
+            runWithFfiResult { withClient { it.setRoomTopic(roomId, topic, formattedTopic) } }
+                .map { }
         }
 
     override suspend fun setRoomDisplayName(roomId: String, name: String): Result<Unit> =
@@ -2335,6 +2340,7 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
                         userId = it.userId,
                         pronouns = it.pronouns,
                         bio = it.bio,
+                        bioHtml = it.bioHtml,
                         statusEmoji = it.statusEmoji,
                         statusText = it.statusText,
                         bannerUrl = it.bannerUrl,

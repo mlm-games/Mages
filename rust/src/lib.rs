@@ -169,7 +169,7 @@ delegate! { unit;
     accept_invite(room_id: String);
     enable_room_encryption(room_id: String);
     set_room_name(room_id: String, name: String);
-    set_room_topic(room_id: String, topic: String);
+    set_room_topic(room_id: String, topic: String, formatted_topic: Option<String>);
     set_room_display_name(room_id: String, name: String);
     remove_room_avatar(room_id: String);
     set_pinned_events(room_id: String, event_ids: Vec<String>);

@@ -921,6 +921,7 @@ data class ProfileCard(
     val userId: String,
     val pronouns: List<String> = emptyList(),
     val bio: String? = null,
+    val bioHtml: String? = null,
     val statusEmoji: String? = null,
     val statusText: String? = null,
     val bannerUrl: String? = null,
@@ -1493,7 +1494,7 @@ interface MatrixPort {
 
     suspend fun createRoom(name: String?, topic: String?, invitees: List<String>, isPublic: Boolean, roomAlias: String?): String?
     suspend fun setRoomName(roomId: String, name: String): Result<Unit>
-    suspend fun setRoomTopic(roomId: String, topic: String): Result<Unit>
+    suspend fun setRoomTopic(roomId: String, topic: String, formattedTopic: String?): Result<Unit>
     suspend fun setRoomDisplayName(roomId: String, name: String): Result<Unit>
 
     suspend fun roomProfile(roomId: String): RoomProfile?

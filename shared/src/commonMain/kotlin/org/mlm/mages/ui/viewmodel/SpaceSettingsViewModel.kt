@@ -22,6 +22,7 @@ import org.mlm.mages.matrix.SpaceChildInfo
 import org.mlm.mages.notifications.SpaceNotificationScope
 import org.mlm.mages.notifications.SpaceNotificationScopeStore
 import org.mlm.mages.ui.SpaceSettingsUiState
+import org.mlm.mages.ui.util.richTextFromMarkdown
 import org.jetbrains.compose.resources.getString
 import mages.shared.generated.resources.Res
 import org.jetbrains.compose.resources.StringResource
@@ -381,7 +382,7 @@ class SpaceSettingsViewModel(
 
     fun saveEditDetails() {
         val name = currentState.editName.trim()
-        val topic = currentState.editTopic.trim()
+        val topic = richTextFromMarkdown(currentState.editTopic)
         val alias = currentState.editAlias.trim().ifBlank { null }
         runSavingBooleanAction(
             successMessage = Res.string.space_details_updated,
@@ -393,7 +394,7 @@ class SpaceSettingsViewModel(
         ) {
             val oldName = currentState.space?.name.orEmpty()
             val nameOk = if (name == oldName) true else service.port.setRoomName(currentState.spaceId, name).isSuccess
-            val topicOk = service.port.setRoomTopic(currentState.spaceId, topic).isSuccess
+            val topicOk = service.port.setRoomTopic(currentState.spaceId, topic.plain, topic.html).isSuccess
             val aliasOk = service.port.setRoomCanonicalAlias(currentState.spaceId, alias, emptyList()).isSuccess
             nameOk && topicOk && aliasOk
         }

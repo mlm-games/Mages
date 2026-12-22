@@ -3250,14 +3250,20 @@ impl CoreClient {
             .map(|_| ())
     }
 
-    pub async fn set_room_topic(&self, room_id: String, topic: String) -> Result<(), FfiError> {
+    pub async fn set_room_topic(
+        &self,
+        room_id: String,
+        topic: String,
+        formatted_topic: Option<String>,
+    ) -> Result<(), FfiError> {
         let room = self
             .room(&room_id)
             .ok_or_else(|| FfiError::Msg("room not found".into()))?;
-        room.send_state_event(RoomTopicEventContent::new(topic))
-            .await
-            .ffi()
-            .map(|_| ())
+        let content = match cleaned_formatted_body(formatted_topic.as_deref()) {
+            Some(html) => RoomTopicEventContent::html(topic, html),
+            None => RoomTopicEventContent::new(topic),
+        };
+        room.send_state_event(content).await.ffi().map(|_| ())
     }
 
     pub async fn set_room_display_name(
@@ -4390,23 +4396,33 @@ impl CoreClient {
             .map(ToOwned::to_owned)
     }
 
-    fn profile_bio_text(value: &serde_json::Value) -> Option<String> {
-        let texts = value.get("m.text")?.as_array()?;
-        texts
-            .iter()
-            .find(|entry| {
-                entry.get("mimetype").and_then(serde_json::Value::as_str) == Some("text/plain")
-            })
-            .or_else(|| texts.iter().find(|entry| entry.get("mimetype").is_none()))
-            .and_then(|entry| entry.get("body"))
-            .and_then(Self::json_text)
+    fn profile_bio(response: &ProfileResponse) -> Option<String> {
+        Self::profile_bio_text(response, Some("text/plain"))
+            .or_else(|| Self::profile_bio_text(response, None))
     }
 
-    fn profile_bio(response: &ProfileResponse) -> Option<String> {
+    fn profile_bio_html(response: &ProfileResponse) -> Option<String> {
+        Self::profile_bio_text(response, Some("text/html"))
+    }
+
+    fn profile_bio_text(
+        response: &ProfileResponse,
+        mimetype: Option<&str>,
+    ) -> Option<String> {
         ["m.biography", "gay.fomx.biography"]
             .into_iter()
             .filter_map(|name| Self::profile_field_value(response, name))
-            .find_map(Self::profile_bio_text)
+            .find_map(|value| {
+                value
+                    .get("m.text")?
+                    .as_array()?
+                    .iter()
+                    .find(|entry| {
+                        entry.get("mimetype").and_then(serde_json::Value::as_str) == mimetype
+                    })
+                    .and_then(|entry| entry.get("body"))
+                    .and_then(Self::json_text)
+            })
     }
 
     fn profile_pronouns(response: &ProfileResponse) -> Vec<String> {
@@ -4451,6 +4467,7 @@ impl CoreClient {
             user_id,
             pronouns: Self::profile_pronouns(&profile),
             bio: Self::profile_bio(&profile),
+            bio_html: Self::profile_bio_html(&profile),
             status_emoji,
             status_text,
             banner_url: Self::profile_field_value(&profile, PROFILE_BANNER_FIELD)

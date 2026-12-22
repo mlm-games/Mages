@@ -32,6 +32,7 @@ import org.mlm.mages.matrix.RoomPredecessorInfo
 import org.mlm.mages.matrix.RoomProfile
 import org.mlm.mages.ui.ActionAvailabilityUi
 import org.mlm.mages.ui.toUi
+import org.mlm.mages.ui.util.richTextFromMarkdown
 import org.mlm.mages.matrix.RoomUpgradeInfo
 import org.mlm.mages.matrix.SpaceInfo
 import org.mlm.mages.notifications.SpaceNotificationScopeStore
@@ -524,8 +525,8 @@ class RoomInfoViewModel(
             errorMessage = Res.string.failed_to_update_topic,
             refreshOnSuccess = true,
         ) {
-            val topic = currentState.editedTopic.trim()
-            runSafe { service.port.setRoomTopic(roomId, topic) }
+            val topic = richTextFromMarkdown(currentState.editedTopic)
+            runSafe { service.port.setRoomTopic(roomId, topic.plain, topic.html) }
         }
     }
 

@@ -849,6 +849,7 @@ pub struct ProfileCard {
     pub user_id: String,
     pub pronouns: Vec<String>,
     pub bio: Option<String>,
+    pub bio_html: Option<String>,
     pub status_emoji: Option<String>,
     pub status_text: Option<String>,
     pub banner_url: Option<String>,
