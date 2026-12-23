@@ -477,19 +477,14 @@ impl WasmAsyncState {
                         }
                     }
                     err = errors_rx.recv() => {
-                        if let Ok(err) = err {
-                            tracing::warn!(
-                                "Send queue error for room {} (recoverable={}): {:?}",
-                                err.room_id, err.is_recoverable, err.error
-                            );
-                            state.dispatch_send_update(&SendUpdate {
-                                room_id: err.room_id.to_string(),
-                                txn_id: String::new(),
-                                attempts: 0,
-                                state: SendState::Failed,
-                                event_id: None,
-                                error: Some(format!("Queue disabled: {:?}", err.error)),
-                            });
+                        match err {
+                            Ok(err) => {
+                                if let Some(update) = crate::core::map_send_queue_error(err) {
+                                    state.dispatch_send_update(&update);
+                                }
+                            }
+                            Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                            Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
                         }
                     }
                 }

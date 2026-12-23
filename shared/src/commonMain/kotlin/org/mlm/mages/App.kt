@@ -70,6 +70,7 @@ import org.mlm.mages.calls.answerIncomingCall
 import org.mlm.mages.calls.declineIncomingCall
 import org.mlm.mages.accounts.MatrixAccount
 import org.mlm.mages.matrix.Presence
+import org.mlm.mages.matrix.SendState
 import org.mlm.mages.matrix.SessionExpiredException
 import org.mlm.mages.matrix.SasPhase
 import org.mlm.mages.matrix.accountDataSettingsSync
@@ -548,13 +549,18 @@ private fun AppContent(
 
             LaunchedEffect(activeId) {
                 if (activeId == null || !service.isLoggedInSuspend()) return@LaunchedEffect
-                service.port.observeSends().collect { update ->
-                    if (update.txnId.isBlank() && update.error?.contains("send queue disabled") == true) {
+                val port = service.port
+                port.observeSends().collect { update ->
+                    if (update.txnId.isEmpty() && update.state == SendState.Failed) {
                         snackbarManager.show(
                             message = getString(Res.string.sending_paused),
                             actionLabel = getString(Res.string.resume),
                             duration = SnackbarDuration.Indefinite,
-                            onAction = { runCatching { service.port.sendQueueSetEnabled(true) } }
+                            onAction = {
+                                if (service.activeAccount.value?.id == activeId && service.portOrNull === port) {
+                                    runCatching { port.sendQueueSetEnabled(true) }
+                                }
+                            }
                         )
                     }
                 }

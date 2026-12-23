@@ -6751,6 +6751,23 @@ impl CoreClient {
     }
 }
 
+pub(crate) fn map_send_queue_error(
+    error: matrix_sdk::send_queue::SendQueueRoomError,
+) -> Option<SendUpdate> {
+    tracing::warn!(
+        "Send queue error for room {} (recoverable={}): {:?}",
+        error.room_id, error.is_recoverable, error.error
+    );
+    error.is_recoverable.then(|| SendUpdate {
+        room_id: error.room_id.to_string(),
+        txn_id: String::new(),
+        attempts: 0,
+        state: SendState::Failed,
+        event_id: None,
+        error: Some(format!("{:?}", error.error)),
+    })
+}
+
 pub(crate) fn map_send_queue_update(
     room_id: &str,
     update: matrix_sdk::send_queue::RoomSendQueueUpdate,

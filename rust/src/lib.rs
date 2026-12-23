@@ -2242,19 +2242,14 @@ impl Client {
                         }
                     }
                     err = errors_rx.recv() => {
-                        if let Ok(err) = err {
-                            warn!(
-                                "Send queue error for room {} (recoverable={}): {:?}",
-                                err.room_id, err.is_recoverable, err.error
-                            );
-                            let _ = tx.send(crate::types::SendUpdate {
-                                room_id: err.room_id.to_string(),
-                                txn_id: String::new(),
-                                attempts: 0,
-                                state: crate::types::SendState::Failed,
-                                event_id: None,
-                                error: Some(format!("Queue disabled: {:?}", err.error)),
-                            });
+                        match err {
+                            Ok(err) => {
+                                if let Some(update) = crate::core::map_send_queue_error(err) {
+                                    let _ = tx.send(update);
+                                }
+                            }
+                            Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                            Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
                         }
                     }
                 }
