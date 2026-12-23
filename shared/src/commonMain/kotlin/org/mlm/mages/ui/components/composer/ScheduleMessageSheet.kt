@@ -71,8 +71,8 @@ fun ScheduleMessageSheet(
     val inTwoHours = 7_200_000L
     val thisEvening = delayTo(today, 18)
     val tomorrow = delayTo(today.plus(1, DateTimeUnit.DAY), 9)
-    val saturday = today.plus((6 - today.dayOfWeek.ordinal + 7) % 7, DateTimeUnit.DAY)
-    val nextWeekend = delayTo(saturday, 9)
+    val sunday = today.plus((6 - today.dayOfWeek.ordinal + 7) % 7, DateTimeUnit.DAY)
+    val nextWeekend = delayTo(sunday, 9)
     val monday = today.plus((7 - today.dayOfWeek.ordinal) % 7, DateTimeUnit.DAY)
     val nextWeek = delayTo(monday, 9)
 
@@ -145,7 +145,7 @@ fun ScheduleMessageSheet(
                 TextButton(onClick = {
                     pickTime = false
                     val target = Instant.fromEpochMilliseconds(chosenDateMs)
-                        .toLocalDateTime(zone)
+                        .toLocalDateTime(TimeZone.UTC)
                         .date
                         .atTime(timeState.hour, timeState.minute)
                         .toInstant(zone)

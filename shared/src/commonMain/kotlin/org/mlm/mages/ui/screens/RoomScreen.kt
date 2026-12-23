@@ -1589,11 +1589,12 @@ fun RoomScreen(
         )
     }
 
-    if (jumpPickerDateMs != null) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = jumpPickerDateMs,
-        )
+    jumpPickerDateMs?.let { timestamp ->
         val pickerZone = remember { TimeZone.currentSystemDefault() }
+        val initialDay = Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(pickerZone).date
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = initialDay.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+        )
         DatePickerDialog(
             onDismissRequest = { jumpPickerDateMs = null },
             confirmButton = {
