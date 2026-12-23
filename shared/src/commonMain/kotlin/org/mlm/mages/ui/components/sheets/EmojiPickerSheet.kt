@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mages.shared.generated.resources.*
@@ -27,6 +28,7 @@ fun EmojiPickerSheet(
     onEmojiSelected: (String) -> Unit,
     onScheduleEmoji: ((String) -> Unit)? = null,
     onOpenPacks: (() -> Unit)? = null,
+    onTextReaction: ((String) -> Unit)? = null,
 ) {
     val recentStore: RecentEmojiStore = koinInject()
     val recent by recentStore.recent.collectAsState()
@@ -82,6 +84,25 @@ fun EmojiPickerSheet(
                 placeholder = { Text(stringResource(Res.string.search_emoji)) },
                 singleLine = true,
             )
+
+            val textReaction = query.trim()
+            if (onTextReaction != null && textReaction.isNotEmpty()) {
+                TextButton(
+                    onClick = {
+                        onTextReaction(textReaction)
+                        onDismiss()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.md),
+                ) {
+                    Text(
+                        stringResource(Res.string.react_with_text, textReaction),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
 
             if (query.isEmpty()) {
                 SecondaryScrollableTabRow(

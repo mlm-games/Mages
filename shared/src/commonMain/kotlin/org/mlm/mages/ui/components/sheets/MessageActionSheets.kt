@@ -96,7 +96,8 @@ fun MessageActionSheet(
         EmojiPickerSheet(
             onEmojiSelected = { emoji -> onReact(emoji); onDismiss() },
             onScheduleEmoji = onScheduleReaction,
-            onDismiss = { showEmojiPicker = false }
+            onDismiss = { showEmojiPicker = false },
+            onTextReaction = { text -> onReact(text); onDismiss() }
         )
         return
     }

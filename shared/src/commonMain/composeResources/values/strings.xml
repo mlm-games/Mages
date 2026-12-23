@@ -606,6 +606,7 @@
     <string name="emote_pack_unencrypted_notice">Emotes from image packs are not encrypted and are visible to your homeserver.</string>
     <string name="emotes">Emotes</string>
     <string name="search_emoji">Search emoji</string>
+    <string name="react_with_text">React with "%1$s"</string>
     <string name="picker_stickers">Stickers</string>
     <string name="picker_stickers_sub">Send a sticker from a pack</string>
     <string name="stickers">Stickers</string>
