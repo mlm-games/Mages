@@ -853,6 +853,13 @@ pub struct ProfileCard {
     pub status_emoji: Option<String>,
     pub status_text: Option<String>,
     pub banner_url: Option<String>,
+    pub color_scheme: Option<ProfileColorScheme>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Record)]
+pub struct ProfileColorScheme {
+    pub color: String,
+    pub brightness: Option<String>,
 }
 
 /// MSC2666: rooms the local user and another user are both joined to.

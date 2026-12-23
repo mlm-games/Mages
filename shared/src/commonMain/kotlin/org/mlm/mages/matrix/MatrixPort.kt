@@ -925,6 +925,14 @@ data class ProfileCard(
     val statusEmoji: String? = null,
     val statusText: String? = null,
     val bannerUrl: String? = null,
+    val colorScheme: ProfileColorScheme? = null,
+)
+
+/** Commet's profile theme: a seed colour and the brightness it was picked in. */
+@Serializable
+data class ProfileColorScheme(
+    val color: String,
+    val brightness: String? = null,
 )
 
 /** MSC2666: rooms the local user and another user are both joined to. */

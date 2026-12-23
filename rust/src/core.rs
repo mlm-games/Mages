@@ -73,7 +73,8 @@ use crate::{
     FfiError, FfiPushRule, FfiPushRuleKind, FfiRoomNotificationMode, FfiStoreSizes, ForwardResult, ImagePackSummary,
     KnockRequestSummary, LinkPreview, MediaPreviewMode, MemberActionState, MemberRole, MemberSummary,
     MessageActionState, MessageEvent, MessageSendType, MutualRooms, OwnProfile, OwnReceipt, PasswordLoginKind,
-    PollDefinition, PollKind, PredecessorRoomInfo, Presence, PresenceInfo, ProfileCard, ProfileField,
+    PollDefinition, PollKind, PredecessorRoomInfo, Presence, PresenceInfo, ProfileCard,
+    ProfileColorScheme, ProfileField,
     PublicRoom,
     PublicRoomsPage, ReactionSummary, RecentEmojiEntry, RoomActionState, RoomCallState,
     RoomDirectoryVisibility, RoomHistoryVisibility, RoomInfoSnapshot, RoomJoinRule, RoomListEntry,
@@ -99,6 +100,10 @@ const MSC4027_SHORTCODE_FIELD: &str = "com.beeper.reaction.shortcode";
 
 /// Client convention (Commet) for an MSC4133 profile banner image.
 pub(crate) const PROFILE_BANNER_FIELD: &str = "chat.commet.profile_banner";
+
+/// Client convention (Commet) for the seed colour a member profile is themed
+/// with: an object of `color` (hex) and `brightness` (`dark` or `light`).
+pub(crate) const PROFILE_COLOR_SCHEME_FIELD: &str = "chat.commet.profile_color_scheme";
 
 const SEARCH_HIT_LOAD_CONCURRENCY: usize = 8;
 
@@ -310,6 +315,19 @@ fn clean_room_mention(html: &str) -> String {
 
 fn cleaned_formatted_body(formatted_body: Option<&str>) -> Option<String> {
     formatted_body.map(clean_room_mention)
+}
+
+fn normalize_hex_color(raw: &str) -> Option<String> {
+    let hex = raw.trim().trim_start_matches('#');
+    let expanded = match hex.len() {
+        3 => hex.chars().flat_map(|c| [c, c]).collect::<String>(),
+        6 => hex.to_owned(),
+        _ => return None,
+    };
+    expanded
+        .chars()
+        .all(|c| c.is_ascii_hexdigit())
+        .then(|| format!("#{expanded}"))
 }
 
 fn mentions_room(formatted_body: Option<&str>) -> bool {
@@ -4443,6 +4461,15 @@ impl CoreClient {
             .unwrap_or_default()
     }
 
+    fn profile_color_scheme(response: &ProfileResponse) -> Option<ProfileColorScheme> {
+        let value = Self::profile_field_value(response, PROFILE_COLOR_SCHEME_FIELD)?;
+        let color = value.get("color").and_then(Self::json_text)?;
+        Some(ProfileColorScheme {
+            color: normalize_hex_color(&color)?,
+            brightness: value.get("brightness").and_then(Self::json_text),
+        })
+    }
+
     fn profile_status(response: &ProfileResponse) -> (Option<String>, Option<String>) {
         for name in ["org.matrix.msc4426.status", "m.status"] {
             if let Some(value) = Self::profile_field_value(response, name) {
@@ -4472,6 +4499,7 @@ impl CoreClient {
             status_text,
             banner_url: Self::profile_field_value(&profile, PROFILE_BANNER_FIELD)
                 .and_then(|value| Self::json_text(&value)),
+            color_scheme: Self::profile_color_scheme(&profile),
         })
     }
 

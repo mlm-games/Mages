@@ -2375,6 +2375,9 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
                         statusEmoji = it.statusEmoji,
                         statusText = it.statusText,
                         bannerUrl = it.bannerUrl,
+                        colorScheme = it.colorScheme?.let { scheme ->
+                            ProfileColorScheme(scheme.color, scheme.brightness)
+                        },
                     )
                 }
         }

@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
@@ -85,6 +87,7 @@ import org.mlm.mages.matrix.OwnProfile
 import org.mlm.mages.matrix.PROFILE_BANNER_FIELD
 import org.mlm.mages.matrix.ProfileField
 import org.mlm.mages.matrix.isMatrixUserId
+import org.mlm.mages.platform.rememberCameraPickerLauncher
 import org.mlm.mages.platform.toTransferItem
 import org.mlm.mages.settings.*
 import org.mlm.mages.ui.AvatarEdit
@@ -167,6 +170,16 @@ fun SecurityScreen(
         pickScope.launch {
             val path = picked.toTransferItem().path ?: return@launch
             onPicked(path, picked.mimeType()?.toString() ?: "image/png")
+        }
+    }
+
+    val avatarCamera = rememberCameraPickerLauncher { file ->
+        val onPicked = pendingAvatarPick ?: return@rememberCameraPickerLauncher
+        pendingAvatarPick = null
+        val picked = file ?: return@rememberCameraPickerLauncher
+        pickScope.launch {
+            val path = picked.toTransferItem().path ?: return@launch
+            onPicked(path, picked.mimeType()?.toString() ?: "image/jpeg")
         }
     }
 
@@ -341,6 +354,12 @@ fun SecurityScreen(
                     onPickAvatar = { onPicked ->
                         pendingAvatarPick = onPicked
                         avatarPicker.launch()
+                    },
+                    onTakeAvatarPhoto = avatarCamera?.let { camera ->
+                        { onPicked ->
+                            pendingAvatarPick = onPicked
+                            camera.launch()
+                        }
                     },
                     onViewAvatar = {
                         viewModel.openOwnAvatarExternally { path, _ ->
@@ -722,6 +741,7 @@ private fun ProfileTab(
     accountId: String?,
     ignoredUsers: List<String>,
     onPickAvatar: ((String, String) -> Unit) -> Unit,
+    onTakeAvatarPhoto: (((String, String) -> Unit) -> Unit)?,
     onViewAvatar: () -> Unit,
     onViewLocalAvatar: (String) -> Unit,
     onSave: (String, AvatarEdit) -> Unit,
@@ -754,6 +774,10 @@ private fun ProfileTab(
     var statusEmoji by remember(accountId, profile?.statusEmoji) { mutableStateOf(profile?.statusEmoji.orEmpty()) }
     var statusText by remember(accountId, profile?.statusText) { mutableStateOf(profile?.statusText.orEmpty()) }
     var pickedBannerPath by remember(accountId, bannerPath) { mutableStateOf<String?>(null) }
+    var pickedBannerMime by remember(accountId, bannerPath) { mutableStateOf<String?>(null) }
+    var avatarMenuOpen by remember(accountId) { mutableStateOf(false) }
+    var bannerMenuOpen by remember(accountId) { mutableStateOf(false) }
+    var fieldsExpanded by rememberSaveable(accountId) { mutableStateOf(false) }
     val biographyFieldValue = profileFields.firstOrNull { it.name == BIOGRAPHY_FIELD }?.value
     var biography by remember(accountId, biographyFieldValue) {
         mutableStateOf(biographyBody(biographyFieldValue))
@@ -779,7 +803,10 @@ private fun ProfileTab(
     val pickedAvatarPath = (avatarEdit as? AvatarEdit.Replace)?.path
 
     val nameChanged = displayName.trim() != current.displayName.orEmpty().trim()
-    val canSave = !isSaving && (nameChanged || avatarEdit != AvatarEdit.None)
+    val biographyChanged = biography.trim() != biographyBody(biographyFieldValue).trim()
+    val bannerChanged = pickedBannerPath != null
+    val canSave = !isSaving && !isSavingField &&
+        (nameChanged || avatarEdit != AvatarEdit.None || biographyChanged || bannerChanged)
     val previewPath = when (val edit = avatarEdit) {
         is AvatarEdit.Replace -> edit.path
         AvatarEdit.Remove -> null
@@ -894,33 +921,167 @@ private fun ProfileTab(
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         item {
+            val shownBannerPath = pickedBannerPath ?: bannerPath
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (shownBannerPath != null) 180.dp else 48.dp)
+            ) {
+                if (shownBannerPath != null) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalPlatformContext.current)
+                            .data(shownBannerPath)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = stringResource(Res.string.profile_banner),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, MaterialTheme.colorScheme.surfaceContainerLow)
+                                )
+                            )
+                    )
+                }
+                if (current.canChangeAvatar || canSetProfileFields) {
+                    Box(Modifier.align(Alignment.TopEnd).padding(Spacing.sm)) {
+                        IconButton(onClick = { bannerMenuOpen = true }) {
+                            Icon(
+                                painterResource(Res.drawable.ic_image),
+                                stringResource(Res.string.profile_banner),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = bannerMenuOpen,
+                            onDismissRequest = { bannerMenuOpen = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(Res.string.profile_banner_set)) },
+                                leadingIcon = {
+                                    Icon(
+                                        painterResource(Res.drawable.ic_photo_library),
+                                        null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                },
+                                onClick = {
+                                    bannerMenuOpen = false
+                                    onPickBanner { path, mime ->
+                                        pickedBannerPath = path
+                                        pickedBannerMime = mime
+                                    }
+                                },
+                                enabled = !isSaving && !isSavingField
+                            )
+                            if (pickedBannerPath != null || bannerPath != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.profile_banner_remove)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            painterResource(Res.drawable.ic_delete),
+                                            null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    },
+                                    onClick = {
+                                        bannerMenuOpen = false
+                                        if (pickedBannerPath != null) {
+                                            pickedBannerPath = null
+                                            pickedBannerMime = null
+                                        } else {
+                                            onDeleteField(PROFILE_BANNER_FIELD)
+                                        }
+                                    },
+                                    enabled = !isSaving && !isSavingField
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = Spacing.xl),
+                    .padding(top = Spacing.sm),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
-                EditableAvatar(
-                    name = displayName.ifBlank { current.userId },
-                    avatarPath = previewPath,
-                    size = Sizes.avatarLarge * 2,
-                    colorKey = current.userId,
-                    isSaving = isSaving,
-                    onAvatarClick = viewAvatar,
-                    onEditClick = if (current.canChangeAvatar) {
-                        { onPickAvatar { path, mime -> avatarEdit = AvatarEdit.Replace(path, mime) } }
-                    } else {
-                        null
-                    },
-                )
-                Text(
-                    current.userId,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Box {
+                    EditableAvatar(
+                        name = displayName.ifBlank { current.userId },
+                        avatarPath = previewPath,
+                        size = Sizes.avatarLarge * 2,
+                        colorKey = current.userId,
+                        isSaving = isSaving,
+                        onAvatarClick = viewAvatar,
+                        onEditClick = if (current.canChangeAvatar) {
+                            { avatarMenuOpen = true }
+                        } else {
+                            null
+                        },
+                    )
+                    DropdownMenu(
+                        expanded = avatarMenuOpen,
+                        onDismissRequest = { avatarMenuOpen = false },
+                    ) {
+                        if (onTakeAvatarPhoto != null && current.canChangeAvatar) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(Res.string.picker_camera)) },
+                                leadingIcon = {
+                                    Icon(
+                                        painterResource(Res.drawable.ic_photo_camera),
+                                        null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                },
+                                onClick = {
+                                    avatarMenuOpen = false
+                                    onTakeAvatarPhoto { path, mime -> avatarEdit = AvatarEdit.Replace(path, mime) }
+                                }
+                            )
+                        }
+                        if (current.canChangeAvatar) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(Res.string.profile_change_photo)) },
+                                leadingIcon = {
+                                    Icon(
+                                        painterResource(Res.drawable.ic_photo_library),
+                                        null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                },
+                                onClick = {
+                                    avatarMenuOpen = false
+                                    onPickAvatar { path, mime -> avatarEdit = AvatarEdit.Replace(path, mime) }
+                                }
+                            )
+                        }
+                        if (current.avatarUrl != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(Res.string.profile_remove_photo)) },
+                                leadingIcon = {
+                                    Icon(
+                                        painterResource(Res.drawable.ic_delete),
+                                        null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                },
+                                onClick = {
+                                    avatarMenuOpen = false
+                                    avatarEdit = AvatarEdit.Remove
+                                }
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -938,27 +1099,41 @@ private fun ProfileTab(
             )
         }
 
-        if (current.canChangeAvatar && current.avatarUrl != null) {
+        if (canSetProfileFields) {
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(Res.string.profile_remove_photo)) },
-                    leadingContent = {
-                        Icon(
-                            painterResource(Res.drawable.ic_delete),
-                            null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    modifier = Modifier.clickable(enabled = !isSaving) {
-                        avatarEdit = AvatarEdit.Remove
-                    }
+                OutlinedTextField(
+                    value = biography,
+                    onValueChange = { biography = it },
+                    enabled = !isSaving && !isSavingField,
+                    minLines = 2,
+                    maxLines = 6,
+                    label = { Text(stringResource(Res.string.profile_biography)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.lg)
                 )
             }
         }
 
         item {
             Button(
-                onClick = { onSave(displayName, avatarEdit) },
+                onClick = {
+                    onSave(displayName, avatarEdit)
+                    if (biographyChanged) {
+                        if (biography.isBlank()) {
+                            if (biographyFieldValue != null) onDeleteField(BIOGRAPHY_FIELD)
+                        } else {
+                            onSaveField(BIOGRAPHY_FIELD, biographyJson(biography.trim()))
+                        }
+                    }
+                    if (bannerChanged) {
+                        val picked = pickedBannerPath
+                        if (picked != null) {
+                            onSaveBanner(picked, pickedBannerMime ?: "image/png")
+                            pickedBannerPath = null
+                        }
+                    }
+                },
                 enabled = canSave,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1039,131 +1214,69 @@ private fun ProfileTab(
                 )
             }
 
+        }
+
         if (canSetProfileFields) {
-            val shownBannerPath = pickedBannerPath ?: bannerPath
-            if (shownBannerPath != null) {
-                item {
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalPlatformContext.current)
-                            .data(shownBannerPath)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = stringResource(Res.string.profile_banner),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg)
-                            .height(96.dp)
-                            .clip(MaterialTheme.shapes.medium),
-                    )
-                }
+            val otherFields = profileFields.filter {
+                it.name != BIOGRAPHY_FIELD && it.name != PROFILE_BANNER_FIELD
             }
             item {
-                val hasBanner = profileFields.any { it.name == PROFILE_BANNER_FIELD }
                 ListItem(
-                    headlineContent = { Text(stringResource(Res.string.profile_banner)) },
+                    headlineContent = { Text(stringResource(Res.string.profile_fields)) },
+                    supportingContent = {
+                        Text(
+                            otherFields.size.toString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
                     leadingContent = {
                         Icon(
-                            painterResource(Res.drawable.ic_image),
+                            painterResource(Res.drawable.ic_tag),
                             null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
                     trailingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(
-                                onClick = {
-                                    onPickBanner { path, mime ->
-                                        pickedBannerPath = path
-                                        onSaveBanner(path, mime)
-                                    }
-                                },
-                                enabled = !isSaving && !isSavingField
-                            ) {
-                                Text(stringResource(Res.string.profile_banner_set))
-                            }
-                            if (hasBanner) {
-                                IconButton(
-                                    onClick = { onDeleteField(PROFILE_BANNER_FIELD) },
-                                    enabled = !isSaving && !isSavingField
-                                ) {
-                                    Icon(
-                                        painterResource(Res.drawable.ic_delete),
-                                        stringResource(Res.string.profile_banner_remove)
-                                    )
-                                }
-                            }
-                        }
-                    }
+                        Icon(
+                            painterResource(
+                                if (fieldsExpanded) Res.drawable.ic_expand_less
+                                else Res.drawable.ic_expand_more
+                            ),
+                            null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    modifier = Modifier.clickable { fieldsExpanded = !fieldsExpanded }
                 )
             }
-        }
 
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-                ) {
-                    OutlinedTextField(
-                        value = biography,
-                        onValueChange = { biography = it },
-                        enabled = !isSaving && !isSavingField,
-                        minLines = 2,
-                        maxLines = 6,
-                        label = { Text(stringResource(Res.string.profile_biography)) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Button(
-                        onClick = {
-                            if (biography.isBlank()) {
-                                if (biographyFieldValue != null) onDeleteField(BIOGRAPHY_FIELD)
-                            } else {
-                                onSaveField(BIOGRAPHY_FIELD, biographyJson(biography.trim()))
-                            }
-                        },
-                        enabled = !isSaving && !isSavingField &&
-                            biography.trim() != biographyBody(biographyFieldValue).trim(),
-                        modifier = Modifier.fillMaxWidth()
+            if (fieldsExpanded) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.lg),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(Res.string.save))
-                    }
-                }
-            }
-        }
-
-        if (canSetProfileFields) {
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Spacing.lg),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        stringResource(Res.string.profile_fields),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    TextButton(
-                        onClick = {
-                            fieldEditorExisting = false
-                            fieldEditorName = ""
-                            fieldEditorValue = ""
-                            fieldEditorOpen = true
-                        },
-                        enabled = !isSaving && !isSavingField
-                    ) {
-                        Icon(painterResource(Res.drawable.ic_add), null)
-                        Text(stringResource(Res.string.add))
+                        TextButton(
+                            onClick = {
+                                fieldEditorExisting = false
+                                fieldEditorName = ""
+                                fieldEditorValue = ""
+                                fieldEditorOpen = true
+                            },
+                            enabled = !isSaving && !isSavingField
+                        ) {
+                            Icon(painterResource(Res.drawable.ic_add), null)
+                            Text(stringResource(Res.string.add))
+                        }
                     }
                 }
             }
 
-            items(profileFields.filter { it.name != BIOGRAPHY_FIELD && it.name != PROFILE_BANNER_FIELD }, key = { it.name }) { field ->
+            if (fieldsExpanded) items(otherFields, key = { it.name }) { field ->
                 ListItem(
                     headlineContent = {
                         Text(

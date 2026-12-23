@@ -151,6 +151,9 @@ fun MemberActionsSheet(
         }
     }
     val shownBanner = bannerPath
+    val seedColor = remember(profileCard?.colorScheme?.color) {
+        profileCard?.colorScheme?.color?.let(::parseHexColor)
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -222,6 +225,20 @@ fun MemberActionsSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(
+                        if (seedColor != null && shownBanner == null) {
+                            Modifier.background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        seedColor.copy(alpha = 0.22f),
+                                        MaterialTheme.colorScheme.surfaceContainerLow,
+                                    )
+                                )
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
                     .padding(Spacing.lg),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -700,3 +717,15 @@ private fun ConfirmModerationDialog(
         }
     )
 }
+
+/** Parses `#rrggbb` from a profile colour field, ignoring anything malformed. */
+private fun parseHexColor(raw: String): Color? {
+    val hex = raw.trim().removePrefix("#")
+    val value = when (hex.length) {
+        3 -> hex.map { "$it$it" }.joinToString("")
+        6 -> hex
+        else -> return null
+    }.toLongOrNull(16) ?: return null
+    return Color((0xFF000000L or value).toInt())
+}
+
