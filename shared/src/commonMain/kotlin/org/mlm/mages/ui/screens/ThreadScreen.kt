@@ -19,6 +19,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import org.mlm.mages.ui.util.nearBottom
+import org.mlm.mages.ui.util.showJumpButton
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -482,12 +484,13 @@ fun ThreadScreen(
     }
 
     val nearBottomOffset = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val showJumpButton by remember(listState) {
+        derivedStateOf { listState.showJumpButton() }
+    }
 
     val isNearBottom by remember(listState, totalItems, nearBottomOffset) {
         derivedStateOf {
-            val first = listState.layoutInfo.visibleItemsInfo.firstOrNull()
-            totalItems == 0 || first == null ||
-                (if (first.index == 0) first.offset >= -nearBottomOffset else first.index <= 3)
+            totalItems == 0 || listState.nearBottom(0, nearBottomOffset)
         }
     }
 
@@ -632,7 +635,7 @@ fun ThreadScreen(
         },
         floatingActionButton = {
             AnimatedVisibility(
-                visible = !isNearBottom && state.replies.size > 5,
+                visible = showJumpButton && state.replies.size > 5,
                 enter = fadeIn(),
                 exit = fadeOut()
             ) {

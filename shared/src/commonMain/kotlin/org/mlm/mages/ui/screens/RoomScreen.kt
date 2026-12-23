@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,6 +102,8 @@ import org.mlm.mages.ui.util.formatTimelineDate
 import org.mlm.mages.ui.util.formatTypingText
 import org.mlm.mages.ui.util.isSameMessageGroup
 import org.mlm.mages.ui.util.rememberTopVisibleRoomEventTimestamp
+import org.mlm.mages.ui.util.nearBottom
+import org.mlm.mages.ui.util.showJumpButton
 import org.mlm.mages.ui.util.nowMs
 import org.mlm.mages.verification.VerificationCoordinator
 import org.mlm.mages.wallpaper.WallpaperStore
@@ -150,7 +153,14 @@ import org.mlm.mages.ui.components.viewer.rememberAvatarViewerState
 import org.jetbrains.compose.resources.getString
 import kotlin.math.abs
 
-private enum class InitialRoomPosition { Pending, WaitingForReadMarker, SeekingUnread, Positioned }
+private enum class InitialRoomPosition { Pending, SeekingUnread, Positioned }
+
+private data class ReturnPosition(val itemId: String, val index: Int, val offset: Int)
+
+private val returnPositionSaver = listSaver<ReturnPosition?, Any>(
+    save = { position -> position?.let { listOf(it.itemId, it.index, it.offset) }.orEmpty() },
+    restore = { ReturnPosition(it[0] as String, it[1] as Int, it[2] as Int) },
+)
 
 @Suppress("NewApi")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -343,10 +353,17 @@ fun RoomScreen(
     var openedImageItems by remember { mutableStateOf<List<ImageViewerItem>?>(null) }
     var jumpPickerDateMs by remember { mutableStateOf<Long?>(null) }
 
-    var returnPosition by rememberSaveable { mutableStateOf<Pair<String, Int>?>(null) }
+    var returnPosition by rememberSaveable(stateSaver = returnPositionSaver) {
+        mutableStateOf<ReturnPosition?>(null)
+    }
 
 
     val events = state.events
+    val showCallTile = state.hasActiveCallForRoom && !state.isLocalCallActiveForRoom
+    val roomScheduled = remember(state.scheduledMessages, state.roomId) {
+        state.scheduledMessages.filter { it.roomId == state.roomId }
+    }
+    val timelineStartIndex = (if (showCallTile) 1 else 0) + (if (roomScheduled.isNotEmpty()) 1 else 0)
 
     val service: MatrixService = koinInject()
     val liveViewerItems = remember(state.allEvents, state.thumbByEvent) {
@@ -361,6 +378,7 @@ fun RoomScreen(
     val topVisibleEventTimestamp = rememberTopVisibleRoomEventTimestamp(
         listState = listState,
         events = events,
+        timelineStartIndex = timelineStartIndex,
     )
 
     val topVisibleDateLabel by remember(topVisibleEventTimestamp, todayLabel, yesterdayLabel) {
@@ -413,11 +431,6 @@ fun RoomScreen(
     }
 
     val eventsRef = rememberUpdatedState(events)
-    val showCallTile = state.hasActiveCallForRoom && !state.isLocalCallActiveForRoom
-    val roomScheduled = remember(state.scheduledMessages, state.roomId) {
-        state.scheduledMessages.filter { it.roomId == state.roomId }
-    }
-    val timelineStartIndex = (if (showCallTile) 1 else 0) + (if (roomScheduled.isNotEmpty()) 1 else 0)
     val timelineStartIndexRef = rememberUpdatedState(timelineStartIndex)
 
     fun listIndexForEventIndex(eventIndex: Int): Int {
@@ -431,8 +444,8 @@ fun RoomScreen(
         listState.firstVisibleItemIndex < timelineStartIndex ||
             (listState.firstVisibleItemIndex == timelineStartIndex && listState.firstVisibleItemScrollOffset == 0)
 
-    val hasListLayout by remember(listState) {
-        derivedStateOf { listState.layoutInfo.totalItemsCount > 0 }
+    val showJumpButton by remember(listState, timelineStartIndex) {
+        derivedStateOf { listState.showJumpButton(timelineStartIndex) }
     }
 
     val density = LocalDensity.current
@@ -440,9 +453,8 @@ fun RoomScreen(
 
     val isNearBottom by remember(listState, events, nearBottomOffset, timelineStartIndex) {
         derivedStateOf {
-            val first = listState.layoutInfo.visibleItemsInfo.firstOrNull()
-            events.isNotEmpty() && first != null &&
-                (if (first.index == timelineStartIndex) first.offset >= -nearBottomOffset else first.index <= timelineStartIndex + 3)
+            events.isNotEmpty() && listState.layoutInfo.visibleItemsInfo.isNotEmpty() &&
+                listState.nearBottom(timelineStartIndex, nearBottomOffset)
         }
     }
     val pinnedEventIdSet = remember(state.pinnedEventIds) { state.pinnedEventIds.toSet() }
@@ -487,12 +499,8 @@ fun RoomScreen(
             if (seekingUnread) initialPosition = InitialRoomPosition.Positioned
             return@LaunchedEffect
         }
-        if (!openAtUnread || !atNewest()) {
+        if (!openAtUnread || !atNewest() || !hasReadMarker) {
             initialPosition = InitialRoomPosition.Positioned
-            return@LaunchedEffect
-        }
-        if (!hasReadMarker) {
-            initialPosition = InitialRoomPosition.WaitingForReadMarker
             return@LaunchedEffect
         }
         if (needsUnreadSeek && seekUnreadAttempts < 30) {
@@ -808,11 +816,12 @@ fun RoomScreen(
         },
         floatingActionButton = {
             AnimatedVisibility(
-                visible = hasListLayout && !isNearBottom,
+                visible = events.isNotEmpty() && showJumpButton,
                 enter = scaleIn() + fadeIn(),
                 exit = scaleOut() + fadeOut()
             ) {
-                val isReturnMode = returnPosition != null
+                val position = returnPosition
+                val isReturnMode = position != null
 
                 Column(
                     horizontalAlignment = Alignment.End,
@@ -847,10 +856,11 @@ fun RoomScreen(
                     ExtendedFloatingActionButton(
                         onClick = {
                             scope.launch {
-                                if (isReturnMode) {
-                                    returnPosition?.let { (_, index) ->
-                                        listState.animateScrollToItem(index.coerceAtLeast(0))
-                                    }
+                                if (position != null) {
+                                    val index = eventsRef.value.indexOfLast { it.itemId == position.itemId }
+                                    val target = if (index >= 0) listIndexForEventIndex(index)
+                                    else position.index.coerceAtMost((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+                                    listState.animateScrollToItem(target, position.offset)
                                     returnPosition = null
                                 } else {
                                     listState.animateScrollToItem(lastListIndex().coerceAtLeast(0))
@@ -1062,9 +1072,14 @@ fun RoomScreen(
                                                     }
                                                 },
                                                 onOpenThread = { viewModel.openThread(bubbleItem.event) },
-                                                onSaveReturnPosition = { eventId ->
-                                                    val currentIndex = listState.firstVisibleItemIndex
-                                                    returnPosition = eventId to currentIndex
+                                                onSaveReturnPosition = {
+                                                    val index = listState.firstVisibleItemIndex
+                                                    val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+                                                    returnPosition = ReturnPosition(
+                                                        item?.key as? String ?: "",
+                                                        index,
+                                                        listState.firstVisibleItemScrollOffset,
+                                                    )
                                                 },
                                                 previewBlocked = !settings.mediaPreviews.allowsMediaPreviews(state.isDm),
                                                 highlightedEventId = state.highlightedEventId,
@@ -2129,7 +2144,7 @@ private fun MessageItem(
     onScheduleEndPoll: (() -> Unit)? = null,
     onOpenAttachment: () -> Unit,
     onOpenThread: () -> Unit,
-    onSaveReturnPosition: (String) -> Unit,
+    onSaveReturnPosition: () -> Unit,
     onDateClick: () -> Unit = {},
     highlightedEventId: String? = null,
     previewBlocked: Boolean = false,
@@ -2445,7 +2460,7 @@ private fun MessageItem(
                         onMentionClick = viewModel::selectMemberForAction,
                         onReplyPreviewClick = event.replyToEventId?.let { rid ->
                             {
-                                onSaveReturnPosition(event.eventId)
+                                onSaveReturnPosition()
                                 viewModel.jumpToEvent(rid)
                             }
                         },

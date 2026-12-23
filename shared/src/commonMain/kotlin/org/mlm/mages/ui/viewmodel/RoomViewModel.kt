@@ -269,7 +269,8 @@ class RoomViewModel(
     private var typingJob: Job? = null
     private var draftJob: Job? = null
     private var composerTouched = false
-    private var hasTimelineSnapshot = false
+    private var pendingReadEventIds = emptyList<String>()
+    private var readRefresh = 0L
     private var searchJob: Job? = null
     private var paginationRecomputeJob: Job? = null
     private var catchUpTimeoutJob: Job? = null
@@ -3457,6 +3458,11 @@ class RoomViewModel(
             )
         }
 
+        if (diff is TimelineDiff.Reset) {
+            launch { refreshOwnLastRead() }
+        }
+        resolvePendingReadMarker()
+
         if (isLiveAppend) {
             val replies = delta.filter { it.sender != myUserId && it.timestampMs > 0 }
             if (replies.isNotEmpty()) {
@@ -3678,19 +3684,34 @@ class RoomViewModel(
     }
 
     private suspend fun refreshOwnLastRead() {
+        if (!currentState.hasTimelineSnapshot) return
+        val refresh = ++readRefresh
         val roomId = currentState.roomId
         val local = service.locallyReadEvent(roomId)
         local?.let { (id, ts) -> updateReadMarker(id, ts) }
-        val receipt = runSafe { service.port.ownLastRead(roomId) }
-        if (local == null || currentState.allEvents.any { it.eventId == receipt?.first }) {
-            updateReadMarker(receipt?.first, receipt?.second)
+        val (id, timestamp) = runSafe { service.port.ownLastRead(roomId) } ?: return
+        if (refresh != readRefresh) return
+        val resolved = id != null && currentState.allEvents.any { it.eventId == id }
+        if (resolved || (local == null && timestamp != null && timestamp > 0)) {
+            pendingReadEventIds = emptyList()
+            updateReadMarker(id, timestamp)
+            return
         }
-        if (currentState.lastReadEventId == null && currentState.lastReadTs == null) {
-            val fullyRead = runSafe { service.port.fullyReadEventId(roomId) }
-            if (fullyRead != null && currentState.allEvents.any { it.eventId == fullyRead }) {
-                updateReadMarker(fullyRead, null)
-            }
-        }
+        val fallback = if (currentState.lastReadEventId == null && currentState.lastReadTs == null) {
+            runSafe { service.port.fullyReadEventId(roomId) }
+        } else null
+        if (refresh != readRefresh) return
+        pendingReadEventIds = listOfNotNull(id, fallback).distinct()
+        if (pendingReadEventIds.isEmpty()) updateState { copy(hasLoadedLastRead = true) }
+        else resolvePendingReadMarker()
+    }
+
+    private fun resolvePendingReadMarker() {
+        val id = pendingReadEventIds.firstOrNull { candidate ->
+            currentState.allEvents.any { it.eventId == candidate }
+        } ?: return
+        pendingReadEventIds = pendingReadEventIds.takeWhile { it != id }
+        updateReadMarker(id, null)
     }
 
     suspend fun onRoomOpened() = refreshOwnLastRead()
