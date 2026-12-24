@@ -17,7 +17,7 @@ use matrix_sdk::{
         },
         events::{
             StateEventType,
-            image_pack::rooms::{ImagePackRoomsEventContent, RoomImagePackMeta},
+            image_pack::rooms::ImagePackRoomsEventContent,
             room::{
                 ImageInfo, MediaSource,
                 image_pack::{ImagePackImage, PackUsage, RoomImagePackEventContent},
@@ -802,57 +802,6 @@ fn entry_from(shortcode: String, image: ImagePackImage) -> ImagePackImageEntry {
         is_animated: image.info.as_ref().and_then(|info| info.is_animated),
         mime: image.info.as_ref().and_then(|info| info.mimetype.clone()),
     }
-}
-
-/// Add or remove one pack from `m.image_pack.rooms`, making its images available
-/// in every room.
-pub(crate) async fn set_image_pack_enabled(
-    client: &Client,
-    room_id: OwnedRoomId,
-    state_key: String,
-    enabled: bool,
-) -> Result<(), FfiError> {
-    let account = client.account();
-
-    let mut rooms = match account
-        .account_data::<ImagePackRoomsEventContent>()
-        .await
-        .ffi()?
-    {
-        Some(raw) => match raw.deserialize() {
-            Ok(content) => content.rooms,
-            Err(e) => {
-                // The blob is user-writable, so it can be unreadable. Writing an
-                // empty map over it would silently drop every other room's
-                // subscriptions, which is the one outcome worse than failing.
-                return Err(FfiError::Msg(format!(
-                    "existing image pack subscriptions failed to parse, refusing to \
-                     overwrite: {e}"
-                )));
-            }
-        },
-        None => BTreeMap::new(),
-    };
-
-    if enabled {
-        rooms
-            .entry(room_id)
-            .or_default()
-            .insert(state_key, RoomImagePackMeta::new());
-    } else if let Some(packs) = rooms.get_mut(&room_id) {
-        packs.remove(&state_key);
-        // An empty inner object has no defined meaning per the spec, so drop the
-        // room entirely rather than leave a dangling key.
-        if packs.is_empty() {
-            rooms.remove(&room_id);
-        }
-    }
-
-    account
-        .set_account_data(ImagePackRoomsEventContent::new(rooms))
-        .await
-        .ffi()
-        .map(|_| ())
 }
 
 /// Walk `m.space.parent` edges upwards, keeping only canonical parents the user

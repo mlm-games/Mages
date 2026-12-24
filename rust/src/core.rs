@@ -4143,7 +4143,11 @@ impl CoreClient {
         enabled: bool,
     ) -> Result<(), FfiError> {
         let rid = Self::parse_rid(&room_id)?;
-        crate::image_packs::set_image_pack_enabled(&self.sdk, rid, state_key, enabled).await
+        self.sdk
+            .account()
+            .set_image_pack_enabled_globally(&rid, &state_key, enabled)
+            .await
+            .ffi()
     }
 
     pub async fn can_edit_image_packs(&self, room_id: String) -> Result<bool, FfiError> {
