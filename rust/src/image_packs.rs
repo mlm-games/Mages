@@ -270,6 +270,9 @@ impl PackWrite {
 /// An empty `images` is the spec's signal for removing state, so callers that
 /// mean to delete a pack go through [`remove_image_pack`].
 pub(crate) async fn save_image_pack(room: &Room, write: PackWrite) -> Result<String, FfiError> {
+    if write.images.is_empty() {
+        return Err(FfiError::Msg("cannot save an empty image pack".into()));
+    }
     let (requested_key, content) = write.into_content()?;
 
     let state_key = if requested_key.is_empty() {
