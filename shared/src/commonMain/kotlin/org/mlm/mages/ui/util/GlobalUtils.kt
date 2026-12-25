@@ -83,6 +83,7 @@ fun guessMimeType(fileName: String): String {
         name.endsWith(".doc") || name.endsWith(".docx") -> "application/msword"
         name.endsWith(".txt") -> "text/plain"
         name.endsWith(".zip") -> "application/zip"
+        name.endsWith(".apk") -> "application/vnd.android.package-archive"
         else -> "application/octet-stream"
     }
 }
