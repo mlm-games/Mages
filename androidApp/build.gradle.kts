@@ -1,3 +1,5 @@
+import java.io.File
+
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
@@ -128,4 +130,34 @@ dependencies {
 
 apkDist {
     artifactNamePrefix = "mages"
+}
+
+tasks.matching {
+    it.name == "processReleaseMainManifest" || it.name == "processDebugMainManifest"
+}.configureEach {
+    val taskName = name
+    val variant = if (taskName.contains("Release")) "release" else "debug"
+    val manifestPath = project.layout.buildDirectory.file(
+        "intermediates/merged_manifest/$variant/$taskName/AndroidManifest.xml"
+    ).get().asFile.absolutePath
+    doLast {
+        val file = File(manifestPath)
+        val aliasBlock = Regex(
+            """(?m)^([ \t]*)<activity-alias\b.*?</activity-alias>[ \t]*\r?\n?""",
+            RegexOption.DOT_MATCHES_ALL,
+        )
+        val nameAttr = Regex("""android:name="([^"]+)"""")
+        val text = file.readText()
+        val matches = aliasBlock.findAll(text).toList()
+        if (matches.size > 1) {
+            val sorted = matches
+                .map { it.value.trimEnd('\r', '\n', ' ', '\t') + "\n" }
+                .sortedBy { nameAttr.find(it)?.groupValues?.get(1).orEmpty() }
+            var result = text
+            for (index in matches.indices.reversed()) {
+                result = result.replaceRange(matches[index].range, sorted[index])
+            }
+            file.writeText(result)
+        }
+    }
 }

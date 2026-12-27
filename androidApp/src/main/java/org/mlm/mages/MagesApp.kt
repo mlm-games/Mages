@@ -31,6 +31,7 @@ import org.mlm.mages.calls.IncomingCallTracker
 import org.mlm.mages.calls.declineIncomingCall
 import org.mlm.mages.di.appModules
 import org.mlm.mages.platform.CurrentActivityHolder
+import org.mlm.mages.platform.applyAppIcon
 import org.mlm.mages.platform.MagesPaths
 import org.mlm.mages.platform.observeNetworkMetering
 import org.mlm.mages.platform.SettingsProvider
@@ -71,6 +72,12 @@ class MagesApp : Application() {
         super.onCreate()
 
         val settingsRepo = SettingsProvider.get(this)
+
+        appScope.launch {
+            settingsRepo.flow.collect { settings ->
+                applyAppIcon(this@MagesApp, settings.appIcon)
+            }
+        }
 
         AppNotificationChannels.ensureCreated(this)
 

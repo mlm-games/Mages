@@ -31,6 +31,9 @@ object Advanced
 object ReactionEmojiPicker : SettingTypeMarker
 
 @Serializable
+enum class AppIcon { Default, Blue, Green, Amber }
+
+@Serializable
 enum class ThemeMode { System, Light, Dark }
 
 @Serializable
@@ -346,6 +349,16 @@ data class AppSettings(
         type = Toggle::class,
     )
     val animateListAvatars: Boolean = false,
+
+    @Setting(
+        titleKey = MagesSettingsKeys.APP_ICON,
+        descriptionKey = MagesSettingsKeys.APP_ICON_DESCRIPTION,
+        category = Appearance::class,
+        type = Dropdown::class,
+        optionsKey = MagesSettingsKeys.APP_ICON_OPTIONS,
+        platforms = [SettingPlatform.ANDROID],
+    )
+    val appIcon: AppIcon = AppIcon.Default,
 
     @Setting(
         titleKey = MagesSettingsKeys.NAV_ANIMATION,

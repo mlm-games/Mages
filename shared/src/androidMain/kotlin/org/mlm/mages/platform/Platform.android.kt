@@ -2,8 +2,10 @@ package org.mlm.mages.platform
 
 import android.app.Activity
 import android.app.PictureInPictureParams
+import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -30,6 +32,7 @@ import okio.buffer
 import okio.sink
 import org.koin.mp.KoinPlatform
 import org.mlm.mages.content.TransferItem
+import org.mlm.mages.settings.AppIcon
 import java.io.File
 
 actual fun getDeviceDisplayName(): String = genericDeviceDisplayName("Mages (Android")
@@ -104,6 +107,53 @@ actual fun NavigationBarEffect(hide: Boolean) {
         }
     }
 }
+
+private const val APP_ICON_PREFS = "mages_app_icon"
+private const val LAST_APPLIED_ICON_ALIAS = "last_applied_alias"
+
+fun applyAppIcon(context: Context, icon: AppIcon) {
+    val targetAlias = APP_ICON_ALIASES.getValue(icon)
+    val prefs = context.getSharedPreferences(APP_ICON_PREFS, Context.MODE_PRIVATE)
+    if (prefs.getString(LAST_APPLIED_ICON_ALIAS, null) == targetAlias) return
+
+    val manager = context.packageManager
+    val pkg = context.packageName
+    val target = ComponentName(pkg, "$pkg.$targetAlias")
+    val defaultAlias = APP_ICON_ALIASES.getValue(AppIcon.Default)
+
+    if (manager.getComponentEnabledSetting(target) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+        manager.setComponentEnabledSetting(
+            target,
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            PackageManager.DONT_KILL_APP,
+        )
+    }
+    AppIcon.entries
+        .map { ComponentName(pkg, "$pkg.${APP_ICON_ALIASES.getValue(it)}") }
+        .filter { it != target }
+        .forEach { component ->
+            val state = manager.getComponentEnabledSetting(component)
+            val enabled = state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
+                state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT &&
+                    component.className.endsWith(".$defaultAlias")
+            if (enabled) {
+                manager.setComponentEnabledSetting(
+                    component,
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP,
+                )
+            }
+        }
+    prefs.edit().putString(LAST_APPLIED_ICON_ALIAS, targetAlias).apply()
+}
+
+private val APP_ICON_ALIASES = mapOf(
+    AppIcon.Default to "IconDefault",
+    AppIcon.Blue to "IconBlue",
+    AppIcon.Green to "IconGreen",
+    AppIcon.Amber to "IconAmber",
+)
+
 
 actual class CameraPickerLauncher(
     private val fileKitLauncher: PhotoResultLauncher
