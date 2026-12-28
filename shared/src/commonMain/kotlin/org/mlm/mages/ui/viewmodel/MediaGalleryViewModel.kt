@@ -20,6 +20,7 @@ import org.mlm.mages.matrix.BackPaginationStatus
 import org.mlm.mages.matrix.TimelineDiff
 import org.mlm.mages.matrix.TimelineListReducer
 import org.mlm.mages.settings.AppSettings
+import org.mlm.mages.ui.AttachmentDownloadUi
 import org.jetbrains.compose.resources.getString
 import mages.shared.generated.resources.Res
 import io.github.mlmgames.settings.core.annotations.SettingPlatform
@@ -37,7 +38,8 @@ data class MediaGalleryUiState(
     val selectedIds: Set<String> = emptySet(),
     val settingBlocksPreviews: Boolean = false,
     val previewsEnabledForSession: Boolean = false,
-    val autoPagination: Boolean = false
+    val autoPagination: Boolean = false,
+    val attachmentDownloads: Map<String, AttachmentDownloadUi> = emptyMap()
 ) {
     val previewsBlocked: Boolean get() = settingBlocksPreviews && !previewsEnabledForSession
     val isPaginating: Boolean
@@ -100,6 +102,7 @@ class MediaGalleryViewModel(
         data class ShowError(val message: String) : Event()
         data class ShowSuccess(val message: String) : Event()
         data class ShareFiles(val paths: List<String>, val mimeTypes: List<String?>) : Event()
+        data class OpenAttachment(val path: String, val mime: String?) : Event()
         data class OpenForwardPicker(val events: List<String>) : Event()
     }
 
@@ -317,16 +320,59 @@ class MediaGalleryViewModel(
 
     // Actions
 
+    private fun updateDownloadProgress(uri: String, progress: Float? = null) {
+        updateState {
+            copy(attachmentDownloads = attachmentDownloads + (uri to AttachmentDownloadUi(progress)))
+        }
+    }
+
+    private fun clearDownloadProgress(uri: String) {
+        updateState { copy(attachmentDownloads = attachmentDownloads - uri) }
+    }
+
+    private suspend fun downloadAttachmentWithProgress(
+        attachment: org.mlm.mages.AttachmentInfo,
+        filenameHint: String?,
+    ): Result<String> {
+        val uri = attachment.mxcUri
+        updateDownloadProgress(uri)
+        return try {
+            service.port.downloadAttachmentToCache(attachment, filenameHint) { sent, total ->
+                val fraction = total?.takeIf { it > 0 }?.let {
+                    (sent.toFloat() / it.toFloat()).coerceIn(0f, 1f)
+                }
+                updateDownloadProgress(uri, fraction)
+            }
+        } finally {
+            clearDownloadProgress(uri)
+        }
+    }
+
+    fun openAttachment(event: MessageEvent) {
+        val att = event.attachment ?: return
+        if (currentState.attachmentDownloads.containsKey(att.mxcUri)) return
+        launch {
+            val hint = event.body.takeIf { it.contains('.') && !it.startsWith("mxc://") }
+            downloadAttachmentWithProgress(att, hint)
+                .onSuccess { path -> _events.send(Event.OpenAttachment(path, att.mime)) }
+                .onFailure { t ->
+                    _events.send(Event.ShowError(t.message ?: getString(Res.string.download_failed)))
+                }
+        }
+    }
+
     fun shareSelected() {
         val selected = currentState.selectedEvents
         if (selected.isEmpty()) return
 
         launch {
-            val results = selected.mapNotNull { event ->
-                val att = event.attachment ?: return@mapNotNull null
+            val results = mutableListOf<Pair<String, String?>>()
+            for (event in selected) {
+                val att = event.attachment ?: continue
+                if (currentState.attachmentDownloads.containsKey(att.mxcUri)) continue
                 val hint = event.body.takeIf { it.contains('.') && !it.startsWith("mxc://") }
-                val path = service.port.downloadAttachmentToCache(att, hint).getOrNull()
-                if (path != null) path to att.mime else null
+                val path = downloadAttachmentWithProgress(att, hint).getOrNull()
+                if (path != null) results += path to att.mime
             }
 
             if (results.isNotEmpty()) {
@@ -358,10 +404,11 @@ class MediaGalleryViewModel(
 
         launch {
             val downloaded = mutableListOf<Pair<String, String?>>()
-            selected.forEach { event ->
-                val att = event.attachment ?: return@forEach
+            for (event in selected) {
+                val att = event.attachment ?: continue
+                if (currentState.attachmentDownloads.containsKey(att.mxcUri)) continue
                 val hint = event.body.takeIf { it.contains('.') && !it.startsWith("mxc://") }
-                service.port.downloadAttachmentToCache(att, hint)
+                downloadAttachmentWithProgress(att, hint)
                     .onSuccess { downloaded += it to att.mime }
             }
             if (currentPlatform == SettingPlatform.WEB && downloaded.isNotEmpty()) {

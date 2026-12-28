@@ -1213,10 +1213,18 @@ class RustMatrixPort(private val isProbe: Boolean = false) : MatrixPort, Verific
 
     override suspend fun downloadAttachmentToCache(
         info: AttachmentInfo,
-        filenameHint: String?
+        filenameHint: String?,
+        onProgress: ((Long, Long?) -> Unit)?
     ): Result<String> =
         withContext(mediaDispatcher) {
-            runWithFfiResult { withClient { it.downloadAttachmentToCacheFile(info.toFfi(), filenameHint).path } }
+            val cb = if (onProgress != null) object : mages.ProgressObserver {
+                override fun onProgress(sent: ULong, total: ULong?) {
+                    onProgress(sent.toLong(), total?.toLong())
+                }
+            } else null
+            runWithFfiResult {
+                withClient { it.downloadAttachmentToCacheFile(info.toFfi(), filenameHint, cb).path }
+            }
         }
 
     override suspend fun sendStickerFromPath(

@@ -15,6 +15,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import mages.shared.generated.resources.*
 import org.koin.core.component.inject
 import org.mlm.mages.LinkPreview
+import org.mlm.mages.AttachmentInfo
 import org.mlm.mages.MatrixService
 import org.mlm.mages.MessageEvent
 import org.mlm.mages.ReplyPreviewKind
@@ -44,6 +45,7 @@ import org.mlm.mages.settings.ThreadReadMarks
 import org.mlm.mages.settings.readReceiptsForRoom
 import org.mlm.mages.storage.UserProfile
 import org.mlm.mages.ui.MentionProfileUi
+import org.mlm.mages.ui.AttachmentDownloadUi
 import org.mlm.mages.ui.AttachmentUploadStage
 import org.mlm.mages.ui.isEditableBy
 import org.mlm.mages.ui.ThreadUiState
@@ -1391,6 +1393,34 @@ class ThreadViewModel(
         }
     }
 
+    private fun updateDownloadProgress(uri: String, progress: Float? = null) {
+        updateState {
+            copy(attachmentDownloads = attachmentDownloads + (uri to AttachmentDownloadUi(progress)))
+        }
+    }
+
+    private fun clearDownloadProgress(uri: String) {
+        updateState { copy(attachmentDownloads = attachmentDownloads - uri) }
+    }
+
+    private suspend fun downloadAttachmentWithProgress(
+        attachment: AttachmentInfo,
+        filenameHint: String?,
+    ): Result<String> {
+        val uri = attachment.mxcUri
+        updateDownloadProgress(uri)
+        return try {
+            service.port.downloadAttachmentToCache(attachment, filenameHint) { sent, total ->
+                val fraction = total?.takeIf { it > 0 }?.let {
+                    (sent.toFloat() / it.toFloat()).coerceIn(0f, 1f)
+                }
+                updateDownloadProgress(uri, fraction)
+            }
+        } finally {
+            clearDownloadProgress(uri)
+        }
+    }
+
     fun openAttachment(event: MessageEvent, onOpen: (String, String?) -> Unit) {
         launch {
             val attachment = event.attachment
@@ -1400,8 +1430,9 @@ class ThreadViewModel(
 
             when {
                 attachment != null -> {
+                    if (currentState.attachmentDownloads.containsKey(attachment.mxcUri)) return@launch
                     mime = attachment.mime
-                    result = service.port.downloadAttachmentToCache(
+                    result = downloadAttachmentWithProgress(
                         attachment,
                         downloadNameHint(event, attachment.fileName, attachment.mime, "file")
                     )

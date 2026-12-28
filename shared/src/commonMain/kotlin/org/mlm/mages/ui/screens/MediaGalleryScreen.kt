@@ -39,6 +39,8 @@ import org.mlm.mages.platform.ShareContent
 import org.mlm.mages.platform.ShareOutcome
 import org.mlm.mages.platform.rememberFileOpener
 import org.mlm.mages.platform.rememberShareHandler
+import org.mlm.mages.ui.AttachmentDownloadUi
+import org.mlm.mages.ui.components.DownloadProgressOverlay
 import org.mlm.mages.ui.components.blurHashBackground
 import org.mlm.mages.ui.components.core.LoadMoreButton
 import org.mlm.mages.ui.components.rememberBlurHashImage
@@ -108,6 +110,9 @@ fun MediaGalleryScreen(
                         ShareOutcome.Copied -> snackbarManager.show(copiedLabel)
                         ShareOutcome.Failed -> snackbarManager.showError(shareFailedLabel)
                     }
+                }
+                is MediaGalleryViewModel.Event.OpenAttachment -> {
+                    openExternal(event.path, event.mime)
                 }
                 is MediaGalleryViewModel.Event.OpenForwardPicker -> {
                     onForward(event.events)
@@ -201,6 +206,7 @@ fun MediaGalleryScreen(
                         MediaTab.Images -> MediaGrid(
                             items = state.images,
                             thumbnails = state.thumbnails,
+                            downloads = state.attachmentDownloads,
                             selectedIds = state.selectedIds,
                             isSelectionMode = state.isSelectionMode,
                             isPaginating = state.showFooterLoader,
@@ -222,6 +228,7 @@ fun MediaGalleryScreen(
                         MediaTab.Videos -> MediaGrid(
                             items = state.videos,
                             thumbnails = state.thumbnails,
+                            downloads = state.attachmentDownloads,
                             selectedIds = state.selectedIds,
                             isSelectionMode = state.isSelectionMode,
                             isPaginating = state.showFooterLoader,
@@ -242,6 +249,7 @@ fun MediaGalleryScreen(
                         )
                         MediaTab.Files -> FilesList(
                             items = state.files,
+                            downloads = state.attachmentDownloads,
                             selectedIds = state.selectedIds,
                             isSelectionMode = state.isSelectionMode,
                             isPaginating = state.showFooterLoader,
@@ -372,6 +380,7 @@ private sealed interface GalleryItem {
 fun MediaGrid(
     items: List<MessageEvent>,
     thumbnails: Map<String, String>,
+    downloads: Map<String, AttachmentDownloadUi> = emptyMap(),
     selectedIds: Set<String>,
     isSelectionMode: Boolean,
     isPaginating: Boolean,
@@ -443,6 +452,7 @@ fun MediaGrid(
                         MediaGridItem(
                             event = item.event,
                             thumbPath = thumbnails[item.event.eventId],
+                            download = item.event.attachment?.mxcUri?.let { downloads[it] },
                             isSelected = item.event.eventId in selectedIds,
                             isSelectionMode = isSelectionMode,
                             onClick = { onItemClick(item.event) },
@@ -521,6 +531,7 @@ private fun MonthHeaderRow(label: String) {
 private fun MediaGridItem(
     event: MessageEvent,
     thumbPath: String?,
+    download: AttachmentDownloadUi? = null,
     isSelected: Boolean,
     isSelectionMode: Boolean,
     onClick: () -> Unit,
@@ -605,6 +616,13 @@ private fun MediaGridItem(
             }
         }
 
+        if (download != null) {
+            DownloadProgressOverlay(
+                download = download,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+
         // Selection overlay
         AnimatedVisibility(
             visible = isSelectionMode,
@@ -649,6 +667,7 @@ private fun MediaGridItem(
 @Composable
 private fun FilesList(
     items: List<MessageEvent>,
+    downloads: Map<String, AttachmentDownloadUi> = emptyMap(),
     selectedIds: Set<String>,
     isSelectionMode: Boolean,
     isPaginating: Boolean,
@@ -702,6 +721,7 @@ private fun FilesList(
 
             FileListItem(
                 event = event,
+                download = event.attachment?.mxcUri?.let { downloads[it] },
                 isSelected = isSelected,
                 isSelectionMode = isSelectionMode,
                 onClick = { onItemClick(event) },
@@ -732,6 +752,7 @@ private fun FilesList(
 @Composable
 private fun FileListItem(
     event: MessageEvent,
+    download: AttachmentDownloadUi? = null,
     isSelected: Boolean,
     isSelectionMode: Boolean,
     onClick: () -> Unit,
@@ -748,6 +769,7 @@ private fun FileListItem(
                 ) else Modifier
             )
     ) {
+        Box(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -818,6 +840,14 @@ private fun FileListItem(
                     modifier = Modifier.size(20.dp)
                 )
             }
+        }
+        if (download != null) {
+            DownloadProgressOverlay(
+                download = download,
+                modifier = Modifier.matchParentSize(),
+                compact = true,
+            )
+        }
         }
     }
 }

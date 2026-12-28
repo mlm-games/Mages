@@ -3318,6 +3318,7 @@ impl Client {
         &self,
         att: AttachmentInfo,
         filename_hint: Option<String>,
+        progress: Option<Box<dyn ProgressObserver>>,
     ) -> Result<DownloadResult, FfiError> {
         #[cfg(target_family = "wasm")]
         return Err(FfiError::Msg("file downloads not supported on web".into()));
@@ -3354,13 +3355,32 @@ impl Client {
                     source,
                     format: MediaFormat::File,
                 };
-                let data = self
-                    .core
-                    .sdk
-                    .media()
-                    .get_media_content(&req, true)
-                    .await
-                    .ffi()?;
+                let media = self.core.sdk.media();
+                let mut request = media.get_media_content(&req, true);
+                let progress_subscriber = progress
+                    .as_ref()
+                    .map(|_| request.subscribe_to_recv_progress());
+                let result = match progress_subscriber {
+                    Some(mut subscriber) => {
+                        let mut fetch =
+                            std::pin::pin!(std::future::IntoFuture::into_future(request));
+                        loop {
+                            tokio::select! {
+                                result = &mut fetch => break result,
+                                Some(update) = subscriber.next() => {
+                                    if let Some(observer) = progress.as_ref() {
+                                        observer.on_progress(
+                                            update.current as u64,
+                                            (update.total > 0).then_some(update.total as u64),
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    None => request.await,
+                };
+                let data = result.ffi()?;
                 write_cache_file(&dir, &out, &data)?;
                 Ok(DownloadResult {
                     path: out.to_string_lossy().to_string(),

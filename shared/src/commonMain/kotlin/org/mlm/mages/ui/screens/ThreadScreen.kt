@@ -54,6 +54,7 @@ import org.mlm.mages.matrix.MemberSummary
 import org.mlm.mages.matrix.PollData
 import org.mlm.mages.matrix.ReactionSummary
 import org.mlm.mages.ui.MentionProfileUi
+import org.mlm.mages.ui.AttachmentDownloadUi
 import org.mlm.mages.ui.AttachmentUploadStage
 import org.mlm.mages.ui.ThreadUiState
 import org.mlm.mages.ui.displayPreview
@@ -767,6 +768,7 @@ fun ThreadScreen(
                                         emotePaths = state.emotePathByMxc,
                                         reactionImagePaths = state.reactionImagePathByMxc,
                                         reactionShortcodes = reactionShortcodes,
+                                        attachmentDownloads = state.attachmentDownloads,
                                         onReact = { emoji -> onReact(bubbleItem.event, emoji) },
                                         onReply = { onStartReply(bubbleItem.event) },
                                         swipeRightAction = swipeRightAction,
@@ -1278,6 +1280,7 @@ private fun ThreadRootMessage(
                     resolvedLinkPreviewImage = state.linkPreviewImageByEvent[event.eventId],
                     resolvedMentions = mentionsOf(event, state.mentionProfilesByUserId),
                     senderVisible = false,
+                    download = event.attachment?.mxcUri?.let { state.attachmentDownloads[it] },
                 )
             )
             Box {
@@ -1354,6 +1357,7 @@ private fun ThreadReplyMessage(
     waveformByEvent: Map<String, List<Float>>,
     linkPreviewByEvent: Map<String, LinkPreview?>,
     linkPreviewImageByEvent: Map<String, String>,
+    attachmentDownloads: Map<String, AttachmentDownloadUi> = emptyMap(),
     showReactionAvatars: Boolean,
     senderRoles: Map<String, MemberRole> = emptyMap(),
     showSenderRole: Boolean = false,
@@ -1502,6 +1506,7 @@ private fun ThreadReplyMessage(
                     senderVisible = !grouped,
                     reactionImagePaths = reactionImagePaths,
                     reactionShortcodes = reactionShortcodes,
+                    download = attachmentDownloads[event.attachment?.mxcUri],
                 )
             ).copy(
                 sendState = event.sendState,

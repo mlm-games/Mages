@@ -8,6 +8,7 @@ import org.mlm.mages.matrix.PollData
 import org.mlm.mages.matrix.ReactionSummary
 import org.mlm.mages.matrix.SendState
 import org.mlm.mages.settings.ThreadUnreadIndicator
+import org.mlm.mages.ui.AttachmentDownloadUi
 import org.mlm.mages.ui.ThreadUnreadUi
 import org.mlm.mages.ui.components.core.MentionRef
 
@@ -132,6 +133,7 @@ data class MessageBubbleRenderContext(
     val resolvedMentions: Map<String, MentionRef> = emptyMap(),
     val senderVisible: Boolean = true,
     val isPinned: Boolean = false,
+    val download: AttachmentDownloadUi? = null,
 )
 
 data class MessageBubbleModel(
@@ -158,6 +160,7 @@ data class MessageBubbleModel(
     val redactionSendState: SendState? = null,
     val attachment: MessageAttachmentUi? = null,
     val sticker: MessageStickerUi? = null,
+    val download: AttachmentDownloadUi? = null,
     val isSticker: Boolean = false,
     val isEdited: Boolean = false,
     val isPinned: Boolean = false,

@@ -2441,6 +2441,7 @@ private fun MessageItem(
                             resolvedMentions = mentionsOf(event, state.mentionProfilesByUserId),
                             senderVisible = true,
                             isPinned = event.eventId in pinnedEventIdSet,
+                            download = event.attachment?.mxcUri?.let { state.attachmentDownloads[it] },
                         )
                     ).copy(poll = event.pollData)
 

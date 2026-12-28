@@ -183,15 +183,15 @@ uniffi = { version = "0.32", features = ["build"] }
 uniffi_bindgen = "0.32.0"
 
 [patch.crates-io]
-matrix-sdk = { git = "https://github.com/mlm-games/matrix-rust-sdk", branch = "media-metrics-redaction" }
-matrix-sdk-base = { git = "https://github.com/mlm-games/matrix-rust-sdk", branch = "media-metrics-redaction" }
-matrix-sdk-common = { git = "https://github.com/mlm-games/matrix-rust-sdk", branch = "media-metrics-redaction" }
-matrix-sdk-crypto = { git = "https://github.com/mlm-games/matrix-rust-sdk", branch = "media-metrics-redaction" }
-matrix-sdk-sqlite = { git = "https://github.com/mlm-games/matrix-rust-sdk", branch = "media-metrics-redaction" }
-matrix-sdk-store-encryption = { git = "https://github.com/mlm-games/matrix-rust-sdk", branch = "media-metrics-redaction" }
-matrix-sdk-ui = { git = "https://github.com/mlm-games/matrix-rust-sdk", branch = "media-metrics-redaction" }
-matrix-sdk-search = { git = "https://github.com/mlm-games/matrix-rust-sdk", branch = "media-metrics-redaction" }
-matrix-sdk-indexeddb = { git = "https://github.com/mlm-games/matrix-rust-sdk", branch = "media-metrics-redaction" }
+matrix-sdk = { git = "https://github.com/mlm-games/matrix-rust-sdk", rev = "5a84238e95ebf80b698cfd11149f35fe6aee9571" }
+matrix-sdk-base = { git = "https://github.com/mlm-games/matrix-rust-sdk", rev = "5a84238e95ebf80b698cfd11149f35fe6aee9571" }
+matrix-sdk-common = { git = "https://github.com/mlm-games/matrix-rust-sdk", rev = "5a84238e95ebf80b698cfd11149f35fe6aee9571" }
+matrix-sdk-crypto = { git = "https://github.com/mlm-games/matrix-rust-sdk", rev = "5a84238e95ebf80b698cfd11149f35fe6aee9571" }
+matrix-sdk-sqlite = { git = "https://github.com/mlm-games/matrix-rust-sdk", rev = "5a84238e95ebf80b698cfd11149f35fe6aee9571" }
+matrix-sdk-store-encryption = { git = "https://github.com/mlm-games/matrix-rust-sdk", rev = "5a84238e95ebf80b698cfd11149f35fe6aee9571" }
+matrix-sdk-ui = { git = "https://github.com/mlm-games/matrix-rust-sdk", rev = "5a84238e95ebf80b698cfd11149f35fe6aee9571" }
+matrix-sdk-search = { git = "https://github.com/mlm-games/matrix-rust-sdk", rev = "5a84238e95ebf80b698cfd11149f35fe6aee9571" }
+matrix-sdk-indexeddb = { git = "https://github.com/mlm-games/matrix-rust-sdk", rev = "5a84238e95ebf80b698cfd11149f35fe6aee9571" }
 symphonia-core = { git = "https://github.com/mlm-games/symphonia", package = "symphonia-core" }
 symphonia-metadata = { git = "https://github.com/mlm-games/symphonia", package = "symphonia-metadata" }
 symphonia-format-isomp4 = { git = "https://github.com/mlm-games/symphonia", package = "symphonia-format-isomp4" }

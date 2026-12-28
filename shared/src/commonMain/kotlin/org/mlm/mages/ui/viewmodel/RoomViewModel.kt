@@ -56,6 +56,7 @@ import org.mlm.mages.ui.ReactionDetail
 import org.mlm.mages.ui.ReactionUser
 import org.mlm.mages.ui.theme.Durations
 import org.mlm.mages.ui.RoomUiState
+import org.mlm.mages.ui.AttachmentDownloadUi
 import org.mlm.mages.ui.ScheduledMessage
 import org.mlm.mages.ui.mergeScheduledMessages
 import org.mlm.mages.ui.components.AttachmentData
@@ -2078,6 +2079,34 @@ class RoomViewModel(
         }
     }
 
+    private fun updateDownloadProgress(uri: String, progress: Float? = null) {
+        updateState {
+            copy(attachmentDownloads = attachmentDownloads + (uri to AttachmentDownloadUi(progress)))
+        }
+    }
+
+    private fun clearDownloadProgress(uri: String) {
+        updateState { copy(attachmentDownloads = attachmentDownloads - uri) }
+    }
+
+    private suspend fun downloadAttachmentWithProgress(
+        attachment: AttachmentInfo,
+        filenameHint: String?,
+    ): Result<String> {
+        val uri = attachment.mxcUri
+        updateDownloadProgress(uri)
+        return try {
+            service.port.downloadAttachmentToCache(attachment, filenameHint) { sent, total ->
+                val fraction = total?.takeIf { it > 0 }?.let {
+                    (sent.toFloat() / it.toFloat()).coerceIn(0f, 1f)
+                }
+                updateDownloadProgress(uri, fraction)
+            }
+        } finally {
+            clearDownloadProgress(uri)
+        }
+    }
+
     fun openAttachment(event: MessageEvent, onOpen: (String, String?) -> Unit) {
         launch {
             val attachment = event.attachment
@@ -2085,6 +2114,7 @@ class RoomViewModel(
 
             when {
                 attachment != null -> {
+                    if (currentState.attachmentDownloads.containsKey(attachment.mxcUri)) return@launch
                     val nameHint = attachment.fileName?.takeIf { it.isNotBlank() }
                         ?: event.body.trim().takeIf {
                             it.isNotBlank() && !it.contains('\n') && it.length < 256
@@ -2094,7 +2124,7 @@ class RoomViewModel(
                             "$base.$ext"
                         }
 
-                    service.port.downloadAttachmentToCache(attachment, nameHint)
+                    downloadAttachmentWithProgress(attachment, nameHint)
                         .onSuccess { path ->
                             if (path.isBlank()) {
                                 _events.send(
@@ -2158,6 +2188,7 @@ class RoomViewModel(
                     )
                 )
             } else if (attachment != null) {
+                if (currentState.attachmentDownloads.containsKey(attachment.mxcUri)) return@launch
                 val caption = attachment.captionOr(event.body)
                 val nameHint = attachment.fileName?.takeIf { it.isNotBlank() }
                     ?: event.body.trim().takeIf {
@@ -2168,7 +2199,7 @@ class RoomViewModel(
                         "$base.$ext"
                     }
 
-                service.port.downloadAttachmentToCache(attachment, nameHint)
+                downloadAttachmentWithProgress(attachment, nameHint)
                     .onSuccess { path ->
                         _events.send(
                             Event.ShareMessage(
@@ -2373,7 +2404,11 @@ class RoomViewModel(
                         ?: ev.body.trim().takeIf {
                             it.isNotBlank() && !it.contains('\n') && it.length < 256
                         }
-                    val path = service.port.downloadAttachmentToCache(att, hint).getOrNull()
+                    val path = if (currentState.attachmentDownloads.containsKey(att.mxcUri)) {
+                        null
+                    } else {
+                        downloadAttachmentWithProgress(att, hint).getOrNull()
+                    }
                     if (path != null) {
                         files += path
                         mimes += att.mime

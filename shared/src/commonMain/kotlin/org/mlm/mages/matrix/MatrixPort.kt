@@ -1380,7 +1380,8 @@ interface MatrixPort {
 
     suspend fun downloadAttachmentToCache(
         info: AttachmentInfo,
-        filenameHint: String? = null
+        filenameHint: String? = null,
+        onProgress: ((Long, Long?) -> Unit)? = null,
     ): Result<String>
 
     suspend fun searchRoom(

@@ -62,6 +62,8 @@ import org.mlm.mages.platform.isTgsSticker
 import org.mlm.mages.ui.components.rememberBlurHashImage
 import org.mlm.mages.ui.components.sticker.TgsSticker
 import org.mlm.mages.ui.theme.Sizes
+import org.mlm.mages.ui.components.DownloadProgressOverlay
+import org.mlm.mages.ui.AttachmentDownloadUi
 import org.mlm.mages.ui.components.voice.VoiceMessageBubble
 import org.mlm.mages.ui.theme.Spacing
 import org.mlm.mages.ui.theme.messageBubbleColors
@@ -403,7 +405,7 @@ fun MessageBubble(
                                         MediaCaptionLayout(
                                             mediaAlignment = if (reply != null) Alignment.Start else horizontalAlignment,
                                             media = {
-                                                FileAttachmentBubble(attachment, isMine, bubbleTextColor, onOpenAttachment, onLongPress)
+                                                FileAttachmentBubble(attachment, isMine, bubbleTextColor, onOpenAttachment, onLongPress, download = model.download)
                                             },
                                             caption = {
                                                 TimestampLayout(
@@ -425,7 +427,7 @@ fun MessageBubble(
                                             },
                                         )
                                     } else {
-                                        FileAttachmentBubble(attachment, isMine, bubbleTextColor, onOpenAttachment, onLongPress)
+                                        FileAttachmentBubble(attachment, isMine, bubbleTextColor, onOpenAttachment, onLongPress, download = model.download)
                                         Spacer(Modifier.height(Spacing.xs))
                                         MessageTimeAndStatus(
                                             timestamp = model.timestamp,
@@ -443,6 +445,7 @@ fun MessageBubble(
                                         isMine = isMine,
                                         contentColor = bubbleTextColor,
                                         onOpen = onOpenAttachment,
+                                        download = model.download,
                                         onShowPreview = onShowPreview,
                                         onLongPress = onLongPress,
                                         timestamp = timestampContent,
@@ -459,6 +462,7 @@ fun MessageBubble(
                                         isMine = isMine,
                                         contentColor = bubbleTextColor,
                                         onOpen = onOpenAttachment,
+                                        download = model.download,
                                         onShowPreview = onShowPreview,
                                         onLongPress = onLongPress,
                                         timestamp = timestampContent,
@@ -786,6 +790,7 @@ private fun FileAttachmentBubble(
     contentColor: Color,
     onOpen: (() -> Unit)?,
     onLongPress: (() -> Unit)?,
+    download: AttachmentDownloadUi? = null,
 ) {
     val accentColor = if (isMine) MaterialTheme.colorScheme.primary
     else MaterialTheme.colorScheme.secondary
@@ -845,6 +850,13 @@ private fun FileAttachmentBubble(
                 }
             }
         }
+        if (download != null) {
+            DownloadProgressOverlay(
+                download = download,
+                modifier = Modifier.matchParentSize(),
+                compact = true,
+            )
+        }
     }
 }
 
@@ -889,6 +901,7 @@ private fun ImageAttachmentBubble(
     isMine: Boolean,
     contentColor: Color,
     onOpen: (() -> Unit)?,
+    download: AttachmentDownloadUi? = null,
     onLongPress: (() -> Unit)? = null,
     timestamp: @Composable (Color) -> Unit,
     containerColor: Color,
@@ -962,6 +975,12 @@ private fun ImageAttachmentBubble(
             }
             if (!hasCaption) {
                 TimestampBadge(timestamp)
+            }
+            if (download != null) {
+                DownloadProgressOverlay(
+                    download = download,
+                    modifier = Modifier.matchParentSize(),
+                )
             }
         }
             },
@@ -1077,6 +1096,7 @@ private fun VideoAttachmentBubble(
     isMine: Boolean,
     contentColor: Color,
     onOpen: (() -> Unit)?,
+    download: AttachmentDownloadUi? = null,
     onLongPress: (() -> Unit)? = null,
     timestamp: @Composable (Color) -> Unit,
     containerColor: Color,
@@ -1144,6 +1164,12 @@ private fun VideoAttachmentBubble(
 
             if (!hasCaption) {
                 TimestampBadge(timestamp)
+            }
+            if (download != null) {
+                DownloadProgressOverlay(
+                    download = download,
+                    modifier = Modifier.matchParentSize(),
+                )
             }
         }
             },

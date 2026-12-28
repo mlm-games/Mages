@@ -157,6 +157,7 @@ internal fun TimelineContent.Bubble.toBubbleModel(
             resolvedAudioWaveform = ctx.resolvedAudioWaveform,
         ),
         sticker = stickerData,
+        download = ctx.download,
         isSticker = stickerData != null,
         isEdited = event.isEdited,
         isPinned = ctx.isPinned,

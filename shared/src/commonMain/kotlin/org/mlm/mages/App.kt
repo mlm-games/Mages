@@ -1328,16 +1328,7 @@ private fun AppContent(
                                 viewModel = viewModel,
                                 onBack = backStack::popBack,
                                 onOpenAttachment = { event ->
-                                    event.attachment?.let { att ->
-                                        scope.launch {
-                                            val hint = event.body.takeIf {
-                                                it.contains('.') && !it.startsWith("mxc://")
-                                            }
-                                            service.port.downloadAttachmentToCache(att, hint)
-                                                .onSuccess { path -> openExternal(path, att.mime) }
-                                                .onFailure { postError(getString(Res.string.download_failed)) }
-                                        }
-                                    }
+                                    viewModel.openAttachment(event)
                                 },
                                 onForward = { eventIds ->
                                     backStack.add(Route.ForwardPicker(key.roomId, eventIds))

@@ -1058,7 +1058,8 @@ class WebStubMatrixPort : MatrixPort, VerificationService {
 
     override suspend fun downloadAttachmentToCache(
         info: AttachmentInfo,
-        filenameHint: String?
+        filenameHint: String?,
+        onProgress: ((Long, Long?) -> Unit)?
     ): Result<String> = runCatching {
         requireClient()
             .downloadAttachmentToCacheFile(wasmJson.encodeToString(info), filenameHint)

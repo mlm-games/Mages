@@ -420,6 +420,7 @@ data class RoomUiState(
     val uploadingFileName: String? = null,
     val attachmentProgress: Float = 0f,
     val attachmentUploadStage: AttachmentUploadStage? = null,
+    val attachmentDownloads: Map<String, AttachmentDownloadUi> = emptyMap(),
     val error: String? = null,
 
     val lastReadTs: Long? = null,
@@ -592,6 +593,8 @@ enum class AttachmentUploadStage {
     Uploading,
     Sending,
 }
+
+data class AttachmentDownloadUi(val progress: Float? = null)
 
 
 
@@ -844,6 +847,7 @@ data class ThreadUiState(
     val isUploadingAttachment: Boolean = false,
     val attachmentProgress: Float = 0f,
     val attachmentUploadStage: AttachmentUploadStage? = null,
+    val attachmentDownloads: Map<String, AttachmentDownloadUi> = emptyMap(),
     val uploadingFileName: String? = null,
     val isRecordingVoice: Boolean = false,
     val voiceRecordingPath: String? = null,
