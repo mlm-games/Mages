@@ -2,6 +2,9 @@ package org.mlm.mages.ui.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import io.github.mlmgames.settings.core.SettingsRepository
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.buffer
@@ -11,6 +14,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import mages.shared.generated.resources.*
 import org.koin.core.component.inject
+import org.mlm.mages.AttachmentInfo
 import org.mlm.mages.AttachmentKind
 import org.mlm.mages.MatrixService
 import org.mlm.mages.MessageEvent
@@ -320,6 +324,11 @@ class MediaGalleryViewModel(
 
     // Actions
 
+    private val attachmentDownloadJobs = mutableMapOf<String, Deferred<Result<String>>>()
+
+    private fun isAttachmentDownloading(uri: String): Boolean =
+        attachmentDownloadJobs.containsKey(uri)
+
     private fun updateDownloadProgress(uri: String, progress: Float? = null) {
         updateState {
             copy(attachmentDownloads = attachmentDownloads + (uri to AttachmentDownloadUi(progress)))
@@ -331,27 +340,43 @@ class MediaGalleryViewModel(
     }
 
     private suspend fun downloadAttachmentWithProgress(
-        attachment: org.mlm.mages.AttachmentInfo,
+        attachment: AttachmentInfo,
         filenameHint: String?,
     ): Result<String> {
         val uri = attachment.mxcUri
-        updateDownloadProgress(uri)
-        return try {
-            service.port.downloadAttachmentToCache(attachment, filenameHint) { sent, total ->
-                val fraction = total?.takeIf { it > 0 }?.let {
-                    (sent.toFloat() / it.toFloat()).coerceIn(0f, 1f)
+        val job = attachmentDownloadJobs[uri] ?: run {
+            val created = viewModelScope.async(start = CoroutineStart.LAZY) {
+                updateDownloadProgress(uri)
+                try {
+                    var lastPercent = -1
+                    service.port.downloadAttachmentToCache(attachment, filenameHint) { sent, total ->
+                        val fraction = total?.takeIf { it > 0 }?.let {
+                            (sent.toFloat() / it.toFloat()).coerceIn(0f, 1f)
+                        }
+                        if (fraction != null) {
+                            val percent = (fraction * 100f).toInt()
+                            if (percent != lastPercent) {
+                                lastPercent = percent
+                                updateDownloadProgress(uri, fraction)
+                            }
+                        }
+                    }
+                } finally {
+                    attachmentDownloadJobs.remove(uri)
+                    clearDownloadProgress(uri)
                 }
-                updateDownloadProgress(uri, fraction)
             }
-        } finally {
-            clearDownloadProgress(uri)
+            attachmentDownloadJobs[uri] = created
+            created.start()
+            created
         }
+        return job.await()
     }
 
     fun openAttachment(event: MessageEvent) {
         val att = event.attachment ?: return
-        if (currentState.attachmentDownloads.containsKey(att.mxcUri)) return
         launch {
+            if (isAttachmentDownloading(att.mxcUri)) return@launch
             val hint = event.body.takeIf { it.contains('.') && !it.startsWith("mxc://") }
             downloadAttachmentWithProgress(att, hint)
                 .onSuccess { path -> _events.send(Event.OpenAttachment(path, att.mime)) }
@@ -369,7 +394,6 @@ class MediaGalleryViewModel(
             val results = mutableListOf<Pair<String, String?>>()
             for (event in selected) {
                 val att = event.attachment ?: continue
-                if (currentState.attachmentDownloads.containsKey(att.mxcUri)) continue
                 val hint = event.body.takeIf { it.contains('.') && !it.startsWith("mxc://") }
                 val path = downloadAttachmentWithProgress(att, hint).getOrNull()
                 if (path != null) results += path to att.mime
@@ -406,7 +430,6 @@ class MediaGalleryViewModel(
             val downloaded = mutableListOf<Pair<String, String?>>()
             for (event in selected) {
                 val att = event.attachment ?: continue
-                if (currentState.attachmentDownloads.containsKey(att.mxcUri)) continue
                 val hint = event.body.takeIf { it.contains('.') && !it.startsWith("mxc://") }
                 downloadAttachmentWithProgress(att, hint)
                     .onSuccess { downloaded += it to att.mime }

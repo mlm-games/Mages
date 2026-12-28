@@ -2,7 +2,10 @@ package org.mlm.mages.ui.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import io.github.mlmgames.settings.core.SettingsRepository
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -1393,6 +1396,11 @@ class ThreadViewModel(
         }
     }
 
+    private val attachmentDownloadJobs = mutableMapOf<String, Deferred<Result<String>>>()
+
+    private fun isAttachmentDownloading(uri: String): Boolean =
+        attachmentDownloadJobs.containsKey(uri)
+
     private fun updateDownloadProgress(uri: String, progress: Float? = null) {
         updateState {
             copy(attachmentDownloads = attachmentDownloads + (uri to AttachmentDownloadUi(progress)))
@@ -1408,17 +1416,33 @@ class ThreadViewModel(
         filenameHint: String?,
     ): Result<String> {
         val uri = attachment.mxcUri
-        updateDownloadProgress(uri)
-        return try {
-            service.port.downloadAttachmentToCache(attachment, filenameHint) { sent, total ->
-                val fraction = total?.takeIf { it > 0 }?.let {
-                    (sent.toFloat() / it.toFloat()).coerceIn(0f, 1f)
+        val job = attachmentDownloadJobs[uri] ?: run {
+            val created = viewModelScope.async(start = CoroutineStart.LAZY) {
+                updateDownloadProgress(uri)
+                try {
+                    var lastPercent = -1
+                    service.port.downloadAttachmentToCache(attachment, filenameHint) { sent, total ->
+                        val fraction = total?.takeIf { it > 0 }?.let {
+                            (sent.toFloat() / it.toFloat()).coerceIn(0f, 1f)
+                        }
+                        if (fraction != null) {
+                            val percent = (fraction * 100f).toInt()
+                            if (percent != lastPercent) {
+                                lastPercent = percent
+                                updateDownloadProgress(uri, fraction)
+                            }
+                        }
+                    }
+                } finally {
+                    attachmentDownloadJobs.remove(uri)
+                    clearDownloadProgress(uri)
                 }
-                updateDownloadProgress(uri, fraction)
             }
-        } finally {
-            clearDownloadProgress(uri)
+            attachmentDownloadJobs[uri] = created
+            created.start()
+            created
         }
+        return job.await()
     }
 
     fun openAttachment(event: MessageEvent, onOpen: (String, String?) -> Unit) {
@@ -1430,7 +1454,7 @@ class ThreadViewModel(
 
             when {
                 attachment != null -> {
-                    if (currentState.attachmentDownloads.containsKey(attachment.mxcUri)) return@launch
+                    if (isAttachmentDownloading(attachment.mxcUri)) return@launch
                     mime = attachment.mime
                     result = downloadAttachmentWithProgress(
                         attachment,

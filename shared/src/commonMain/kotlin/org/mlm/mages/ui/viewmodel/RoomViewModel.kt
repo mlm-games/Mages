@@ -2079,6 +2079,11 @@ class RoomViewModel(
         }
     }
 
+    private val attachmentDownloadJobs = mutableMapOf<String, Deferred<Result<String>>>()
+
+    private fun isAttachmentDownloading(uri: String): Boolean =
+        attachmentDownloadJobs.containsKey(uri)
+
     private fun updateDownloadProgress(uri: String, progress: Float? = null) {
         updateState {
             copy(attachmentDownloads = attachmentDownloads + (uri to AttachmentDownloadUi(progress)))
@@ -2094,17 +2099,33 @@ class RoomViewModel(
         filenameHint: String?,
     ): Result<String> {
         val uri = attachment.mxcUri
-        updateDownloadProgress(uri)
-        return try {
-            service.port.downloadAttachmentToCache(attachment, filenameHint) { sent, total ->
-                val fraction = total?.takeIf { it > 0 }?.let {
-                    (sent.toFloat() / it.toFloat()).coerceIn(0f, 1f)
+        val job = attachmentDownloadJobs[uri] ?: run {
+            val created = viewModelScope.async(start = CoroutineStart.LAZY) {
+                updateDownloadProgress(uri)
+                try {
+                    var lastPercent = -1
+                    service.port.downloadAttachmentToCache(attachment, filenameHint) { sent, total ->
+                        val fraction = total?.takeIf { it > 0 }?.let {
+                            (sent.toFloat() / it.toFloat()).coerceIn(0f, 1f)
+                        }
+                        if (fraction != null) {
+                            val percent = (fraction * 100f).toInt()
+                            if (percent != lastPercent) {
+                                lastPercent = percent
+                                updateDownloadProgress(uri, fraction)
+                            }
+                        }
+                    }
+                } finally {
+                    attachmentDownloadJobs.remove(uri)
+                    clearDownloadProgress(uri)
                 }
-                updateDownloadProgress(uri, fraction)
             }
-        } finally {
-            clearDownloadProgress(uri)
+            attachmentDownloadJobs[uri] = created
+            created.start()
+            created
         }
+        return job.await()
     }
 
     fun openAttachment(event: MessageEvent, onOpen: (String, String?) -> Unit) {
@@ -2114,7 +2135,7 @@ class RoomViewModel(
 
             when {
                 attachment != null -> {
-                    if (currentState.attachmentDownloads.containsKey(attachment.mxcUri)) return@launch
+                    if (isAttachmentDownloading(attachment.mxcUri)) return@launch
                     val nameHint = attachment.fileName?.takeIf { it.isNotBlank() }
                         ?: event.body.trim().takeIf {
                             it.isNotBlank() && !it.contains('\n') && it.length < 256
@@ -2188,7 +2209,6 @@ class RoomViewModel(
                     )
                 )
             } else if (attachment != null) {
-                if (currentState.attachmentDownloads.containsKey(attachment.mxcUri)) return@launch
                 val caption = attachment.captionOr(event.body)
                 val nameHint = attachment.fileName?.takeIf { it.isNotBlank() }
                     ?: event.body.trim().takeIf {
@@ -2404,11 +2424,7 @@ class RoomViewModel(
                         ?: ev.body.trim().takeIf {
                             it.isNotBlank() && !it.contains('\n') && it.length < 256
                         }
-                    val path = if (currentState.attachmentDownloads.containsKey(att.mxcUri)) {
-                        null
-                    } else {
-                        downloadAttachmentWithProgress(att, hint).getOrNull()
-                    }
+                    val path = downloadAttachmentWithProgress(att, hint).getOrNull()
                     if (path != null) {
                         files += path
                         mimes += att.mime
