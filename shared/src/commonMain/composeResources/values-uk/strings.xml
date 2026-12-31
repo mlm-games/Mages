@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">Приховувати інші події стану</string>
     <string name="setting_auto_paginate_older_messages">Автоматично завантажувати старі повідомлення</string>
     <string name="setting_include_silent_unread_in_filter">Включати тихі непрочитані до фільтра</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">Включати тихі непрочитані до значка Просторів</string>
     <string name="setting_chat_bubbles">Бульбашки чату</string>
     <string name="setting_notification_rules">Правила сповіщень</string>
     <string name="setting_enable_notifications">Увімкнути сповіщення</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">Невідомі або некласифіковані оновлення стану кімнати</string>
     <string name="setting_auto_paginate_older_messages_description">Автоматично завантажувати старі повідомлення під час прокручування вгору</string>
     <string name="setting_include_silent_unread_in_filter_description">Якщо ввімкнено, фільтр непрочитаних показує кімнати з будь-якими непрочитаними повідомленнями (спершу зі сповіщеннями); якщо вимкнено, лише кімнати зі сповіщеннями.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">Враховувати вимкнені або тихі кімнати з непрочитаними повідомленнями у значку Просторів</string>
     <string name="setting_show_space_badge_in_room_list">Показувати бейдж простору в списку кімнат</string>
     <string name="setting_show_space_badge_in_room_list_description">Показує маленький аватар простору поруч із кімнатами, що належать простору</string>
     <string name="setting_chat_bubbles_description">Відкрити системні налаштування, щоб увімкнути або вимкнути бульбашки чату</string>

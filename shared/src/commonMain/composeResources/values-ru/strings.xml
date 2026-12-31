@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">Скрывать другие события состояния</string>
     <string name="setting_auto_paginate_older_messages">Автоматически загружать старые сообщения</string>
     <string name="setting_include_silent_unread_in_filter">Включать тихие непрочитанные в фильтр</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">Включать тихие непрочитанные в значок Пространств</string>
     <string name="setting_chat_bubbles">Пузыри чата</string>
     <string name="setting_notification_rules">Правила уведомлений</string>
     <string name="setting_enable_notifications">Включить уведомления</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">Неизвестные или неклассифицированные изменения состояния комнаты</string>
     <string name="setting_auto_paginate_older_messages_description">Автоматически загружать старые сообщения при прокрутке вверх</string>
     <string name="setting_include_silent_unread_in_filter_description">Если включено, фильтр непрочитанных показывает комнаты с любыми непрочитанными сообщениями (сначала с уведомлениями); если выключено, только комнаты с уведомлениями.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">Учитывать отключённые или тихие комнаты с непрочитанными сообщениями в значке Пространств</string>
     <string name="setting_show_space_badge_in_room_list">Показывать бейдж пространства в списке номеров</string>
     <string name="setting_show_space_badge_in_room_list_description">Показывает маленький аватар пространства рядом с комнатами, входящими в пространство</string>
     <string name="setting_chat_bubbles_description">Открыть системные настройки, чтобы включить или отключить пузыри чата</string>

@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">Diğer durum olaylarını gizle</string>
     <string name="setting_auto_paginate_older_messages">Eski mesajları otomatik yükle</string>
     <string name="setting_include_silent_unread_in_filter">Sessiz okunmamışları filtreye dahil et</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">Sessiz okunmamışları Alanlar rozetine dahil et</string>
     <string name="setting_chat_bubbles">Sohbet balonları</string>
     <string name="setting_notification_rules">Bildirim kuralları</string>
     <string name="setting_enable_notifications">Bildirimleri etkinleştir</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">_Bilinmeyen veya kategorize edilmemiş oda durumu güncellemeleri_</string>
     <string name="setting_auto_paginate_older_messages_description">Yukarı kaydırırken eski mesajları otomatik olarak yükle</string>
     <string name="setting_include_silent_unread_in_filter_description">Açık olduğunda, okunmamış filtre okunmamış mesajların bulunduğu odaları gösterir (önce bildirimler). Kapalıyken yalnızca bildirim içeren odalar gösterilir.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">Sessize alınmış veya sessiz okunmamış mesajları olan odaları Alanlar rozetine dahil et</string>
     <string name="setting_show_space_badge_in_room_list">Oda listesinde alan rozetini göster</string>
     <string name="setting_show_space_badge_in_room_list_description">Bir alana ait odaların yanında küçük alan avatarını gösterir</string>
     <string name="setting_chat_bubbles_description">Konuşma balonlarını etkinleştirmek (veya devre dışı bırakmak) için sistem ayarlarını açın</string>

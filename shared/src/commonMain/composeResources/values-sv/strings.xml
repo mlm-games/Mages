@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">Dölj andra tillståndshändelser</string>
     <string name="setting_auto_paginate_older_messages">Ladda äldre meddelanden automatiskt</string>
     <string name="setting_include_silent_unread_in_filter">Inkludera tysta olästa i filtret</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">Inkludera tysta olästa i Utrymmen-märket</string>
     <string name="setting_chat_bubbles">Chattbubblor</string>
     <string name="setting_notification_rules">Aviseringsregler</string>
     <string name="setting_enable_notifications">Aktivera aviseringar</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">Okända eller okategoriserade uppdateringar av rumsstatus</string>
     <string name="setting_auto_paginate_older_messages_description">Ladda automatiskt äldre meddelanden när du rullar till toppen</string>
     <string name="setting_include_silent_unread_in_filter_description">När det är aktiverat visar det olästa filtret rum med eventuella olästa meddelanden (aviseringar först). När den är avstängd visas endast rum med aviseringar.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">Räkna tystade eller tysta rum med olästa meddelanden i Utrymmen-märket</string>
     <string name="setting_show_space_badge_in_room_list">Visa utrymmesmärke i rumslistan</string>
     <string name="setting_show_space_badge_in_room_list_description">Visar en liten avatar för utrymmet bredvid rum som tillhör ett utrymme</string>
     <string name="setting_chat_bubbles_description">Öppna systeminställningar för att aktivera (eller inaktivera) konversationsbubblor</string>

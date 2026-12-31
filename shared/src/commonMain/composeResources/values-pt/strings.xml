@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">Ocultar outros eventos de estado</string>
     <string name="setting_auto_paginate_older_messages">Carregar mensagens antigas automaticamente</string>
     <string name="setting_include_silent_unread_in_filter">Incluir não lidas silenciosas no filtro</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">Incluir não lidas silenciosas no distintivo de Espaços</string>
     <string name="setting_chat_bubbles">Balões de conversa</string>
     <string name="setting_notification_rules">Regras de notificação</string>
     <string name="setting_enable_notifications">Ativar notificações</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">Atualizações de estado da sala desconhecidas ou não categorizadas</string>
     <string name="setting_auto_paginate_older_messages_description">Carregar automaticamente mensagens mais antigas ao rolar para cima</string>
     <string name="setting_include_silent_unread_in_filter_description">Quando ativado, o filtro de não lidas mostra salas com mensagens não lidas (notificações primeiro). Quando desativado, apenas salas com notificações são mostradas.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">Contar salas silenciadas ou com mensagens não lidas silenciosas no distintivo de Espaços</string>
     <string name="setting_show_space_badge_in_room_list">Mostrar emblema do espaço na lista de salas</string>
     <string name="setting_show_space_badge_in_room_list_description">Mostra um pequeno avatar do espaço ao lado das salas que pertencem a um espaço</string>
     <string name="setting_chat_bubbles_description">Abra as configurações do sistema para ativar (ou desativar) balões de conversa</string>

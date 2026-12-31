@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">Ẩn sự kiện trạng thái khác</string>
     <string name="setting_auto_paginate_older_messages">Tự động tải tin nhắn cũ hơn</string>
     <string name="setting_include_silent_unread_in_filter">Bao gồm tin nhắn chưa đọc im lặng trong bộ lọc</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">Bao gồm tin nhắn chưa đọc im lặng trong huy hiệu Không gian</string>
     <string name="setting_chat_bubbles">Bong bóng trò chuyện</string>
     <string name="setting_notification_rules">Quy tắc thông báo</string>
     <string name="setting_enable_notifications">Bật thông báo</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">Cập nhật trạng thái phòng không xác định hoặc chưa phân loại</string>
     <string name="setting_auto_paginate_older_messages_description">Tự động tải tin nhắn cũ hơn khi cuộn lên trên</string>
     <string name="setting_include_silent_unread_in_filter_description">Khi bật, bộ lọc chưa đọc hiển thị các phòng có tin nhắn chưa đọc (thông báo trước); khi tắt, chỉ hiển thị phòng có thông báo.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">Tính cả phòng đã tắt thông báo hoặc có tin nhắn chưa đọc im lặng vào huy hiệu Không gian</string>
     <string name="setting_show_space_badge_in_room_list">Hiển thị huy hiệu không gian trong danh sách phòng</string>
     <string name="setting_show_space_badge_in_room_list_description">Hiển thị ảnh đại diện nhỏ của không gian bên cạnh các phòng thuộc không gian</string>
     <string name="setting_chat_bubbles_description">Mở cài đặt hệ thống để bật hoặc tắt bong bóng trò chuyện</string>

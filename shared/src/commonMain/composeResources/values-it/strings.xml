@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">Nascondi altri eventi di stato</string>
     <string name="setting_auto_paginate_older_messages">Carica automaticamente i messaggi precedenti</string>
     <string name="setting_include_silent_unread_in_filter">Includi i non letti silenziosi nel filtro</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">Includi i non letti silenziosi nel badge Spazi</string>
     <string name="setting_chat_bubbles">Bolle della chat</string>
     <string name="setting_notification_rules">Regole delle notifiche</string>
     <string name="setting_enable_notifications">Abilita le notifiche</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">Aggiornamenti di stato sconosciuti o non categorizzati della stanza</string>
     <string name="setting_auto_paginate_older_messages_description">Carica automaticamente i messaggi precedenti quando si scorre verso l’alto</string>
     <string name="setting_include_silent_unread_in_filter_description">Se attivo, il filtro non letti mostra le stanze con qualsiasi messaggio non letto (prima le notifiche); se disattivato mostra solo le stanze con notifiche.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">Conta le stanze silenziate o con messaggi non letti silenziosi nel badge Spazi</string>
     <string name="setting_show_space_badge_in_room_list">Mostra il badge dello spazio nell'elenco delle stanze</string>
     <string name="setting_show_space_badge_in_room_list_description">Mostra un piccolo avatar dello spazio accanto alle stanze che appartengono a uno spazio</string>
     <string name="setting_chat_bubbles_description">Apri le impostazioni di sistema per attivare o disattivare le bolle della chat</string>

@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">Απόκρυψη άλλων συμβάντων κατάστασης</string>
     <string name="setting_auto_paginate_older_messages">Αυτόματη σελιδοποίηση παλαιότερων μηνυμάτων</string>
     <string name="setting_include_silent_unread_in_filter">Συμπερίληψη αθόρυβου μη αναγνωσμένου στο φίλτρο</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">Συμπερίληψη αθόρυβου μη αναγνωσμένου στο σήμα των Χώρων</string>
     <string name="setting_chat_bubbles">Φούσκες συνομιλίας</string>
     <string name="setting_notification_rules">Κανόνες ειδοποίησης</string>
     <string name="setting_enable_notifications">Ενεργοποίηση ειδοποιήσεων</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">Άγνωστες ή μη κατηγοριοποιημένες ενημερώσεις κατάστασης δωματίου</string>
     <string name="setting_auto_paginate_older_messages_description">Αυτόματη φόρτωση παλαιότερων μηνυμάτων κατά την κύλιση στην κορυφή</string>
     <string name="setting_include_silent_unread_in_filter_description">Όταν είναι ενεργοποιημένο, το μη αναγνωσμένο φίλτρο εμφανίζει δωμάτια με μη αναγνωσμένα μηνύματα (πρώτα ειδοποιήσεις). Όταν είναι απενεργοποιημένα, εμφανίζονται μόνο δωμάτια με ειδοποιήσεις.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">Να προσμετρούνται οι σιωπηλές ή με σίγαση μη αναγνωσμένες ομάδες στο σήμα των Χώρων</string>
     <string name="setting_show_space_badge_in_room_list">Εμφάνιση σήματος χώρου στη λίστα δωματίων</string>
     <string name="setting_show_space_badge_in_room_list_description">Εμφανίζει ένα μικρό avatar χώρου δίπλα στα δωμάτια που ανήκουν σε χώρο</string>
     <string name="setting_chat_bubbles_description">Ανοίξτε τις ρυθμίσεις του συστήματος για να ενεργοποιήσετε (ή να απενεργοποιήσετε) τις φυσαλίδες συνομιλίας</string>

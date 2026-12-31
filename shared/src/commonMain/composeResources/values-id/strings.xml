@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">Sembunyikan event status lainnya</string>
     <string name="setting_auto_paginate_older_messages">Muat pesan lama secara otomatis</string>
     <string name="setting_include_silent_unread_in_filter">Sertakan belum dibaca yang senyap dalam filter</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">Sertakan belum dibaca yang senyap di lencana Ruang Lingkup</string>
     <string name="setting_chat_bubbles">Gelembung obrolan</string>
     <string name="setting_notification_rules">Aturan notifikasi</string>
     <string name="setting_enable_notifications">Aktifkan notifikasi</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">Pembaruan keadaan ruangan yang tidak diketahui atau tidak dikategorikan</string>
     <string name="setting_auto_paginate_older_messages_description">Secara otomatis memuat pesan lama saat menggulir ke top</string>
     <string name="setting_include_silent_unread_in_filter_description">Saat aktif, filter belum dibaca menampilkan ruangan dengan pesan yang belum dibaca (pemberitahuan terlebih dahulu). Saat nonaktif, hanya ruangan dengan notifikasi yang ditampilkan.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">Hitung ruang yang dibisukan atau belum dibaca secara senyap ke dalam lencana Ruang Lingkup</string>
     <string name="setting_show_space_badge_in_room_list">Tampilkan lencana ruang di daftar ruang</string>
     <string name="setting_show_space_badge_in_room_list_description">Menampilkan avatar ruang kecil di sebelah ruangan yang termasuk dalam sebuah ruang</string>
     <string name="setting_chat_bubbles_description">Buka pengaturan sistem untuk mengaktifkan (atau menonaktifkan) gelembung percakapan</string>

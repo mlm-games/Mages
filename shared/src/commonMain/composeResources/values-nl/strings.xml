@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">Andere statusgebeurtenissen verbergen</string>
     <string name="setting_auto_paginate_older_messages">Oudere berichten automatisch laden</string>
     <string name="setting_include_silent_unread_in_filter">Stille ongelezen berichten opnemen in filter</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">Stille ongelezen berichten opnemen in het Spaties-badge</string>
     <string name="setting_chat_bubbles">Chatbubbels</string>
     <string name="setting_notification_rules">Meldingsregels</string>
     <string name="setting_enable_notifications">Meldingen inschakelen</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">Onbekende of niet-gecategoriseerde updates van de kamerstatus</string>
     <string name="setting_auto_paginate_older_messages_description">Laad automatisch oudere berichten wanneer u naar boven scrolt</string>
     <string name="setting_include_silent_unread_in_filter_description">Als het ongelezen filter is ingeschakeld, worden kamers met ongelezen berichten weergegeven (meldingen eerst). Als deze optie is uitgeschakeld, worden alleen kamers met meldingen weergegeven.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">Gedempte of stille ruimtes met ongelezen berichten meetellen in het Spaties-badge</string>
     <string name="setting_show_space_badge_in_room_list">Ruimtebadge in de kamerenlijst tonen</string>
     <string name="setting_show_space_badge_in_room_list_description">Toont een kleine ruimte-avatar naast kamers die tot een ruimte behoren</string>
     <string name="setting_chat_bubbles_description">Open systeeminstellingen om gespreksballonnen in (of uit te schakelen)</string>

@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">Andere Statusereignisse ausblenden</string>
     <string name="setting_auto_paginate_older_messages">Ältere Nachrichten automatisch laden</string>
     <string name="setting_include_silent_unread_in_filter">Stille Ungelesene in den Filter aufnehmen</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">Stille Ungelesene ins Abzeichen der Bereiche aufnehmen</string>
     <string name="setting_chat_bubbles">Chatblasen</string>
     <string name="setting_notification_rules">Benachrichtigungsregeln</string>
     <string name="setting_enable_notifications">Benachrichtigungen aktivieren</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">Unbekannte oder nicht kategorisierte Raumstatusaktualisierungen</string>
     <string name="setting_auto_paginate_older_messages_description">Ältere Nachrichten beim Scrollen nach oben automatisch laden</string>
     <string name="setting_include_silent_unread_in_filter_description">Wenn aktiviert, zeigt der Ungelesene-Filter Räume mit ungelesenen Nachrichten zuerst mit Benachrichtigungen an; wenn deaktiviert, werden nur Räume mit Benachrichtigungen angezeigt.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">Stummgeschaltete oder stille Räume mit ungelesenen Nachrichten zum Abzeichen der Bereiche zählen</string>
     <string name="setting_show_space_badge_in_room_list">Raum-Badge in der Raumliste anzeigen</string>
     <string name="setting_show_space_badge_in_room_list_description">Zeigt ein kleines Space-Avatar neben Räumen, die zu einem Space gehören</string>
     <string name="setting_chat_bubbles_description">Systemeinstellungen öffnen, um Chatblasen zu aktivieren oder zu deaktivieren</string>

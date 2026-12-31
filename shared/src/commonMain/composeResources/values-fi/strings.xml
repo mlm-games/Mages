@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">Piilota muut osavaltion tapahtumat</string>
     <string name="setting_auto_paginate_older_messages">Sivuta vanhemmat viestit automaattisesti</string>
     <string name="setting_include_silent_unread_in_filter">Sisällytä hiljainen lukematon suodattimeen</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">Sisällytä hiljainen lukematon Tilojen merkkiin</string>
     <string name="setting_chat_bubbles">Keskustelukuplat</string>
     <string name="setting_notification_rules">Ilmoitussäännöt</string>
     <string name="setting_enable_notifications">Ota ilmoitukset käyttöön</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">Tuntemattomat tai luokittelemattomat huoneen tilan päivitykset</string>
     <string name="setting_auto_paginate_older_messages_description">Lataa automaattisesti vanhemmat viestit vierittäessäsi ylös</string>
     <string name="setting_include_silent_unread_in_filter_description">Kun se on päällä, lukematon suodatin näyttää huoneet, joissa on lukemattomia viestejä (ilmoitukset ensin). Kun se ei ole käytössä, vain huoneet, joissa on ilmoituksia, näytetään.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">Laske mykistetyt tai hiljaiset huoneet, joissa on lukemattomia viestejä, Tilojen merkkiin</string>
     <string name="setting_show_space_badge_in_room_list">Näytä avaruuden merkki huoneluettelossa</string>
     <string name="setting_show_space_badge_in_room_list_description">Näyttää pienen avaruudenavatarin huoneiden vieressä, jotka kuuluvat avaruuteen</string>
     <string name="setting_chat_bubbles_description">Ota keskustelukuplat käyttöön (tai poista ne käytöstä) avaamalla järjestelmäasetukset</string>

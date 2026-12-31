@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">پنهان کردن سایر رویدادهای وضعیت</string>
     <string name="setting_auto_paginate_older_messages">بارگذاری خودکار پیام‌های قدیمی‌تر</string>
     <string name="setting_include_silent_unread_in_filter">شامل خوانده‌نشده‌های خاموش در فیلتر</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">شامل خوانده‌نشده‌های خاموش در نشان فضاها</string>
     <string name="setting_chat_bubbles">حباب‌های گفتگو</string>
     <string name="setting_notification_rules">قوانین اعلان</string>
     <string name="setting_enable_notifications">فعال‌کردن اعلان‌ها</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">به‌روزرسانی‌های وضعیت ناشناخته یا دسته‌بندی‌نشده اتاق</string>
     <string name="setting_auto_paginate_older_messages_description">بارگذاری خودکار پیام‌های قدیمی‌تر هنگام اسکرول به بالا</string>
     <string name="setting_include_silent_unread_in_filter_description">وقتی فعال است، فیلتر خوانده‌نشده اتاق‌های دارای هر پیام خوانده‌نشده را نشان می‌دهد (اعلان‌ها اول). وقتی خاموش است، فقط اتاق‌های دارای اعلان نمایش داده می‌شوند.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">شمارش اتاق‌های بی‌صدا یا خاموش با پیام‌های خوانده‌نشده در نشان فضاها</string>
     <string name="setting_show_space_badge_in_room_list">نمایش نشان فضا در فهرست اتاق‌ها</string>
     <string name="setting_show_space_badge_in_room_list_description">یک آواتار کوچک از فضا را کنار اتاق‌هایی که به یک فضا تعلق دارند نمایش می‌دهد</string>
     <string name="setting_chat_bubbles_description">باز کردن تنظیمات سیستم برای فعال یا غیرفعال کردن حباب‌های گفتگو</string>

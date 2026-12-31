@@ -46,6 +46,7 @@
     <string name="setting_hide_other_state_events">Sakrij ostale događaje stanja</string>
     <string name="setting_auto_paginate_older_messages">Automatski učitaj starije poruke</string>
     <string name="setting_include_silent_unread_in_filter">Uključi tiho nepročitano u filtar</string>
+    <string name="setting_include_silent_unread_in_spaces_badge">Uključi tiho nepročitano u značku Prostora</string>
     <string name="setting_chat_bubbles">Mjehurići četa</string>
     <string name="setting_notification_rules">Pravila obavijesti</string>
     <string name="setting_enable_notifications">Uključi obavijesti</string>
@@ -124,6 +125,7 @@
     <string name="setting_hide_other_state_events_description">Nepoznata ili nekategorizirana soba ažuriranja stanja</string>
     <string name="setting_auto_paginate_older_messages_description">Automatsko učitavanje starijih poruka prilikom pomicanja na vrh</string>
     <string name="setting_include_silent_unread_in_filter_description">Kada je uključeno, filtar nepročitanih prikazuje sobe s nepročitanim porukama (prvo obavijesti). Kada je isključeno, prikazuju se samo sobe s obavijestima.</string>
+    <string name="setting_include_silent_unread_in_spaces_badge_description">Brojati utišane ili tihe sobe s nepročitanim porukama u značku Prostora</string>
     <string name="setting_show_space_badge_in_room_list">Prikaži oznaku prostora na popisu soba</string>
     <string name="setting_show_space_badge_in_room_list_description">Prikazuje mali avatar prostora uz sobe koje pripadaju prostoru</string>
     <string name="setting_chat_bubbles_description">Otvorite postavke sustava da biste omogućili (ili onemogućili) oblačiće razgovora</string>
