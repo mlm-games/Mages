@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mlmgames.settings.core.SettingsRepository
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -94,13 +95,13 @@ fun RoomsScreen(
 
 
     LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo }
-            .collect { layoutInfo ->
-                val visible = layoutInfo.visibleItemsInfo
-                if (visible.isNotEmpty()) {
-                    val range = visible.first().index..visible.last().index
-                    viewModel.updateVisibleRange(range, 60)
-                }
+        snapshotFlow {
+            val visible = listState.layoutInfo.visibleItemsInfo
+            if (visible.isEmpty()) IntRange.EMPTY else visible.first().index..visible.last().index
+        }
+            .distinctUntilChanged()
+            .collect { range ->
+                if (!range.isEmpty()) viewModel.updateVisibleRange(range, 60)
             }
     }
 

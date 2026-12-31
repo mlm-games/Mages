@@ -1658,40 +1658,37 @@ impl WasmClient {
                 let Some(svc) = s.ensure_sync_service().await else { return; };
                 let rls = svc.room_list_service();
                 let Ok(all) = rls.all_rooms().await else { return; };
-                let (stream, controller) = all.entries_with_dynamic_adapters(50);
-                controller.set_filter(Box::new(filters::new_filter_non_left()));
+                let (stream, controller) = all.entries_with_dynamic_adapters(ROOM_LIST_PAGE_SIZE);
+                crate::room_list_set_filter(&controller, false);
                 use matrix_sdk_ui::room_list_service::RoomListItem;
                 tokio::pin!(stream);
                 let mut items = Vector::<RoomListItem>::new();
+                let mut last_visible_range: Option<(Vec<u64>, usize)> = None;
                 loop {
                     tokio::select! {
                         Some(cmd) = cmd_rx.recv() => {
                             match cmd {
                                 RoomListCmd::SetUnreadOnly(u) => {
-                                    if u {
-                                        let unread_filter: filters::BoxedFilterFn = Box::new(
-                                            |room: &RoomListItem| -> bool {
-                                                let receipts = room.read_receipts();
-                                                receipts.num_unread > 0 || room.is_marked_unread()
-                                            },
-                                        );
-                                        controller.set_filter(Box::new(filters::new_filter_all(vec![Box::new(filters::new_filter_non_left()), unread_filter])));
-                                    }
-                                    else { controller.set_filter(Box::new(filters::new_filter_non_left())); }
+                                    last_visible_range = None;
+                                    crate::room_list_set_filter(&controller, u);
                                 }
                                 RoomListCmd::UpdateVisibleRange((range, threshold)) => {
-                                    let total_items = items.len();
-                                    if let Some(&position) = range.last() {
-                                        let threshold_idx = total_items.saturating_sub(threshold);
-                                        if total_items > 0 && position as usize >= threshold_idx {
-                                            let _ = controller.add_one_page();
-                                        }
-                                    }
+                                    last_visible_range = Some((range, threshold));
+                                    crate::room_list_maybe_paginate(
+                                        &controller,
+                                        items.len(),
+                                        last_visible_range.as_ref(),
+                                    );
                                 }
                             }
                         }
                         Some(diffs) = stream.next() => {
                             if CoreClient::apply_vector_diff(&mut items, diffs) {
+                                crate::room_list_maybe_paginate(
+                                    &controller,
+                                    items.len(),
+                                    last_visible_range.as_ref(),
+                                );
                                 let snapshot = s.core.build_room_list_snapshot(&items).await;
                                 s.room_list_cache.replace(snapshot.clone());
                                 call_js(&on_reset, to_json(&snapshot));
