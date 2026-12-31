@@ -1658,7 +1658,8 @@ impl WasmClient {
                 let Some(svc) = s.ensure_sync_service().await else { return; };
                 let rls = svc.room_list_service();
                 let Ok(all) = rls.all_rooms().await else { return; };
-                let (stream, controller) = all.entries_with_dynamic_adapters(ROOM_LIST_PAGE_SIZE);
+                let (stream, controller) =
+                    all.entries_with_dynamic_adapters(crate::ROOM_LIST_PAGE_SIZE);
                 crate::room_list_set_filter(&controller, false);
                 use matrix_sdk_ui::room_list_service::RoomListItem;
                 tokio::pin!(stream);
