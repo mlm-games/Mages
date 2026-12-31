@@ -562,6 +562,14 @@ data class AppSettings(
     val includeSilentUnreadInFilter: Boolean = false,
 
     @Setting(
+        titleKey = MagesSettingsKeys.INCLUDE_SILENT_UNREAD_IN_SPACES_BADGE,
+        descriptionKey = MagesSettingsKeys.INCLUDE_SILENT_UNREAD_IN_SPACES_BADGE_DESCRIPTION,
+        category = Timeline::class,
+        type = Toggle::class,
+    )
+    val includeSilentUnreadInSpacesBadge: Boolean = false,
+
+    @Setting(
         titleKey = MagesSettingsKeys.SHOW_SPACE_BADGE_IN_ROOM_LIST,
         descriptionKey = MagesSettingsKeys.SHOW_SPACE_BADGE_IN_ROOM_LIST_DESCRIPTION,
         category = Timeline::class,

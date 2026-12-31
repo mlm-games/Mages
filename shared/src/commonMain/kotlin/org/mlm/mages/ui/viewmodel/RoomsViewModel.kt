@@ -723,9 +723,13 @@ class RoomsViewModel(
         val s = currentState
         val query = s.roomSearchQuery.trim()
         val includeSilent = settings.value.includeSilentUnreadInFilter
+        val includeSilentInSpacesBadge = settings.value.includeSilentUnreadInSpacesBadge
 
         fun RoomListItemUi.hasUnread(): Boolean =
             isMarkedUnread || if (includeSilent) hasUnreadMessages || unreadCount > 0 else unreadCount > 0
+
+        fun RoomListItemUi.hasUnreadInSpaces(): Boolean =
+            isMarkedUnread || if (includeSilentInSpacesBadge) hasUnreadMessages || unreadCount > 0 else unreadCount > 0
 
         val visibleRooms = s.allItems.filter { item ->
             when {
@@ -778,7 +782,7 @@ class RoomsViewModel(
             if (item.isInvited || s.parentSpaces[item.roomId].isNullOrEmpty()) {
                 false
             } else {
-                item.isMarkedUnread || item.unreadCount > 0
+                item.hasUnreadInSpaces()
             }
         }
         val favourites  = sortUnread(list.filter { it.isFavourite })
