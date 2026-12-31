@@ -778,7 +778,7 @@ class RoomsViewModel(
             if (item.isInvited || s.parentSpaces[item.roomId].isNullOrEmpty()) {
                 false
             } else {
-                item.hasUnread()
+                item.isMarkedUnread || item.unreadCount > 0
             }
         }
         val favourites  = sortUnread(list.filter { it.isFavourite })
