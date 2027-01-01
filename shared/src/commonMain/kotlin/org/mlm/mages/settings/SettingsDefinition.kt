@@ -348,7 +348,7 @@ data class AppSettings(
         category = Appearance::class,
         type = Toggle::class,
     )
-    val animateListAvatars: Boolean = false,
+    val animateListAvatars: Boolean = true,
 
     @Setting(
         titleKey = MagesSettingsKeys.APP_ICON,
@@ -551,7 +551,7 @@ data class AppSettings(
         category = Timeline::class,
         type = Toggle::class
     )
-    val autoBackPagination: Boolean = false,
+    val autoBackPagination: Boolean = true,
 
     @Setting(
         titleKey = MagesSettingsKeys.INCLUDE_SILENT_UNREAD_IN_FILTER,

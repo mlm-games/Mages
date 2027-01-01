@@ -20,7 +20,7 @@ object NotificationMediaPolicy {
             width = PREVIEW_PX,
             height = PREVIEW_PX,
             crop = false,
-            animated = info.mime == "image/gif",
+            animated = info.mime in setOf("image/gif", "image/webp", "image/apng"),
             maxBytes = PREVIEW_MAX_BYTES,
         ).getOrNull()?.takeIf { it.isNotBlank() }
 }
