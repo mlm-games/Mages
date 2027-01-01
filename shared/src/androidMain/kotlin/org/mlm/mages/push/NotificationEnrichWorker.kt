@@ -331,7 +331,7 @@ class NotificationEnrichWorker(
         }
         } finally {
             if (raisedForeground) {
-                runCatching { service.portOrNull?.enterBackground() }
+                runCatching { port.enterBackground() }
             }
             tempPort?.let { runCatching { it.release() } }
         }
