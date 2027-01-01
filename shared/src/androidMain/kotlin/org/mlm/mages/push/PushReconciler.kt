@@ -40,7 +40,7 @@ object PusherReconciler : KoinComponent {
             defaultTag = Locale.getDefault().toLanguageTag()
         )
 
-        fun register(port: org.mlm.mages.matrix.MatrixPort, profileTag: String): Boolean {
+        suspend fun register(port: org.mlm.mages.matrix.MatrixPort, profileTag: String): Boolean {
             val ok = runCatching {
                 port.registerUnifiedPush(
                     appId = context.packageName,
