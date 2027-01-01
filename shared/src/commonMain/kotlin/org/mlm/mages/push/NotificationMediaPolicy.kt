@@ -13,15 +13,14 @@ object NotificationMediaPolicy {
         settings.notificationShowMedia &&
             settings.mediaPreviews.allowsMediaPreviews(isPrivateRoom = null)
 
-    /** A push preview is a still shown by another app, so it never wants an animated
-     *  thumbnail, and pulling a whole original for it is only worth it up to a point. */
+    /** GIFs keep their animation; other media uses a still thumbnail up to a size cap. */
     suspend fun preview(port: MatrixPort, info: AttachmentInfo): String? =
         port.thumbnailToCache(
             info = info,
             width = PREVIEW_PX,
             height = PREVIEW_PX,
             crop = false,
-            animated = false,
+            animated = info.mime == "image/gif",
             maxBytes = PREVIEW_MAX_BYTES,
         ).getOrNull()?.takeIf { it.isNotBlank() }
 }

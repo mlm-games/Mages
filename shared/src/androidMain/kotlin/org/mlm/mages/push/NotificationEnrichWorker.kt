@@ -86,8 +86,33 @@ class NotificationEnrichWorker(
 
         runCatching { service.initFromDisk() }
 
-        val port = service.portOrNull
-        if (port == null || !service.isLoggedIn()) {
+        data class PushSession(val account: org.mlm.mages.accounts.MatrixAccount, val port: org.mlm.mages.matrix.MatrixPort)
+        var tempPort: org.mlm.mages.matrix.MatrixPort? = null
+        val active = service.activeAccount.value
+        val activePort = service.portOrNull
+        var session: PushSession? = null
+        if (active != null && activePort != null &&
+            runCatching { activePort.roomMembership(roomId) }.getOrNull() != null
+        ) {
+            session = PushSession(active, activePort)
+        } else {
+            for (candidate in service.accounts.value) {
+                if (!candidate.isTokenValid || candidate.id == active?.id) continue
+                val restored = service.restoreTemporaryPort(candidate.id) ?: continue
+                if (runCatching { restored.second.roomMembership(roomId) }.getOrNull() != null) {
+                    session = PushSession(restored.first, restored.second)
+                    tempPort = restored.second
+                    break
+                }
+                runCatching { restored.second.release() }
+            }
+            if (session == null && active != null && activePort != null) {
+                session = PushSession(active, activePort)
+            }
+        }
+        val port = session?.port
+        val account = session?.account
+        if (port == null || account == null) {
             AndroidNotificationHelper.cancelRoomNotification(
                 applicationContext,
                 roomId,
@@ -212,7 +237,7 @@ class NotificationEnrichWorker(
                     return Result.success()
                 }
 
-                val me = service.activeAccount.value?.userId
+                val me = account.userId
                 val senderIsMe = me != null && me == rendered.senderUserId
                 if (!settings.notifyWhileRoomOpen &&
                     !PlatformNotifier.shouldNotify(roomId, rendered.threadId, senderIsMe)
@@ -308,6 +333,7 @@ class NotificationEnrichWorker(
             if (raisedForeground) {
                 runCatching { service.portOrNull?.enterBackground() }
             }
+            tempPort?.let { runCatching { it.release() } }
         }
     }
 

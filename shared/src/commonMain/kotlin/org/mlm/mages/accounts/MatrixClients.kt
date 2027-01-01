@@ -99,6 +99,31 @@ class MatrixClients(
         initAccountInternal(account, proxyUrl)
     }
 
+    /** Restores a non-active account into a temporary port; caller must release it. */
+    suspend fun restoreTemporaryPort(accountId: String): Pair<MatrixAccount, MatrixPort>? {
+        val account = accountStore.getAccountById(accountId)?.takeIf { it.isTokenValid } ?: return null
+        if (_activeAccount.value?.id == accountId) return null
+        val port = createMatrixPort()
+        return try {
+            port.init(
+                hs = account.homeserver,
+                accountId = account.id,
+                proxyUrl = account.proxyUrl,
+                enableShareHistoryOnInvite = account.enableShareHistoryOnInvite,
+                restoreSession = true,
+            )
+            if (port.isSessionHardExpired() || !port.isLoggedInSuspend()) {
+                runCatching { port.release() }
+                null
+            } else {
+                account to port
+            }
+        } catch (e: Exception) {
+            runCatching { port.release() }
+            null
+        }
+    }
+
     suspend fun signInAgain(accountId: String) = mutex.withLock {
         if (_activeAccount.value?.id == accountId) {
             _activePort?.let { runCatching { it.release() } }

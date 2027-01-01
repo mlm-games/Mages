@@ -49,6 +49,11 @@ class MatrixService(
     val activeAccount: StateFlow<MatrixAccount?>
         get() = clients.activeAccount
 
+    val accounts: StateFlow<List<MatrixAccount>>
+        get() = accountStore.accounts
+
+    suspend fun restoreTemporaryPort(accountId: String) = clients.restoreTemporaryPort(accountId)
+
     val isReady: StateFlow<Boolean>
         get() = clients.isReady
 

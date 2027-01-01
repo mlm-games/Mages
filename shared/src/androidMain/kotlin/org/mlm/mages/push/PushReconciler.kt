@@ -27,10 +27,9 @@ object PusherReconciler : KoinComponent {
 
         runCatching { service.initFromDisk() }
 
-        val port = service.portOrNull
-        val accountId = service.activeAccount.value?.id
-
-        if (port == null || !service.isLoggedIn() || accountId == null) {
+        val active = service.activeAccount.value
+        val activePort = service.portOrNull
+        if (active == null || activePort == null) {
             Log.w(TAG, "Not logged in / no active account; will reconcile later")
             return
         }
@@ -41,17 +40,30 @@ object PusherReconciler : KoinComponent {
             defaultTag = Locale.getDefault().toLanguageTag()
         )
 
-        val ok = runCatching {
-            port.registerUnifiedPush(
-                appId = context.packageName,
-                pushKey = endpoint,
-                gatewayUrl = gatewayUrl,
-                deviceName = Build.MODEL ?: "Android",
-                lang = languageTag,
-                profileTag = accountId
-            )
-        }.getOrDefault(false)
+        fun register(port: org.mlm.mages.matrix.MatrixPort, profileTag: String): Boolean {
+            val ok = runCatching {
+                port.registerUnifiedPush(
+                    appId = context.packageName,
+                    pushKey = endpoint,
+                    gatewayUrl = gatewayUrl,
+                    deviceName = Build.MODEL ?: "Android",
+                    lang = languageTag,
+                    profileTag = profileTag
+                )
+            }.getOrDefault(false)
+            Log.i(TAG, "registerUnifiedPush(pushKey=$endpoint, gateway=$gatewayUrl, profileTag=$profileTag, ok=$ok)")
+            return ok
+        }
 
-        Log.i(TAG, "registerUnifiedPush(pushKey=$endpoint, gateway=$gatewayUrl, profileTag=$accountId, ok=$ok)")
+        register(activePort, active.id)
+        for (candidate in service.accounts.value) {
+            if (!candidate.isTokenValid || candidate.id == active.id) continue
+            val restored = service.restoreTemporaryPort(candidate.id) ?: continue
+            try {
+                register(restored.second, candidate.id)
+            } finally {
+                runCatching { restored.second.release() }
+            }
+        }
     }
 }
